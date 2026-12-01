@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-01
+### Changed
+- Rediseño completo de la interfaz web con un sistema visual propio: neutros fríos, un solo acento, botones principales en tinta y colores de estado reservados; tema claro y oscuro. Sin degradados, retícula de fondo ni fuentes externas.
+- Resumen: las seis tarjetas KPI se sustituyen por un bloque «Red ahora» (dispositivos detectados con barra de presencia y desglose por clasificación). La gráfica de dispositivos detectados ya no tiene relleno y destaca el último valor.
+- Pendientes pasa a ser una cola en lista; Dispositivos, Detalle, Actividad, Ajustes, Inicio de sesión y Configuración inicial siguen el mismo estilo (controles segmentados, confianza como icono + texto, filas etiqueta/valor).
+- El estado se indica también con la forma del marcador, no solo con el color. Favicon y logotipo actualizados.
+
 ### Fixed
 - Notificaciones de Telegram/SMTP ya no se bloquean en redes con IPv6 sin salida a internet (IPv4 primero).
 - El bot registra en el log cuándo pasa a activo/desactivado/sin token/sin chats.
