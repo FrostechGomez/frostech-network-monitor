@@ -22,7 +22,7 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 ## Install
 ```bash
 sudo apt update && sudo apt install -y git
-git clone https://github.com/YahirGomex/frostech-network-monitor.git
+git clone https://github.com/FrostechGomez/frostech-network-monitor.git
 cd frostech-network-monitor && sudo ./install.sh
 ```
 Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.

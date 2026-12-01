@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Frostech Network Monitor — installer for Raspberry Pi OS / Debian.
 #
-#   git clone https://github.com/YahirGomex/frostech-network-monitor.git
+#   git clone https://github.com/FrostechGomez/frostech-network-monitor.git
 #   cd frostech-network-monitor
 #   sudo ./install.sh
 #

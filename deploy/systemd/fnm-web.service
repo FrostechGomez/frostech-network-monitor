@@ -1,6 +1,6 @@
 [Unit]
 Description=Frostech Network Monitor - web interface and notifications
-Documentation=https://github.com/YahirGomex/frostech-network-monitor
+Documentation=https://github.com/FrostechGomez/frostech-network-monitor
 After=network-online.target
 Wants=network-online.target
 

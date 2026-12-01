@@ -33,7 +33,7 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
    ```
 3. Descarga FNM:
    ```bash
-   git clone https://github.com/YahirGomex/frostech-network-monitor.git
+   git clone https://github.com/FrostechGomez/frostech-network-monitor.git
    ```
 4. Ejecuta el instalador:
    ```bash
