@@ -1,6 +1,6 @@
 <template>
   <AuthLayout :title="t('login.title')" :subtitle="t('login.subtitle')">
-    <form class="space-y-4" @submit.prevent="submit" novalidate>
+    <form class="flex flex-col gap-5" @submit.prevent="submit" novalidate>
       <div>
         <label class="label" for="u">{{ t('login.username') }}</label>
         <input id="u" v-model="username" class="input" autocomplete="username" required autofocus />
@@ -9,7 +9,7 @@
         <label class="label" for="p">{{ t('login.password') }}</label>
         <input id="p" v-model="password" type="password" class="input" autocomplete="current-password" required />
       </div>
-      <p v-if="error" class="text-[12.5px] text-bad" role="alert">{{ error }}</p>
+      <p v-if="error" class="notice notice-bad" role="alert">{{ error }}</p>
       <button class="btn btn-primary w-full" :disabled="busy || !username || !password">{{ t('login.submit') }}</button>
     </form>
   </AuthLayout>

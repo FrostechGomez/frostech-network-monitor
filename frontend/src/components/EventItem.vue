@@ -1,20 +1,16 @@
 <template>
-  <li class="flex gap-3 py-2.5 px-4 hover:bg-surface-2">
-    <span class="mt-0.5 grid place-items-center h-6 w-6 shrink-0 rounded-md" :style="{ background: tone.bg, color: tone.fg }">
-      <component :is="tone.icon" :size="13" aria-hidden="true" />
-    </span>
-    <div class="min-w-0 flex-1">
-      <div class="flex items-baseline justify-between gap-3">
-        <p class="text-[13px] text-ink truncate">
-          <span class="font-medium">{{ t('event.' + event.type) }}</span>
-          <template v-if="event.device_id">
-            · <router-link :to="`/devices/${event.device_id}`" class="hover:text-accent" @click.stop>{{ deviceName(event) }}</router-link>
-          </template>
-        </p>
-        <time class="text-[11.5px] text-ink-3 shrink-0 tabular-nums" :datetime="new Date(event.ts * 1000).toISOString()" :title="fmtDate(event.ts)">{{ fmtRelative(event.ts) }}</time>
-      </div>
-      <p v-if="detail" class="text-[12px] text-ink-3 truncate mono">{{ detail }}</p>
+  <li class="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3 py-3 px-5">
+    <component :is="tone.icon" :size="15" class="mt-[2px]" :style="{ color: tone.fg }" aria-hidden="true" />
+    <div class="min-w-0">
+      <p class="text-[13.5px] text-ink break-words sm:truncate">
+        <span class="font-medium">{{ t('event.' + event.type) }}</span>
+        <template v-if="event.device_id">
+          <span class="text-ink-3"> · </span><router-link :to="`/devices/${event.device_id}`" class="text-ink-2 hover:text-accent hover:underline" @click.stop>{{ deviceName(event) }}</router-link>
+        </template>
+      </p>
+      <p v-if="detail" class="text-[12px] text-ink-3 truncate mono mt-0.5">{{ detail }}</p>
     </div>
+    <time class="text-[12px] text-ink-3 shrink-0 num pt-[2px]" :datetime="new Date(event.ts * 1000).toISOString()" :title="fmtDate(event.ts)">{{ fmtRelative(event.ts) }}</time>
   </li>
 </template>
 <script setup>
@@ -24,9 +20,8 @@ import { t } from '../lib/i18n'
 import { deviceName, fmtDate, fmtRelative } from '../lib/format'
 const props = defineProps({ event: Object })
 const S = {
-  ok: { bg: 'var(--ok-soft)', fg: 'var(--ok)' }, warn: { bg: 'var(--warn-soft)', fg: 'var(--warn)' },
-  bad: { bg: 'var(--bad-soft)', fg: 'var(--bad)' }, acc: { bg: 'var(--accent-soft)', fg: 'var(--accent)' },
-  mute: { bg: 'var(--surface-3)', fg: 'var(--text-2)' },
+  ok: { fg: 'var(--ok)' }, warn: { fg: 'var(--warn)' }, bad: { fg: 'var(--bad)' },
+  acc: { fg: 'var(--accent)' }, mute: { fg: 'var(--text-3)' },
 }
 const tone = computed(() => {
   const m = {

@@ -1,15 +1,19 @@
 <template>
-  <div class="rounded-lg border border-line bg-surface-2 p-2.5">
+  <div class="text-[12.5px] leading-snug" role="status">
     <div class="flex items-center gap-2">
-      <span class="h-2 w-2 rounded-full" :class="state === 'scanning' ? 'pulse' : ''" :style="{ background: color }"></span>
-      <span class="text-[12px] font-medium">{{ t('scanner.title') }}</span>
-      <span class="ml-auto text-[11px] text-ink-3">{{ t('scanner.' + state) }}</span>
+      <StatusGlyph :tone="tone" :pulse="state === 'scanning'" />
+      <span class="font-medium text-ink">{{ t('scanner.title') }}</span>
     </div>
-    <div class="mt-1 text-[11px] text-ink-3 truncate" :title="fmtDate(s?.last_ok_at)">{{ t('scanner.last_ok') }}: {{ fmtRelative(s?.last_ok_at) }}</div>
+    <div class="mt-1 pl-[18px] text-ink-3">
+      <span :class="tone === 'bad' ? 'text-bad' : ''">{{ t('scanner.' + state) }}</span>
+      <span v-if="s?.last_ok_at" :title="fmtDate(s.last_ok_at)"> · {{ fmtRelative(s.last_ok_at) }}</span>
+    </div>
+    <div v-if="s?.cidr" class="mt-1 pl-[18px] mono text-[11.5px] text-ink-3 truncate">{{ s.iface }} {{ s.cidr }}</div>
   </div>
 </template>
 <script setup>
 import { computed } from 'vue'
+import StatusGlyph from './StatusGlyph.vue'
 import { t } from '../lib/i18n'
 import { fmtDate, fmtRelative } from '../lib/format'
 import { store } from '../lib/store'
@@ -19,5 +23,5 @@ const state = computed(() => {
   if (!s.value.alive) return 'offline'
   return s.value.status
 })
-const color = computed(() => ({ idle: 'var(--ok)', scanning: 'var(--accent)', error: 'var(--bad)', offline: 'var(--bad)' }[state.value] || 'var(--muted-dot)'))
+const tone = computed(() => ({ idle: 'ok', scanning: 'accent', error: 'bad', offline: 'bad' }[state.value] || 'mute'))
 </script>

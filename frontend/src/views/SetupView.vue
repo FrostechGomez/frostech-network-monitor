@@ -1,6 +1,6 @@
 <template>
   <AuthLayout :title="t('setup.title')" :subtitle="t('setup.subtitle')">
-    <form class="space-y-4" @submit.prevent="submit" novalidate>
+    <form class="flex flex-col gap-5" @submit.prevent="submit" novalidate>
       <div>
         <label class="label" for="code">{{ t('setup.code') }}</label>
         <input id="code" v-model="code" class="input mono uppercase tracking-widest" autocomplete="one-time-code" required autofocus />
@@ -20,13 +20,13 @@
         <input id="p2" v-model="confirm" type="password" class="input" autocomplete="new-password" required />
       </div>
       <div>
-        <span class="label">{{ t('setup.language') }}</span>
-        <div class="flex gap-2">
-          <button type="button" v-for="l in ['es', 'en']" :key="l" class="btn btn-sm" :class="i18n.locale === l ? '!border-accent !text-accent' : ''"
-            :aria-pressed="i18n.locale === l" @click="setLocale(l)">{{ l === 'es' ? 'Español' : 'English' }}</button>
+        <span class="label" id="lang-label">{{ t('setup.language') }}</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lang-label">
+          <button type="button" v-for="l in ['es', 'en']" :key="l" role="radio" class="seg-btn !px-3"
+            :aria-checked="i18n.locale === l" @click="setLocale(l)">{{ l === 'es' ? 'Español' : 'English' }}</button>
         </div>
       </div>
-      <p v-if="error" class="text-[12.5px] text-bad" role="alert">{{ error }}</p>
+      <p v-if="error" class="notice notice-bad" role="alert">{{ error }}</p>
       <button class="btn btn-primary w-full" :disabled="busy || !code || !username || !password">{{ t('setup.submit') }}</button>
     </form>
   </AuthLayout>

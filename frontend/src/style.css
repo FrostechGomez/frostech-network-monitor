@@ -2,54 +2,70 @@
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* Frostech identity: ink-navy surfaces, a single icy accent, reserved status colors. */
+/*
+  Frostech Network Monitor — visual direction
+  A quiet instrument panel for a home LAN. Cool "glacier" neutrals with a slight
+  blue-green bias, one accent (petrol / glacier teal) used only for links, the
+  active place, focus and the single-series chart line. Primary actions are ink,
+  not accent. Status colours (ok / warn / bad) are reserved for state and always
+  travel with an icon or a word. Data (IP, MAC, counts) is set in the system mono:
+  addresses are the subject's own vernacular, so they carry the identity.
+  Layout: content sits on the page ground; panels (1px border, no shadow) group
+  only what belongs together. No gradients, no glows, no background textures.
+*/
 :root {
   color-scheme: light;
-  --bg: #f3f5f8;
-  --bg-grid: rgba(15, 30, 60, 0.045);
+  --bg: #f3f5f5;
   --surface: #ffffff;
-  --surface-2: #f7f9fb;
-  --surface-3: #eef2f6;
-  --border: #e1e6ed;
-  --border-strong: #cdd5df;
-  --text: #0b1322;
-  --text-2: #445166;
-  --text-3: #6b778a;
-  --accent: #0a84b0;
-  --accent-strong: #076a8e;
-  --accent-soft: rgba(10, 132, 176, 0.1);
-  --on-accent: #ffffff;
-  --ok: #0f8a4a;      --ok-soft: rgba(15, 138, 74, 0.1);
-  --warn: #a86400;    --warn-soft: rgba(196, 122, 0, 0.12);
-  --bad: #c8333a;     --bad-soft: rgba(200, 51, 58, 0.1);
-  --muted-dot: #9aa5b5;
+  --surface-2: #f7f9f9;
+  --surface-3: #ebeff0;
+  --border: #e0e5e6;
+  --border-strong: #c7d0d2;
+  --text: #0c1618;
+  --text-2: #3d4b4f;
+  --text-3: #647276;
+  --accent: #0a6c82;
+  --accent-strong: #075568;
+  --accent-soft: rgba(10, 108, 130, 0.08);
+  --ink-btn: #0c1618;
+  --ink-btn-hover: #24343a;
+  --on-ink: #ffffff;
+  --ok: #12804a;      --ok-soft: rgba(18, 128, 74, 0.09);
+  --warn: #965900;    --warn-soft: rgba(196, 122, 0, 0.11);
+  --bad: #c0303a;     --bad-soft: rgba(192, 48, 58, 0.08);
+  --muted-dot: #9aa6a9;
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.03);
-  --focus: 0 0 0 3px rgba(10, 132, 176, 0.35);
+  --line-1: var(--accent);
+  --focus-ring: #0a6c82;
+  --focus-soft: rgba(10, 108, 130, 0.2);
+  --scrim: rgba(8, 16, 18, 0.45);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #070b12;
-  --bg-grid: rgba(120, 200, 255, 0.035);
-  --surface: #0c121c;
-  --surface-2: #101826;
-  --surface-3: #162131;
-  --border: #1b2636;
-  --border-strong: #263447;
-  --text: #e7eef7;
-  --text-2: #a5b2c4;
-  --text-3: #74839a;
-  --accent: #5ee1ff;
-  --accent-strong: #8debff;
-  --accent-soft: rgba(94, 225, 255, 0.1);
-  --on-accent: #04121a;
-  --ok: #3ddc84;      --ok-soft: rgba(61, 220, 132, 0.12);
-  --warn: #f5b13d;    --warn-soft: rgba(245, 177, 61, 0.13);
-  --bad: #ff6b6b;     --bad-soft: rgba(255, 107, 107, 0.12);
-  --muted-dot: #4a586c;
+  --bg: #0b1113;
+  --surface: #11181b;
+  --surface-2: #141c20;
+  --surface-3: #1a2428;
+  --border: #212c30;
+  --border-strong: #2f3c41;
+  --text: #e5edef;
+  --text-2: #a8b5b9;
+  --text-3: #7d8b90;
+  --accent: #5ec3d6;
+  --accent-strong: #8bd6e4;
+  --accent-soft: rgba(94, 195, 214, 0.1);
+  --ink-btn: #e5edef;
+  --ink-btn-hover: #ffffff;
+  --on-ink: #0b1113;
+  --ok: #43c985;      --ok-soft: rgba(67, 201, 133, 0.11);
+  --warn: #eeb044;    --warn-soft: rgba(238, 176, 68, 0.11);
+  --bad: #ff7070;     --bad-soft: rgba(255, 112, 112, 0.1);
+  --muted-dot: #56656a;
   --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
-  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-  --focus: 0 0 0 3px rgba(94, 225, 255, 0.35);
+  --line-1: var(--accent);
+  --focus-ring: #5ec3d6;
+  --focus-soft: rgba(94, 195, 214, 0.22);
+  --scrim: rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
@@ -65,7 +81,6 @@
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
@@ -73,50 +88,76 @@
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 html, body { background: var(--bg); color: var(--text); }
 body {
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv11", "ss01";
-  background-image:
-    linear-gradient(var(--bg-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-attachment: fixed;
+  text-rendering: optimizeLegibility;
 }
-:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 6px; }
 ::selection { background: var(--accent-soft); }
+a { text-underline-offset: 3px; }
 
 @layer components {
-  .card { @apply bg-surface border border-line rounded-xl; box-shadow: var(--shadow); }
-  .card-h { @apply flex items-center justify-between gap-3 px-4 pt-4 pb-2; }
-  .card-t { @apply text-[13px] font-semibold text-ink tracking-tight; }
-  .eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3; }
-  .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; }
+  /* Panels: one border, no shadow. Used only to group related content. */
+  .panel { @apply bg-surface border border-line rounded-[10px]; }
+  .panel-h { @apply flex items-center justify-between gap-3 px-5 pt-4 pb-3; }
+  .panel-t { @apply text-[14px] font-semibold text-ink; letter-spacing: -0.005em; }
+  .panel-sub { @apply text-[12.5px] text-ink-3; }
+
+  .label-sm { @apply text-[12px] text-ink-3; }
+  .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+  .link { @apply text-accent hover:underline; }
+
   .btn {
     @apply inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg text-[13px] font-medium
       border border-line-strong bg-surface text-ink hover:bg-surface-3 transition-colors
       disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap;
   }
-  .btn-primary { @apply bg-accent text-on-accent border-transparent hover:bg-accent-strong; }
+  .btn-primary { background: var(--ink-btn); color: var(--on-ink); border-color: transparent; }
+  .btn-primary:hover:not(:disabled) { background: var(--ink-btn-hover); }
   .btn-ghost { @apply border-transparent bg-transparent hover:bg-surface-3; }
   .btn-danger { @apply text-bad border-line-strong hover:bg-bad-soft; }
-  .btn-sm { @apply h-8 px-2.5 text-[12px]; }
+  .btn-sm { @apply h-8 px-2.5 text-[12.5px]; }
+  .btn-icon { @apply h-8 w-8 px-0; }
+
   .input {
-    @apply h-9 w-full rounded-lg border border-line-strong bg-surface-2 px-3 text-[13px] text-ink
-      placeholder:text-ink-3 focus:border-accent;
+    @apply h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink
+      placeholder:text-ink-3 transition-colors;
   }
-  textarea.input { @apply h-auto py-2; }
-  .label { @apply block text-[12px] font-medium text-ink-2 mb-1.5; }
-  .hint { @apply text-[12px] text-ink-3 mt-1; }
-  .chip { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11.5px] font-medium border border-line bg-surface-2 text-ink-2; }
-  .table-x { @apply w-full text-[13px]; }
-  .table-x th { @apply text-left text-[11px] uppercase tracking-[0.08em] text-ink-3 px-3 py-2.5 border-b border-line bg-surface-2 font-medium sticky top-0; }
+  .input:hover { border-color: var(--text-3); }
+  .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-soft); }
+  textarea.input { @apply h-auto py-2 leading-relaxed; }
+  select.input { @apply pr-8; }
+  .label { @apply block text-[12.5px] font-medium text-ink-2 mb-1.5; }
+  .hint { @apply text-[12px] text-ink-3 mt-1.5 leading-snug; }
+
+  /* Segmented control (tabs, ranges, trust) */
+  .seg { @apply inline-flex items-center rounded-lg border border-line bg-surface-2 p-[3px] gap-[2px]; }
+  .seg-btn { @apply h-7 px-2.5 rounded-md text-[12.5px] font-medium text-ink-3 hover:text-ink whitespace-nowrap inline-flex items-center gap-1.5; }
+  .seg-btn[aria-selected="true"], .seg-btn[aria-checked="true"] { @apply bg-surface text-ink; box-shadow: 0 0 0 1px var(--border-strong); }
+
+  /* Quiet tag: text with an optional icon, no fill. */
+  .tag { @apply inline-flex items-center gap-1 text-[12px] text-ink-3 whitespace-nowrap; }
+
+  .table-x { @apply w-full text-[13px]; border-collapse: separate; border-spacing: 0; }
+  .table-x th { @apply text-left text-[12px] font-medium text-ink-3 px-3 h-10 border-b border-line bg-surface sticky top-0 z-[1] whitespace-nowrap; }
   .table-x td { @apply px-3 py-2.5 border-b border-line align-middle; }
-  .table-x tbody tr { @apply hover:bg-surface-2 cursor-pointer; }
+  .table-x tbody tr:last-child td { border-bottom: 0; }
+  .table-x tbody tr.row-link { @apply cursor-pointer; }
+  .table-x tbody tr.row-link:hover td { background: var(--surface-2); }
+
+  .notice { @apply flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-[13px]; }
+  .notice-warn { @apply bg-warn-soft text-warn; }
+  .notice-bad { @apply bg-bad-soft text-bad; }
+  .notice-ok { @apply bg-ok-soft text-ok; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -125,3 +166,17 @@ body {
 .pulse { animation: pulse 2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@layer components {
+  /* Label / value rows used for identification and scanner details. */
+  .dl-row { @apply flex items-baseline justify-between gap-4 py-2.5 border-t border-line; }
+  .dl-row:first-child { border-top: 0; padding-top: 0; }
+  .dl-row > dt { @apply text-ink-3 shrink-0; }
+  .dl-row > dd { @apply text-right min-w-0 break-words; }
+  /* Icon picker option */
+  .icon-opt { @apply h-9 w-9 inline-flex items-center justify-center rounded-lg border border-transparent text-ink-2 hover:bg-surface-3 hover:text-ink transition-colors; }
+  .icon-opt[aria-checked="true"] { @apply border-accent text-accent bg-accent-soft; }
+}
+.toggle input:focus-visible + .toggle-track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Inputs show focus with their own border + ring; avoid a doubled outline. */
+.input:focus-visible { outline: none; }
