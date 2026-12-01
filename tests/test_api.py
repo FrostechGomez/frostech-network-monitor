@@ -129,3 +129,15 @@ def test_security_headers(client):
     r = client.get("/api/health")
     assert "default-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
+
+
+def test_changes_since_last_visit(client, cfg):
+    do_setup(client, cfg)
+    conn = connect(cfg.db_path)
+    apply_scan(conn, [Host("192.168.1.2", "00:11:22:33:44:55", "ACME")])        # baseline
+    apply_scan(conn, [Host("192.168.1.2", "00:11:22:33:44:55", "ACME"),
+                      Host("192.168.1.3", "00:11:22:33:44:77", None)])
+    body = client.get("/api/changes").json()
+    assert body["new"]["count"] == 1 and body["total"] == 1
+    assert client.post("/api/changes/ack").status_code == 200
+    assert client.get("/api/changes").json()["total"] == 0

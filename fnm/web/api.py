@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import __version__
+from .. import changes as changes_mod
 from .. import devices as dev_ops
 from .. import security
 from .. import settings as settings_mod
@@ -54,6 +55,7 @@ def current_user(request: Request, conn: sqlite3.Connection = Depends(db)) -> di
     if request.method not in SAFE_METHODS:
         if not security.csrf_valid(session, request.headers.get("x-csrf-token")):
             raise HTTPException(403, "csrf_failed")
+    changes_mod.touch(conn, session["user_id"])
     return {"id": session["user_id"], "username": session["username"]}
 
 
@@ -243,6 +245,18 @@ def overview(user: dict = Depends(current_user), conn: sqlite3.Connection = Depe
         "recent_events": event_rows(
             conn, "WHERE e.type NOT IN ('login','baseline_device','service_stopped')", limit=12),
     }
+
+
+@router.get("/changes")
+def get_changes(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    row = conn.execute("SELECT visit_since FROM users WHERE id=?", (user["id"],)).fetchone()
+    since = row["visit_since"] if row and row["visit_since"] is not None else now()
+    return changes_mod.since_last_visit(conn, since, own_actor=actor(user))
+
+
+@router.post("/changes/ack")
+def acknowledge_changes(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    return {"since": changes_mod.acknowledge(conn, user["id"])}
 
 
 RANGES = {"24h": (86400, 1800), "7d": (7 * 86400, 3 * 3600), "30d": (30 * 86400, 12 * 3600)}

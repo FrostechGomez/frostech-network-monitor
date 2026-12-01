@@ -63,6 +63,8 @@
       </div>
     </section>
 
+    <ChangesSinceVisit />
+
     <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] items-start">
         <!-- Activity -->
         <section class="panel min-w-0 xl:col-start-1 xl:row-start-1">
@@ -161,6 +163,7 @@ import StatusGlyph from '../components/StatusGlyph.vue'
 import StateBlock from '../components/StateBlock.vue'
 import EventItem from '../components/EventItem.vue'
 import ChartBox from '../components/ChartBox.vue'
+import ChangesSinceVisit from '../components/ChangesSinceVisit.vue'
 import { api } from '../lib/api'
 import { i18n, t } from '../lib/i18n'
 import { errorText, fmtDate, fmtRelative } from '../lib/format'

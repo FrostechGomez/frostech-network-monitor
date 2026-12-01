@@ -25,6 +25,12 @@ const messages = {
       quick: 'Acciones rápidas', of_total: 'de {n} registrados', presence: 'Presencia', trust: 'Clasificación', network_now: 'Red ahora', review: 'Revisar pendientes', export_csv: 'Exportar inventario', settings: 'Configurar red',
       avg: 'Promedio por intervalo', no_scans: 'Todavía no hay escaneos en este periodo.',
     },
+    changes: {
+      title: 'Desde tu última visita', since: 'Última visita: {when}', none: 'Sin cambios desde tu última visita.', ack: 'Marcar como revisado',
+      new: 'Nuevos', gone: 'Desaparecidos', ip_changed: 'Cambios de IP', reclassified: 'Reclasificados',
+      times: '{n} cambios', deleted: 'Eliminado del inventario', more: 'Ver {n} más', less: 'Ver menos', capped: 'Se muestran {n} de {total}.',
+      truncated: 'Tu última visita es anterior a la retención de eventos: solo se muestran los cambios que aún se conservan.',
+    },
     range: { '24h': '24 h', '7d': '7 días', '30d': '30 días' },
     devices: {
       title: 'Dispositivos', subtitle: 'Inventario de todo lo que ha respondido a ARP en tu red.', unnamed: 'Sin nombre',
@@ -118,6 +124,12 @@ const messages = {
       activity: 'Devices detected per scan', events_chart: 'Presence events', categories: 'By category', recent: 'Recent events',
       quick: 'Quick actions', of_total: 'of {n} registered', presence: 'Presence', trust: 'Classification', network_now: 'Network now', review: 'Review pending', export_csv: 'Export inventory', settings: 'Configure network',
       avg: 'Average per interval', no_scans: 'No scans in this period yet.',
+    },
+    changes: {
+      title: 'Since your last visit', since: 'Last visit: {when}', none: 'Nothing changed since your last visit.', ack: 'Mark as reviewed',
+      new: 'New', gone: 'Gone', ip_changed: 'IP changes', reclassified: 'Reclassified',
+      times: '{n} changes', deleted: 'Deleted from the inventory', more: 'Show {n} more', less: 'Show less', capped: 'Showing {n} of {total}.',
+      truncated: 'Your last visit is older than the event retention: only changes still on record are shown.',
     },
     range: { '24h': '24 h', '7d': '7 days', '30d': '30 days' },
     devices: {

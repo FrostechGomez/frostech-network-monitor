@@ -20,7 +20,7 @@ export function fmtRelative(ts) {
 }
 
 export function deviceName(d) {
-  return d?.name || d?.vendor || d?.device_name || d?.device_vendor || t('devices.unnamed')
+  return d?.name || d?.hostname || d?.vendor || d?.device_name || d?.device_vendor || t('devices.unnamed')
 }
 
 export function errorText(e) {

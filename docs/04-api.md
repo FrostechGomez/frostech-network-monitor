@@ -14,6 +14,8 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/auth/me` | cookie | `{username, csrf_token}` |
 | POST | `/auth/password` | ✓ | `current_password, new_password`. Cierra las demás sesiones |
 | GET | `/overview` | ✓ | Resumen, categorías, estado del escáner, último escaneo, eventos recientes |
+| GET | `/changes` | ✓ | Cambios desde la última visita del usuario: `new`, `gone`, `ip_changed`, `reclassified` (cada uno `{count, items}`), `since`, `truncated`. Una visita nueva empieza tras 30 min sin actividad; se omiten las ediciones del propio usuario desde la web |
+| POST | `/changes/ack` | ✓ | «Marcar como revisado»: mueve el inicio de la visita a ahora |
 | GET | `/stats/activity?range=24h\|7d\|30d` | ✓ | Series por intervalo: promedio de dispositivos detectados y conteo de eventos |
 | GET | `/devices` | ✓ | Filtros: `q, trust, presence, category, random_mac, sort, order, limit, offset` |
 | GET | `/devices/export?format=csv\|json` | ✓ | Exportación completa (CSV protegido contra inyección de fórmulas) |
