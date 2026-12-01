@@ -76,6 +76,7 @@ def cmd_backup(args, cfg) -> int:
         src = connect(cfg.db_path)
         dst = sqlite3.connect(snap)
         src.backup(dst)  # consistent online snapshot
+        src.close()
         dst.close()
         manifest = Path(tmp) / "manifest.json"
         manifest.write_text(json.dumps({"version": __version__, "created_at": now(),
