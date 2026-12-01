@@ -1,54 +1,62 @@
 <template>
   <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn">Skip to content</a>
   <router-view v-if="route.meta.public" />
-  <div v-else class="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
+  <div v-else class="min-h-screen lg:grid lg:grid-cols-[236px_minmax(0,1fr)]">
     <!-- Sidebar -->
-    <aside class="fixed inset-y-0 left-0 z-40 w-[232px] border-r border-line bg-surface flex flex-col transition-transform lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen"
+    <aside class="fixed inset-y-0 left-0 z-40 w-[248px] bg-surface border-r border-line transition-transform lg:static lg:w-auto lg:translate-x-0"
            :class="menuOpen ? 'translate-x-0' : '-translate-x-full'" aria-label="Sidebar">
-      <div class="h-14 flex items-center gap-2.5 px-4 border-b border-line">
-        <BrandMark :size="26" />
-        <div class="leading-tight">
-          <div class="text-[13px] font-semibold tracking-tight">{{ t('app.brand') }}</div>
-          <div class="text-[11px] text-ink-3">{{ t('app.name') }}</div>
-        </div>
-      </div>
-      <nav class="flex-1 p-2.5 space-y-0.5" :aria-label="t('nav.menu')">
-        <router-link v-for="item in nav" :key="item.to" :to="item.to" @click="menuOpen = false"
-          class="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] text-ink-2 hover:bg-surface-3 hover:text-ink"
-          active-class="!bg-accent-soft !text-ink font-medium">
-          <component :is="item.icon" :size="16" aria-hidden="true" />
-          <span class="flex-1">{{ t(item.label) }}</span>
-          <span v-if="item.badge" class="min-w-5 h-5 px-1.5 rounded-md bg-warn-soft text-warn text-[11px] font-semibold grid place-items-center tabular-nums">{{ item.badge }}</span>
+      <div class="flex flex-col h-full lg:h-screen lg:sticky lg:top-0">
+        <router-link to="/overview" class="h-16 flex items-center gap-3 px-5 shrink-0" @click="menuOpen = false">
+          <BrandMark :size="26" />
+          <span class="leading-[1.15]">
+            <span class="block text-[14px] font-semibold tracking-[-0.01em]">{{ t('app.brand') }}</span>
+            <span class="block text-[12px] text-ink-3">{{ t('app.name') }}</span>
+          </span>
         </router-link>
-      </nav>
-      <div class="p-3 border-t border-line space-y-3">
-        <ScannerPill />
-        <div class="flex items-center gap-1">
-          <button class="btn btn-ghost btn-sm !px-2" :title="t('nav.theme')" :aria-label="t('nav.theme')" @click="toggleTheme">
-            <component :is="theme === 'dark' ? Sun : Moon" :size="15" />
-          </button>
-          <button class="btn btn-ghost btn-sm !px-2" @click="setLocale(i18n.locale === 'es' ? 'en' : 'es')">
-            <Languages :size="15" aria-hidden="true" /> {{ i18n.locale === 'es' ? 'EN' : 'ES' }}
-          </button>
-          <button class="btn btn-ghost btn-sm !px-2 ml-auto" :title="t('nav.logout')" :aria-label="t('nav.logout')" @click="logout">
-            <LogOut :size="15" />
-          </button>
+
+        <nav class="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-0.5" :aria-label="t('nav.menu')">
+          <router-link v-for="item in nav" :key="item.to" :to="item.to" @click="menuOpen = false" v-slot="{ href, navigate, isActive }" custom>
+            <a :href="href" @click="navigate" :aria-current="isActive ? 'page' : undefined"
+              class="group flex items-center gap-3 h-9 px-2.5 rounded-lg text-[13.5px] transition-colors"
+              :class="isActive ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'">
+              <component :is="item.icon" :size="16" :stroke-width="isActive ? 2.2 : 1.8" :class="isActive ? 'text-accent' : 'text-ink-3 group-hover:text-ink-2'" aria-hidden="true" />
+              <span class="flex-1">{{ t(item.label) }}</span>
+              <span v-if="item.badge" class="mono text-[12px] font-medium text-warn" :aria-label="`${item.badge} ${t('trust.pending')}`">{{ item.badge }}</span>
+            </a>
+          </router-link>
+        </nav>
+
+        <div class="px-5 py-4 border-t border-line flex flex-col gap-3 shrink-0">
+          <ScannerPill />
+          <div class="flex items-center gap-1 -mx-2">
+            <button class="btn btn-ghost btn-sm btn-icon" :title="t('nav.theme')" :aria-label="t('nav.theme')" @click="toggleTheme">
+              <component :is="theme === 'dark' ? Sun : Moon" :size="15" aria-hidden="true" />
+            </button>
+            <button class="btn btn-ghost btn-sm !px-2 !gap-1.5" :aria-label="t('nav.language')" @click="setLocale(i18n.locale === 'es' ? 'en' : 'es')">
+              <Languages :size="15" aria-hidden="true" /> {{ i18n.locale === 'es' ? 'EN' : 'ES' }}
+            </button>
+            <span class="ml-auto text-[12px] text-ink-3 truncate max-w-[90px]" :title="session.user">{{ session.user }}</span>
+            <button class="btn btn-ghost btn-sm btn-icon" :title="t('nav.logout')" :aria-label="t('nav.logout')" @click="logout">
+              <LogOut :size="15" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <div class="text-[11px] text-ink-3 truncate">{{ session.user }}</div>
       </div>
     </aside>
-    <div v-if="menuOpen" class="fixed inset-0 z-30 bg-black/40 lg:hidden" @click="menuOpen = false"></div>
+    <div v-if="menuOpen" class="fixed inset-0 z-30 lg:hidden" style="background: var(--scrim)" @click="menuOpen = false"></div>
 
     <div class="min-w-0 flex flex-col">
-      <header class="lg:hidden sticky top-0 z-20 h-14 flex items-center gap-3 px-4 border-b border-line bg-surface/90 backdrop-blur">
-        <button class="btn btn-ghost !px-2" :aria-label="t('nav.menu')" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen"><Menu :size="18" /></button>
-        <BrandMark :size="22" />
-        <span class="text-[13px] font-semibold">{{ t('app.brand') }} <span class="text-ink-3 font-normal">{{ t('app.name') }}</span></span>
+      <header class="lg:hidden sticky top-0 z-20 h-14 flex items-center gap-2 px-2 border-b border-line bg-surface">
+        <button class="btn btn-ghost btn-icon !h-10 !w-10" :aria-label="t('nav.menu')" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen"><Menu :size="19" aria-hidden="true" /></button>
+        <router-link to="/overview" class="flex items-center gap-2.5">
+          <BrandMark :size="22" />
+          <span class="text-[14px] font-semibold tracking-[-0.01em]">{{ t('app.brand') }} <span class="text-ink-3 font-normal">{{ t('app.name') }}</span></span>
+        </router-link>
       </header>
-      <div v-if="store.overview?.scanner?.simulation" class="px-4 sm:px-6 py-2 text-[12px] font-medium bg-warn-soft text-warn border-b border-line flex items-center gap-2" role="note">
-        <FlaskConical :size="14" aria-hidden="true" /> {{ t('app.simulation') }}
+      <div v-if="store.overview?.scanner?.simulation" class="px-4 sm:px-8 py-2 text-[12.5px] text-warn bg-warn-soft flex items-center gap-2" role="note">
+        <FlaskConical :size="14" class="shrink-0" aria-hidden="true" /> {{ t('app.simulation') }}
       </div>
-      <main id="main" class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+      <main id="main" class="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-8 pt-7 pb-12">
         <router-view />
       </main>
     </div>

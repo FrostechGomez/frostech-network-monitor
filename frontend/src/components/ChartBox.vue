@@ -7,10 +7,10 @@
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import {
   Chart, LineController, BarController, LineElement, BarElement, PointElement, LinearScale,
-  CategoryScale, Tooltip, Legend, Filler,
+  CategoryScale, Tooltip, Legend,
 } from 'chart.js'
 
-Chart.register(LineController, BarController, LineElement, BarElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend, Filler)
+Chart.register(LineController, BarController, LineElement, BarElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend)
 
 const props = defineProps({
   build: { type: Function, required: true },   // (palette) => chart.js config
@@ -26,8 +26,8 @@ function palette() {
   const s = getComputedStyle(document.documentElement)
   const v = (n) => s.getPropertyValue(n).trim()
   return {
-    text: v('--text'), text2: v('--text-2'), text3: v('--text-3'), grid: v('--border'), surface: v('--surface'),
-    accent: v('--accent'), s1: v('--series-1'), s2: v('--series-2'), s3: v('--series-3'), font: v('--font-sans') || 'system-ui',
+    text: v('--text'), text2: v('--text-2'), text3: v('--text-3'), grid: v('--border'), gridStrong: v('--border-strong'), surface: v('--surface'),
+    accent: v('--accent'), line1: v('--accent'), s1: v('--series-1'), s2: v('--series-2'), s3: v('--series-3'), font: v('--font-sans') || 'system-ui',
   }
 }
 

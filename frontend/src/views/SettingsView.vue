@@ -3,20 +3,22 @@
   <StateBlock v-if="error && !s" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!s" kind="loading" :message="t('common.loading')" />
 
-  <div v-else class="grid gap-6 lg:grid-cols-[200px_1fr]">
-    <nav class="flex lg:flex-col gap-1 overflow-x-auto" role="tablist" aria-orientation="vertical">
+  <div v-else class="grid gap-x-10 gap-y-5 lg:grid-cols-[200px_minmax(0,760px)]">
+    <nav class="flex lg:flex-col gap-0.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0 border-b border-line lg:border-0" role="tablist" :aria-orientation="'vertical'" :aria-label="t('settings.title')">
       <button v-for="sec in sections" :key="sec.id" role="tab" :aria-selected="tab === sec.id"
-        class="flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] whitespace-nowrap"
-        :class="tab === sec.id ? 'bg-accent-soft text-ink font-medium' : 'text-ink-2 hover:bg-surface-3'" @click="tab = sec.id">
-        <component :is="sec.icon" :size="15" aria-hidden="true" />{{ t('settings.' + sec.id) }}
+        class="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13.5px] whitespace-nowrap transition-colors"
+        :class="tab === sec.id ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'" @click="tab = sec.id">
+        <component :is="sec.icon" :size="16" :class="tab === sec.id ? 'text-accent' : 'text-ink-3'" aria-hidden="true" />{{ t('settings.' + sec.id) }}
       </button>
     </nav>
 
-    <div class="min-w-0 space-y-4">
-      <div v-if="msg" class="card px-4 py-2.5 text-[13px]" :class="msg.ok ? '!border-ok text-ok' : '!border-bad text-bad'" role="status">{{ msg.text }}</div>
+    <div class="min-w-0 flex flex-col gap-6">
+      <div v-if="msg" class="notice" :class="msg.ok ? 'notice-ok' : 'notice-bad'" role="status">
+        <component :is="msg.ok ? CircleCheck : TriangleAlert" :size="16" class="shrink-0 mt-[1px]" aria-hidden="true" />{{ msg.text }}
+      </div>
 
       <!-- Network -->
-      <form v-if="tab === 'network'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['interface', 'cidr', 'scan_interval_seconds', 'scan_timeout_seconds', 'arp_retry', 'arp_timeout_ms'])">
+      <form v-if="tab === 'network'" class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['interface', 'cidr', 'scan_interval_seconds', 'scan_timeout_seconds', 'arp_retry', 'arp_timeout_ms'])">
         <div>
           <label class="label" for="if">{{ t('settings.interface') }}</label>
           <select id="if" v-model="s.interface" class="input">
@@ -33,28 +35,28 @@
         <NumField id="to" v-model="s.scan_timeout_seconds" :label="t('settings.timeout')" :min="10" :max="600" />
         <NumField id="rt" v-model="s.arp_retry" :label="t('settings.retry')" :min="1" :max="5" />
         <NumField id="at" v-model="s.arp_timeout_ms" :label="t('settings.arp_timeout')" :min="100" :max="5000" />
-        <div class="sm:col-span-2"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+        <div class="sm:col-span-2 pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
       </form>
 
       <!-- Presence -->
-      <form v-if="tab === 'presence'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['offline_after_minutes', 'offline_missed_scans', 'flap_window_minutes', 'flap_threshold', 'notify_cooldown_minutes'])">
-        <p class="sm:col-span-2 text-[12.5px] text-ink-2 flex gap-2"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.presence_hint') }}</p>
+      <form v-if="tab === 'presence'" class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['offline_after_minutes', 'offline_missed_scans', 'flap_window_minutes', 'flap_threshold', 'notify_cooldown_minutes'])">
+        <p class="sm:col-span-2 text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.presence_hint') }}</p>
         <NumField id="oa" v-model="s.offline_after_minutes" :label="t('settings.offline_after')" :min="1" :max="1440" />
         <NumField id="ms" v-model="s.offline_missed_scans" :label="t('settings.missed')" :min="1" :max="20" />
         <NumField id="fw" v-model="s.flap_window_minutes" :label="t('settings.flap_window')" :min="5" :max="1440" />
         <NumField id="ft" v-model="s.flap_threshold" :label="t('settings.flap_threshold')" :min="2" :max="50" />
         <NumField id="cd" v-model="s.notify_cooldown_minutes" :label="t('settings.cooldown')" :min="0" :max="1440" />
-        <div class="sm:col-span-2"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+        <div class="sm:col-span-2 pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
       </form>
 
       <!-- Notifications -->
       <template v-if="tab === 'notifications'">
-        <form class="card p-5 space-y-4" @submit.prevent="saveKeys(['notify_events', 'notify_offline_for', 'language'])">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['notify_events', 'notify_offline_for', 'language'])">
           <div>
-            <span class="label">{{ t('settings.which_events') }}</span>
-            <div class="flex flex-wrap gap-2">
-              <label v-for="ev in notifiable" :key="ev" class="chip h-8 cursor-pointer" :class="s.notify_events.includes(ev) ? '!border-accent !text-ink' : ''">
-                <input type="checkbox" :value="ev" v-model="s.notify_events" class="accent-[var(--accent)]" />{{ t('event.' + ev) }}
+            <span class="label" id="which-events">{{ t('settings.which_events') }}</span>
+            <div class="grid sm:grid-cols-2 gap-x-4 gap-y-0.5" role="group" aria-labelledby="which-events">
+              <label v-for="ev in notifiable" :key="ev" class="flex items-center gap-2.5 h-9 text-[13.5px] text-ink-2 cursor-pointer hover:text-ink">
+                <input type="checkbox" :value="ev" v-model="s.notify_events" class="h-4 w-4 accent-[var(--accent)]" />{{ t('event.' + ev) }}
               </label>
             </div>
           </div>
@@ -70,15 +72,15 @@
               <select id="lg" v-model="s.language" class="input"><option value="es">Español</option><option value="en">English</option></select>
             </div>
           </div>
-          <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+          <div><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
         </form>
 
-        <form class="card p-5 space-y-4" @submit.prevent="saveTelegram">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveTelegram">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="card-t flex items-center gap-2"><Send :size="15" aria-hidden="true" />{{ t('settings.telegram') }}</h2>
+            <h2 class="panel-t flex items-center gap-2"><Send :size="15" aria-hidden="true" />{{ t('settings.telegram') }}</h2>
             <Toggle v-model="s.telegram_enabled" :label="t('settings.enabled')" />
           </div>
-          <p class="text-[12.5px] text-ink-3">{{ t('settings.telegram_hint') }}</p>
+          <p class="text-[13px] text-ink-3 -mt-2 max-w-[62ch]">{{ t('settings.telegram_hint') }}</p>
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
               <label class="label" for="tk">{{ t('settings.token') }} <SecretState :ok="data.secrets.telegram_bot_token" /></label>
@@ -98,9 +100,9 @@
           </div>
         </form>
 
-        <form class="card p-5 space-y-4" @submit.prevent="saveEmail">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveEmail">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="card-t flex items-center gap-2"><Mail :size="15" aria-hidden="true" />{{ t('settings.email') }}</h2>
+            <h2 class="panel-t flex items-center gap-2"><Mail :size="15" aria-hidden="true" />{{ t('settings.email') }}</h2>
             <Toggle v-model="s.email_enabled" :label="t('settings.enabled')" />
           </div>
           <div class="grid sm:grid-cols-[1fr_110px_150px] gap-4">
@@ -129,7 +131,7 @@
 
       <!-- Data -->
       <template v-if="tab === 'data'">
-        <form class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
+        <form class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
           <NumField id="er" v-model="s.events_retention_days" :label="t('settings.events_retention')" :min="7" :max="3650" />
           <NumField id="sr" v-model="s.scans_retention_days" :label="t('settings.scans_retention')" :min="1" :max="3650" />
           <div class="sm:col-span-2 flex flex-wrap gap-2">
@@ -137,29 +139,29 @@
             <a class="btn" href="/api/devices/export?format=csv" download><Download :size="15" aria-hidden="true" />CSV</a>
             <a class="btn" href="/api/devices/export?format=json" download><Download :size="15" aria-hidden="true" />JSON</a>
           </div>
-          <p class="sm:col-span-2 hint mono">{{ t('settings.backup_hint') }}</p>
+          <p class="sm:col-span-2 hint mono !mt-0 break-words">{{ t('settings.backup_hint') }}</p>
         </form>
-        <div class="card p-5 space-y-3">
-          <h2 class="card-t">{{ t('settings.baseline') }}</h2>
-          <p class="text-[12.5px] text-ink-3">{{ t('settings.baseline_hint') }}</p>
-          <button class="btn" @click="resetBaseline">{{ t('settings.baseline_reset') }}</button>
+        <div class="panel p-5 sm:p-6 flex flex-col gap-3 items-start">
+          <h2 class="panel-t">{{ t('settings.baseline') }}</h2>
+          <p class="text-[13px] text-ink-3 max-w-[62ch]">{{ t('settings.baseline_hint') }}</p>
+          <button class="btn" @click="resetBaseline"><RotateCcw :size="15" aria-hidden="true" />{{ t('settings.baseline_reset') }}</button>
         </div>
       </template>
 
       <!-- Account -->
-      <form v-if="tab === 'account'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="changePassword">
+      <form v-if="tab === 'account'" class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="changePassword">
         <div class="sm:col-span-2"><label class="label" for="cp">{{ t('settings.current_password') }}</label><input id="cp" v-model="pw.current" type="password" class="input" autocomplete="current-password" /></div>
         <div><label class="label" for="np">{{ t('settings.new_password') }}</label><input id="np" v-model="pw.next" type="password" class="input" autocomplete="new-password" /></div>
         <div><label class="label" for="np2">{{ t('setup.confirm') }}</label><input id="np2" v-model="pw.confirm" type="password" class="input" autocomplete="new-password" /></div>
-        <p class="sm:col-span-2 hint">{{ t('settings.password_hint') }}</p>
+        <p class="sm:col-span-2 hint !mt-0">{{ t('settings.password_hint') }}</p>
         <div><button class="btn btn-primary" :disabled="busy || !pw.current || !pw.next">{{ t('settings.change_password') }}</button></div>
       </form>
 
       <!-- About -->
-      <div v-if="tab === 'about'" class="card p-5 space-y-4 text-[13px]">
-        <div class="flex items-center gap-3"><BrandMark :size="36" /><div><div class="font-semibold">Frostech Network Monitor</div><div class="text-ink-3">{{ t('settings.version') }} {{ data.version }} · MIT</div></div></div>
-        <div v-if="data.simulation" class="rounded-lg bg-warn-soft text-warn p-3 text-[12.5px]">{{ t('app.simulation') }}</div>
-        <div><h3 class="card-t mb-1">{{ t('settings.limitations') }}</h3><p class="text-ink-2 leading-relaxed">{{ t('settings.limitations_text') }}</p></div>
+      <div v-if="tab === 'about'" class="panel p-5 sm:p-6 flex flex-col gap-5 text-[13.5px]">
+        <div class="flex items-center gap-3"><BrandMark :size="36" /><div><div class="font-semibold">Frostech Network Monitor</div><div class="text-ink-3 text-[13px]">{{ t('settings.version') }} <span class="mono">{{ data.version }}</span> · MIT</div></div></div>
+        <div v-if="data.simulation" class="notice notice-warn"><FlaskConical :size="15" class="shrink-0 mt-[1px]" aria-hidden="true" />{{ t('app.simulation') }}</div>
+        <div><h3 class="panel-t mb-1.5">{{ t('settings.limitations') }}</h3><p class="text-ink-2 leading-relaxed max-w-[62ch]">{{ t('settings.limitations_text') }}</p></div>
       </div>
     </div>
   </div>
@@ -167,7 +169,7 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed } from 'lucide-vue-next'
+import { Network, Radar, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
@@ -183,10 +185,10 @@ const NumField = (props, { emit }) => h('div', [
 NumField.props = ['id', 'label', 'min', 'max', 'modelValue']
 NumField.emits = ['update:modelValue']
 
-const Toggle = (props, { emit }) => h('label', { class: 'inline-flex items-center gap-2 text-[12.5px] text-ink-2 cursor-pointer' }, [
+const Toggle = (props, { emit }) => h('label', { class: 'toggle inline-flex items-center gap-2.5 text-[13px] text-ink-2 cursor-pointer' }, [
   h('input', { type: 'checkbox', role: 'switch', class: 'peer sr-only', checked: props.modelValue, onChange: (e) => emit('update:modelValue', e.target.checked) }),
-  h('span', { class: 'relative h-5 w-9 rounded-full transition-colors ' + (props.modelValue ? 'bg-accent' : 'bg-surface-3 border border-line-strong'), 'aria-hidden': 'true' },
-    [h('span', { class: 'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ' + (props.modelValue ? 'left-[18px]' : 'left-0.5') })]),
+  h('span', { class: 'toggle-track relative h-5 w-9 rounded-full border transition-colors ' + (props.modelValue ? 'bg-accent border-accent' : 'bg-surface-3 border-line-strong'), 'aria-hidden': 'true' },
+    [h('span', { class: 'absolute top-[1px] h-4 w-4 rounded-full transition-[left] ' + (props.modelValue ? 'left-[17px]' : 'left-[1px]'), style: { background: props.modelValue ? 'var(--surface)' : 'var(--text-3)' } })]),
   props.label,
 ])
 Toggle.props = ['modelValue', 'label']

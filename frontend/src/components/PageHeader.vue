@@ -1,10 +1,11 @@
 <template>
-  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-x-6 gap-y-4 mb-7">
     <div class="min-w-0">
-      <h1 class="text-[22px] font-semibold tracking-tight">{{ title }}</h1>
-      <p v-if="subtitle" class="text-[13px] text-ink-3 mt-1">{{ subtitle }}</p>
+      <h1 class="text-[24px] leading-tight font-semibold tracking-[-0.02em]">{{ title }}</h1>
+      <p v-if="subtitle" class="text-[13.5px] text-ink-2 mt-1.5 max-w-[62ch]">{{ subtitle }}</p>
+      <slot name="meta" />
     </div>
-    <div class="flex flex-wrap items-center gap-2"><slot /></div>
+    <div v-if="$slots.default" class="flex flex-wrap items-center gap-2 shrink-0"><slot /></div>
   </div>
 </template>
 <script setup>

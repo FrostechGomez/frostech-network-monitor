@@ -4,34 +4,37 @@
   </PageHeader>
   <StateBlock v-if="error && !items" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!items" kind="loading" :message="t('common.loading')" />
-  <div v-else-if="!items.length" class="card"><StateBlock kind="empty" :message="t('pending.empty')" /></div>
-  <div v-else class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-    <article v-for="d in items" :key="d.id" class="card p-4 flex flex-col gap-3">
-      <div class="flex items-start gap-3">
-        <DeviceIcon :device="d" :size="40" />
-        <div class="min-w-0 flex-1">
-          <router-link :to="`/devices/${d.id}`" class="font-medium text-[14px] hover:text-accent truncate block">{{ deviceName(d) }}</router-link>
-          <div class="mono text-[12px] text-ink-3 truncate">{{ d.ip }} · {{ d.mac }}</div>
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            <span class="chip"><PresenceDot :presence="d.presence" />{{ t('presence.' + d.presence) }}</span>
-            <span v-if="d.is_random_mac" class="chip" :title="t('devices.random_mac_hint')"><Shuffle :size="11" aria-hidden="true" />{{ t('devices.random_mac') }}</span>
-            <span class="chip" :title="fmtDate(d.first_seen)">{{ t('devices.first_seen') }} {{ fmtRelative(d.first_seen) }}</span>
+  <div v-else-if="!items.length" class="panel"><StateBlock kind="empty" :message="t('pending.empty')" /></div>
+  <section v-else class="panel" :aria-label="t('pending.title')">
+    <div class="px-5 py-3 border-b border-line text-[12.5px] text-ink-3 flex items-center gap-2">
+      <ShieldQuestion :size="14" class="text-warn" aria-hidden="true" /><span><span class="num font-medium text-ink">{{ items.length }}</span> {{ t('overview.pending').toLowerCase() }}</span>
+    </div>
+    <ul class="divide-y divide-[var(--border)]">
+      <li v-for="d in items" :key="d.id" class="px-5 py-4 grid gap-x-5 gap-y-3 md:grid-cols-[minmax(0,1fr)_minmax(180px,240px)_auto] md:items-center">
+        <div class="flex items-start gap-3 min-w-0">
+          <DeviceIcon :device="d" :size="36" />
+          <div class="min-w-0">
+            <router-link :to="`/devices/${d.id}`" class="font-medium text-[14px] hover:text-accent truncate block">{{ deviceName(d) }}</router-link>
+            <div class="mono text-[12px] text-ink-3 truncate mt-0.5">{{ d.ip }} · {{ d.mac }}</div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[12px] text-ink-3">
+              <PresenceDot :presence="d.presence" label />
+              <span v-if="d.is_random_mac" class="tag" :title="t('devices.random_mac_hint')"><Shuffle :size="12" aria-hidden="true" />{{ t('devices.random_mac') }}</span>
+              <span :title="fmtDate(d.first_seen)">{{ t('devices.first_seen') }} · {{ fmtRelative(d.first_seen) }}</span>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="flex gap-2">
-        <input v-model="names[d.id]" class="input" :placeholder="t('pending.rename')" :aria-label="t('pending.rename')" maxlength="64" @keydown.enter="decide(d, 'approved')" />
-      </div>
-      <div class="flex gap-2">
-        <button class="btn btn-primary flex-1" @click="decide(d, 'approved')"><ShieldCheck :size="15" aria-hidden="true" />{{ t('devices.approve') }}</button>
-        <button class="btn btn-danger flex-1" @click="decide(d, 'suspicious')"><ShieldAlert :size="15" aria-hidden="true" />{{ t('trust.suspicious') }}</button>
-      </div>
-    </article>
-  </div>
+        <input v-model="names[d.id]" class="input" :placeholder="t('pending.rename')" :aria-label="`${t('pending.rename')} — ${deviceName(d)}`" maxlength="64" @keydown.enter="decide(d, 'approved')" />
+        <div class="flex gap-2">
+          <button class="btn flex-1 md:flex-none" @click="decide(d, 'approved')"><ShieldCheck :size="15" class="text-ok" aria-hidden="true" />{{ t('devices.approve') }}</button>
+          <button class="btn btn-danger flex-1 md:flex-none" @click="decide(d, 'suspicious')"><ShieldAlert :size="15" aria-hidden="true" />{{ t('trust.suspicious') }}</button>
+        </div>
+      </li>
+    </ul>
+  </section>
 </template>
 <script setup>
 import { reactive, ref } from 'vue'
-import { CheckCheck, ShieldCheck, ShieldAlert, Shuffle } from 'lucide-vue-next'
+import { CheckCheck, ShieldCheck, ShieldAlert, ShieldQuestion, Shuffle } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'

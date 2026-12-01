@@ -1,7 +1,7 @@
 <template>
-  <div class="flex flex-col items-center justify-center text-center gap-3 py-12 px-4" role="status">
-    <component :is="icon" :size="22" class="text-ink-3" :class="kind === 'loading' ? 'pulse' : ''" aria-hidden="true" />
-    <p class="text-[13px] text-ink-2 max-w-sm">{{ message }}</p>
+  <div class="flex flex-col items-center justify-center text-center gap-3 py-14 px-4" :role="kind === 'error' ? 'alert' : 'status'">
+    <component :is="icon" :size="20" :stroke-width="1.75" :class="[kind === 'error' ? 'text-bad' : 'text-ink-3', kind === 'loading' ? 'animate-spin' : '']" aria-hidden="true" />
+    <p class="text-[13.5px] text-ink-2 max-w-sm">{{ message }}</p>
     <slot />
   </div>
 </template>

@@ -1,49 +1,52 @@
 <template>
   <PageHeader :title="t('activity.title')" :subtitle="t('activity.subtitle')">
-    <div class="flex rounded-lg border border-line p-0.5 bg-surface-2" role="tablist">
-      <button v-for="tb in ['events', 'scans']" :key="tb" role="tab" :aria-selected="tab === tb" class="h-8 px-3 rounded-md text-[12.5px] font-medium"
-        :class="tab === tb ? 'bg-surface text-ink shadow-sm' : 'text-ink-3 hover:text-ink'" @click="tab = tb">{{ t('activity.' + tb) }}</button>
+    <div class="seg" role="tablist" :aria-label="t('activity.title')">
+      <button v-for="tb in ['events', 'scans']" :key="tb" role="tab" :aria-selected="tab === tb" class="seg-btn !h-8 !px-3" @click="tab = tb">{{ t('activity.' + tb) }}</button>
     </div>
   </PageHeader>
 
   <template v-if="tab === 'events'">
-    <div class="card p-3 mb-3 flex flex-wrap gap-2">
-      <select v-model="type" class="input !w-auto" :aria-label="t('activity.type')">
+    <div class="flex flex-wrap gap-2 mb-4">
+      <select v-model="type" class="input !w-auto flex-1 sm:flex-none" :aria-label="t('activity.type')">
         <option value="">{{ t('activity.type') }}: {{ t('common.all') }}</option>
         <option v-for="ty in types" :key="ty" :value="ty">{{ t('event.' + ty) }}</option>
       </select>
-      <select v-model="severity" class="input !w-auto" :aria-label="t('activity.severity')">
+      <select v-model="severity" class="input !w-auto flex-1 sm:flex-none" :aria-label="t('activity.severity')">
         <option value="">{{ t('activity.severity') }}: {{ t('common.all') }}</option>
         <option v-for="s in ['info', 'notice', 'warning', 'error']" :key="s" :value="s">{{ s }}</option>
       </select>
     </div>
-    <section class="card">
+    <section class="panel">
       <StateBlock v-if="error && !events" kind="error" :message="errorText(error)" />
       <StateBlock v-else-if="!events" kind="loading" :message="t('common.loading')" />
       <StateBlock v-else-if="!events.length" kind="empty" :message="t('common.empty')" />
-      <ul v-else class="py-1"><EventItem v-for="e in events" :key="e.id" :event="e" /></ul>
+      <ul v-else class="divide-y divide-[var(--border)]"><EventItem v-for="e in events" :key="e.id" :event="e" /></ul>
       <div v-if="next" class="p-3 border-t border-line text-center"><button class="btn btn-sm" @click="more">{{ t('common.load_more') }}</button></div>
     </section>
   </template>
 
-  <section v-else class="card overflow-x-auto">
+  <section v-else class="panel overflow-x-auto">
     <StateBlock v-if="!scans" kind="loading" :message="t('common.loading')" />
     <StateBlock v-else-if="!scans.length" kind="empty" :message="t('common.empty')" />
     <table v-else class="table-x">
       <thead><tr>
-        <th>{{ t('activity.started') }}</th><th>{{ t('activity.status') }}</th><th>{{ t('activity.trigger') }}</th><th>{{ t('scanner.network') }}</th>
-        <th class="!text-right">{{ t('activity.found') }}</th><th class="!text-right">{{ t('activity.new') }}</th><th class="!text-right">{{ t('activity.duration') }}</th>
+        <th class="!pl-5">{{ t('activity.started') }}</th><th>{{ t('activity.status') }}</th><th>{{ t('activity.trigger') }}</th><th>{{ t('scanner.network') }}</th>
+        <th class="!text-right">{{ t('activity.found') }}</th><th class="!text-right">{{ t('activity.new') }}</th><th class="!text-right !pr-5">{{ t('activity.duration') }}</th>
       </tr></thead>
       <tbody>
-        <tr v-for="s in scans" :key="s.id" class="!cursor-default">
-          <td class="whitespace-nowrap">{{ fmtDate(s.started_at) }}</td>
-          <td><span class="chip" :class="s.status === 'ok' ? '!text-ok !bg-ok-soft !border-transparent' : s.status === 'running' ? '' : '!text-bad !bg-bad-soft !border-transparent'" :title="s.error || ''">{{ s.status }}</span>
-            <span v-if="s.error" class="block text-[11.5px] text-ink-3 mono truncate max-w-[280px]">{{ s.error }}</span></td>
+        <tr v-for="s in scans" :key="s.id">
+          <td class="whitespace-nowrap !pl-5 num">{{ fmtDate(s.started_at) }}</td>
+          <td>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px] font-medium" :class="s.status === 'ok' ? 'text-ok' : s.status === 'running' ? 'text-ink-2' : 'text-bad'" :title="s.error || ''">
+              <StatusGlyph :tone="s.status === 'ok' ? 'ok' : s.status === 'running' ? 'accent' : 'bad'" />{{ s.status }}
+            </span>
+            <span v-if="s.error" class="block text-[12px] text-ink-3 mono truncate max-w-[280px]">{{ s.error }}</span>
+          </td>
           <td class="text-ink-2">{{ t('activity.' + s.trigger) }}</td>
           <td class="mono text-ink-2 whitespace-nowrap">{{ s.iface || '—' }} {{ s.cidr || '' }}</td>
-          <td class="text-right tabular-nums">{{ s.devices_found }}</td>
-          <td class="text-right tabular-nums">{{ s.new_devices }}</td>
-          <td class="text-right tabular-nums text-ink-2">{{ s.duration_ms != null ? (s.duration_ms / 1000).toFixed(1) + ' s' : '—' }}</td>
+          <td class="text-right num">{{ s.devices_found }}</td>
+          <td class="text-right num" :class="s.new_devices ? 'font-medium' : 'text-ink-3'">{{ s.new_devices }}</td>
+          <td class="text-right num text-ink-2 !pr-5">{{ s.duration_ms != null ? (s.duration_ms / 1000).toFixed(1) + ' s' : '—' }}</td>
         </tr>
       </tbody>
     </table>
@@ -54,6 +57,7 @@ import { ref, watch } from 'vue'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import EventItem from '../components/EventItem.vue'
+import StatusGlyph from '../components/StatusGlyph.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { errorText, fmtDate } from '../lib/format'
