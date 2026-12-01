@@ -81,7 +81,7 @@ def fmt_ts(ts: int | None) -> str:
 def device_label(dev: dict | None, lang: str) -> str:
     if not dev:
         return t(lang, "unknown")
-    return dev.get("name") or dev.get("vendor") or dev.get("mac") or t(lang, "unknown")
+    return dev.get("name") or dev.get("hostname") or dev.get("vendor") or dev.get("mac") or t(lang, "unknown")
 
 
 def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple[str, str]]]:

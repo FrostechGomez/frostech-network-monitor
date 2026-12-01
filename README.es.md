@@ -71,7 +71,8 @@ sudo ./uninstall.sh --purge    # borra también inventario y configuración
 ## Comandos útiles
 | Comando | Para qué |
 |---|---|
-| `sudo systemctl status fnm-web fnm-scanner` | Estado de los servicios |
+| `sudo systemctl status fnm-web fnm-scanner fnm-names` | Estado de los servicios |
+| `sudo journalctl -u fnm-names -f` | Registro del servicio de nombres de host |
 | `sudo journalctl -u fnm-scanner -f` | Registro del escáner en vivo |
 | `sudo fnmctl reset-password admin` | Restablecer la contraseña |
 | `sudo nano /etc/fnm/fnm.toml` | Puerto, simulación (requiere reiniciar servicios) |

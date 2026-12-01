@@ -49,6 +49,43 @@
         <div class="sm:col-span-2 pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
       </form>
 
+      <!-- Host names -->
+      <template v-if="tab === 'names'">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['names_enabled', 'names_sources', 'names_refresh_hours'])">
+          <Toggle v-model="s.names_enabled" :label="t('settings.names_enabled')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.names_hint') }}</p>
+          <div>
+            <span class="label" id="name-sources">{{ t('settings.names_sources') }}</span>
+            <div class="flex flex-col" role="group" aria-labelledby="name-sources">
+              <label v-for="src in ['dhcp', 'mdns', 'netbios', 'dns']" :key="src" class="flex items-start gap-2.5 py-2 text-[13.5px] cursor-pointer"
+                :class="s.names_enabled && sourceAvailable(src) ? 'text-ink-2 hover:text-ink' : 'text-ink-3 cursor-not-allowed'">
+                <input type="checkbox" :value="src" v-model="s.names_sources" :disabled="!s.names_enabled || !sourceAvailable(src)" class="h-4 w-4 mt-[2px] accent-[var(--accent)]" />
+                <span>
+                  <span class="font-medium">{{ t('names.' + src) }}</span>
+                  <span class="block text-[12.5px] text-ink-3">{{ t('settings.names_src_' + src) }}<template v-if="!sourceAvailable(src)"> {{ t('settings.names_dhcp_missing') }}</template></span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <div class="max-w-[260px]"><NumField id="nr" v-model="s.names_refresh_hours" :label="t('settings.names_refresh')" :min="1" :max="168" /></div>
+          <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+        </form>
+        <section class="panel">
+          <div class="panel-h">
+            <h2 class="panel-t">{{ t('settings.names_service') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="resolverTone === 'bad' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="resolverTone" />{{ t('settings.names_state_' + resolverState) }}</span>
+          </div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_named') }}</dt><dd class="num">{{ data.resolver.named_devices }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_last_run') }}</dt><dd class="text-right" :title="fmtDate(data.resolver.last_run_at)">{{ fmtRelative(data.resolver.last_run_at) }}<span v-if="data.resolver.last_run_ms != null" class="text-ink-3 num"> · {{ data.resolver.last_run_ms }} ms</span></dd></div>
+            <div v-if="data.resolver.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.resolver.last_error }}</div>
+          </dl>
+          <div class="px-5 py-3 border-t border-line">
+            <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames"><RotateCcw :size="14" aria-hidden="true" />{{ t('settings.names_refresh_now') }}</button>
+          </div>
+        </section>
+      </template>
+
       <!-- Notifications -->
       <template v-if="tab === 'notifications'">
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['notify_events', 'notify_offline_for', 'language'])">
@@ -169,13 +206,14 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
+import { Network, Radar, AtSign, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
+import StatusGlyph from '../components/StatusGlyph.vue'
 import { api, session } from '../lib/api'
 import { t } from '../lib/i18n'
-import { errorText } from '../lib/format'
+import { errorText, fmtDate, fmtRelative } from '../lib/format'
 
 const NumField = (props, { emit }) => h('div', [
   h('label', { class: 'label', for: props.id }, props.label),
@@ -199,7 +237,7 @@ const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center
 SecretState.props = ['ok']
 
 const sections = [
-  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'notifications', icon: Bell },
+  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell },
   { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
@@ -214,6 +252,20 @@ const smtpPassword = ref('')
 const chatIds = ref('')
 const pw = reactive({ current: '', next: '', confirm: '' })
 const defaultIface = computed(() => data.value?.interfaces.find((i) => i.is_default) || data.value?.interfaces[0])
+
+const resolverState = computed(() => {
+  const r = data.value?.resolver
+  if (!r) return 'stopped'
+  if (!r.alive) return 'offline'
+  return ['idle', 'resolving', 'disabled', 'error', 'starting'].includes(r.status) ? r.status : 'stopped'
+})
+const resolverTone = computed(() => ({ idle: 'ok', resolving: 'accent', starting: 'accent', error: 'bad', offline: 'bad' }[resolverState.value] || 'mute'))
+const sourceAvailable = (src) => src !== 'dhcp' || (data.value?.resolver?.sources || []).includes('dhcp')
+
+async function refreshNames() {
+  busy.value = true
+  try { await api('/names/refresh', { method: 'POST' }); flash(true, t('settings.names_queued')) } catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
 
 function flash(ok, text) { msg.value = { ok, text }; setTimeout(() => (msg.value = null), 4000) }
 

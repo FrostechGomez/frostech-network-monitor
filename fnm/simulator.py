@@ -58,3 +58,29 @@ def scan(scan_index: int) -> ScanResult:
             last = 130
         hosts.append(Host(ip=f"192.0.2.{last}", mac=mac, vendor=vendor))
     return ScanResult(hosts=hosts, duplicates=[], raw_lines=len(hosts))
+
+
+# Fictitious host names per source. Some devices have none, like real ones.
+_NAMES = {
+    "00:00:5e:00:53:01": {"dns": "sim-router", "mdns": "sim-router"},
+    "00:00:5e:00:53:02": {"mdns": "sim-pi", "dhcp": "sim-pi", "dns": "sim-pi"},
+    "00:00:5e:00:53:10": {"mdns": "SIM-NAS", "netbios": "SIM-NAS", "dhcp": "sim-nas"},
+    "00:00:5e:00:53:11": {"mdns": "Sim-Living-Room-TV"},
+    "00:00:5e:00:53:12": {"mdns": "SIM-Printer-1F", "dhcp": "SIMPRN01"},
+    "00:00:5e:00:53:13": {"netbios": "SIM-DESKTOP", "dhcp": "sim-desktop", "dns": "sim-desktop"},
+    "00:00:5e:00:53:14": {"mdns": "Sim-Laptop", "dhcp": "sim-laptop"},
+    "00:00:5e:00:53:17": {"dhcp": "sim-cam-entrance"},
+    "00:00:5e:00:53:19": {"mdns": "Sim-Kitchen-Speaker"},
+    "da:00:5e:00:53:21": {"dhcp": "sim-phone-a"},
+    "00:00:5e:00:53:30": {"mdns": "Sim-Tablet", "dhcp": "sim-tablet"},
+}
+
+
+def names(mac: str) -> dict[str, str]:
+    """Simulated mDNS/NetBIOS/DNS answers for ``mac`` (fictitious)."""
+    return dict(_NAMES.get(mac, {}))
+
+
+def dhcp_names() -> dict[str, str]:
+    """Simulated DHCP lease file: ``{mac: hostname}`` (fictitious)."""
+    return {mac: n["dhcp"] for mac, n in _NAMES.items() if "dhcp" in n}

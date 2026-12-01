@@ -20,10 +20,17 @@
                  │   · bucle de escaneo + bloqueo de archivo                           │
                  │   · ejecuta arp-scan (lista de argumentos, sin shell)               │
                  │   · motor de presencia / eventos / retención                        │
+                 │                                                                     │
+                 │   fnm-names (usuario fnm-scan, SIN capacidades)                     │
+                 │   · lee dispositivos online, escribe device_names / hostname       │
+                 │   · mDNS / NetBIOS / PTR unicast ──▶ solo LAN (IPAddressAllow)      │
+                 │   · fichero de leases DHCP local (ruta en fnm.toml)                 │
                  └─────────────────────────────────────────────────────────────────────┘
 ```
 
 **Por qué dos procesos:** el único componente con privilegios de red (CAP_NET_RAW) no habla con internet, no expone puertos y no puede leer los secretos. El servidor web, expuesto en la LAN, no tiene ningún privilegio especial.
+
+**Por qué un tercer proceso para los nombres (0.3):** las consultas mDNS/NetBIOS/DNS necesitan tráfico IP hacia la LAN, que `fnm-scanner` tiene prohibido (`IPAddressDeny=any`), y la web expuesta no debería sondear la red. `fnm-names` no tiene ninguna capacidad, solo puede hablar con rangos privados, link-local y loopback, y nunca abre una transacción mientras espera a la red: el escaneo ARP no lo espera jamás (prueba `test_scan_is_never_blocked_by_slow_lookups`).
 
 **Comunicación:** solo a través de SQLite. La web inserta en `scan_requests`; el escáner la consulta cada 3 s (lectura barata, sin escritura). El escáner publica su estado en `scanner_state`.
 
@@ -38,6 +45,8 @@
 | `simulator.py` | Red ficticia determinista (modo simulación) | stdlib |
 | `engine.py` | Lógica pura: resultados → altas, presencia, eventos | stdlib |
 | `scanner.py` | Demonio de escaneo | stdlib |
+| `names/` | `fnm-names`: `mdns.py`, `netbios.py`, `dns.py` (PTR), `leases.py` (dnsmasq/Pi-hole, ISC, Kea), `dnswire.py`, `store.py`, `resolver.py` | stdlib |
+| `changes.py` | Visitas por usuario y resumen «desde tu última visita» a partir de `events` | stdlib |
 | `settings.py` | Ajustes de ejecución en BD con valores por defecto validados | stdlib |
 | `secrets_store.py` | Tokens/contraseñas en archivo 0600 | stdlib |
 | `security.py` | scrypt, sesiones, CSRF, limitador de intentos | stdlib |

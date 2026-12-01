@@ -7,8 +7,8 @@ set -euo pipefail
 PURGE=false
 [ "${1:-}" = "--purge" ] && PURGE=true
 
-systemctl disable --now fnm-web fnm-scanner 2>/dev/null || true
-rm -f /etc/systemd/system/fnm-web.service /etc/systemd/system/fnm-scanner.service
+systemctl disable --now fnm-web fnm-scanner fnm-names 2>/dev/null || true
+rm -f /etc/systemd/system/fnm-web.service /etc/systemd/system/fnm-scanner.service /etc/systemd/system/fnm-names.service
 systemctl daemon-reload
 rm -rf /opt/fnm
 rm -f /usr/local/bin/fnmctl

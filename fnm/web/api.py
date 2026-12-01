@@ -202,10 +202,29 @@ def scanner_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return s
 
 
+def resolver_status(conn: sqlite3.Connection) -> dict[str, Any]:
+    s = dict(conn.execute("SELECT * FROM resolver_state WHERE id=1").fetchone())
+    s["alive"] = bool(s["heartbeat_at"]) and now() - s["heartbeat_at"] < 180 and s["status"] != "stopped"
+    try:
+        s["sources"] = json.loads(s["sources"] or "[]")
+    except ValueError:
+        s["sources"] = []
+    s["named_devices"] = conn.execute(
+        "SELECT COUNT(*) FROM devices WHERE hostname IS NOT NULL").fetchone()[0]
+    return s
+
+
+@router.post("/names/refresh", status_code=202)
+def refresh_names(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Ask fnm-names to look every device up again on its next cycle."""
+    conn.execute("UPDATE devices SET names_checked_at=NULL")
+    return {"queued": True}
+
+
 def event_rows(conn: sqlite3.Connection, where: str = "", params: tuple = (), limit: int = 50) -> list[dict]:
     rows = conn.execute(
         "SELECT e.id, e.ts, e.type, e.severity, e.device_id, e.actor, e.data,"
-        " d.name AS device_name, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor"
+        " d.name AS device_name, d.hostname AS device_hostname, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor"
         f" FROM events e LEFT JOIN devices d ON d.id=e.device_id {where}"
         " ORDER BY e.id DESC LIMIT ?",
         (*params, limit),
@@ -293,7 +312,7 @@ def activity(period: Literal["24h", "7d", "30d"] = Query("24h", alias="range"), 
 
 
 # --------------------------------------------------------------------------- devices
-SORTABLE = {"name", "ip", "mac", "vendor", "category", "owner", "first_seen", "last_seen",
+SORTABLE = {"name", "hostname", "ip", "mac", "vendor", "category", "owner", "first_seen", "last_seen",
             "presence", "trust"}
 
 
@@ -309,8 +328,9 @@ def _query_devices(conn, q, trust, presence, category, random_mac, sort, order) 
     if q:
         like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         where.append("(name LIKE ? ESCAPE '\\' OR ip LIKE ? ESCAPE '\\' OR mac LIKE ? ESCAPE '\\'"
-                     " OR vendor LIKE ? ESCAPE '\\' OR owner LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\')")
-        params += [like] * 6
+                     " OR vendor LIKE ? ESCAPE '\\' OR owner LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\'"
+                     " OR hostname LIKE ? ESCAPE '\\')")
+        params += [like] * 7
     if trust:
         where.append("trust=?"); params.append(trust)
     if presence:
@@ -350,7 +370,7 @@ def list_devices(
     return {"total": len(rows), "items": rows[offset:offset + limit]}
 
 
-CSV_FIELDS = ["id", "name", "ip", "mac", "vendor", "category", "owner", "icon", "notes", "trust",
+CSV_FIELDS = ["id", "name", "hostname", "hostname_source", "ip", "mac", "vendor", "category", "owner", "icon", "notes", "trust",
               "presence", "is_random_mac", "first_seen", "last_seen"]
 
 
@@ -386,6 +406,10 @@ def get_device(device_id: int, user: dict = Depends(current_user), conn: sqlite3
         raise HTTPException(404, "device_not_found")
     dev["ip_history"] = [dict(r) for r in conn.execute(
         "SELECT ip, first_seen, last_seen FROM ip_history WHERE device_id=? ORDER BY last_seen DESC LIMIT 50",
+        (device_id,))]
+    dev["hostnames"] = [dict(r) for r in conn.execute(
+        "SELECT source, name, first_seen, last_seen FROM device_names WHERE device_id=?"
+        " ORDER BY CASE source WHEN 'dhcp' THEN 0 WHEN 'mdns' THEN 1 WHEN 'netbios' THEN 2 ELSE 3 END",
         (device_id,))]
     dev["events"] = event_rows(conn, "WHERE e.device_id=?", (device_id,), limit=100)
     return dev
@@ -501,6 +525,7 @@ def get_settings(request: Request, user: dict = Depends(current_user), conn: sql
         "secrets": c.secrets.status(),
         "interfaces": [i.__dict__ for i in list_interfaces()],
         "notifier_errors": c.notifier.last_error,
+        "resolver": resolver_status(conn),
         "simulation": c.cfg.simulation,
         "version": __version__,
     }

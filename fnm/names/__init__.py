@@ -1,0 +1,10 @@
+"""Host name discovery (``fnm-names``).
+
+Each source is a small module with a pure parser (unit-tested with captured
+packets/files) and a lookup function that does at most one short network
+round-trip. :mod:`fnm.names.resolver` runs them outside the ARP scan loop.
+"""
+
+SOURCES = ("dhcp", "mdns", "netbios", "dns")
+# When several sources know a device, the first one in this order wins.
+PRIORITY = {"dhcp": 0, "mdns": 1, "netbios": 2, "dns": 3}

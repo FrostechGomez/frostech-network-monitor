@@ -34,7 +34,7 @@
         <section class="panel">
           <div class="panel-h"><h2 class="panel-t">{{ t('detail.edit') }}</h2><span v-if="savedAt" class="text-[12.5px] text-ok inline-flex items-center gap-1" role="status"><Check :size="14" aria-hidden="true" />{{ t('common.saved') }}</span></div>
           <form class="px-5 pb-5 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="save">
-            <div><label class="label" for="n">{{ t('devices.name') }}</label><input id="n" v-model="form.name" maxlength="64" class="input" :placeholder="dev.vendor || ''" /></div>
+            <div><label class="label" for="n">{{ t('devices.name') }}</label><input id="n" v-model="form.name" maxlength="64" class="input" :placeholder="dev.hostname || dev.vendor || ''" /></div>
             <div><label class="label" for="o">{{ t('devices.owner') }}</label><input id="o" v-model="form.owner" maxlength="64" class="input" /></div>
             <div>
               <label class="label" for="c">{{ t('devices.category') }}</label>
@@ -77,12 +77,27 @@
           <dl class="px-5 pb-3 text-[13px]">
             <div class="dl-row"><dt>{{ t('devices.mac') }}</dt><dd class="mono">{{ dev.mac }}</dd></div>
             <div v-if="dev.is_random_mac" class="notice notice-warn !text-[12.5px] my-2"><Shuffle :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('devices.random_mac_hint') }}</div>
+            <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.ip') }}</dt><dd class="mono">{{ dev.ip }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.first_seen') }}</dt><dd>{{ fmtDate(dev.first_seen) }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.last_seen') }}</dt><dd><span :title="fmtDate(dev.last_seen)">{{ fmtRelative(dev.last_seen) }}</span></dd></div>
             <div class="dl-row"><dt>ID</dt><dd class="mono">#{{ dev.id }}</dd></div>
           </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('detail.names') }}</h2></div>
+          <ul v-if="dev.hostnames?.length" class="px-5 pb-4 text-[13px]">
+            <li v-for="h in dev.hostnames" :key="h.source" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="break-all" :class="h.name === dev.hostname ? 'font-medium' : ''">{{ h.name }}</span>
+                <span class="tag shrink-0">{{ t('names.' + h.source) }}</span>
+              </div>
+              <div class="text-[12px] text-ink-3 mt-0.5" :title="fmtDate(h.last_seen)">{{ t('detail.names_seen', { when: fmtRelative(h.last_seen) }) }}</div>
+            </li>
+          </ul>
+          <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('detail.names_none') }}</p>
         </section>
 
         <section class="panel">

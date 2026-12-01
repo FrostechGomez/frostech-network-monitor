@@ -44,6 +44,11 @@ def _short_str(maxlen: int) -> Callable[[Any], bool]:
     return lambda v: isinstance(v, str) and len(v) <= maxlen
 
 
+def _name_sources(v: Any) -> bool:
+    from .names import SOURCES
+    return isinstance(v, list) and len(set(v)) == len(v) and all(x in SOURCES for x in v)
+
+
 def _event_types(v: Any) -> bool:
     return isinstance(v, list) and all(x in NOTIFIABLE_EVENTS for x in v)
 
@@ -80,6 +85,10 @@ SPECS: dict[str, Spec] = {
     "flap_window_minutes": Spec(30, _int_range(5, 1440)),
     "flap_threshold": Spec(4, _int_range(2, 50)),
     "notify_cooldown_minutes": Spec(60, _int_range(0, 1440)),
+    # host names (fnm-names)
+    "names_enabled": Spec(True, _bool),
+    "names_sources": Spec(["dhcp", "mdns", "netbios", "dns"], _name_sources),
+    "names_refresh_hours": Spec(6, _int_range(1, 168)),
     # retention
     "events_retention_days": Spec(90, _int_range(7, 3650)),
     "scans_retention_days": Spec(30, _int_range(1, 3650)),

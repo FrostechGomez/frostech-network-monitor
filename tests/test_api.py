@@ -141,3 +141,27 @@ def test_changes_since_last_visit(client, cfg):
     assert body["new"]["count"] == 1 and body["total"] == 1
     assert client.post("/api/changes/ack").status_code == 200
     assert client.get("/api/changes").json()["total"] == 0
+
+
+def test_hostnames_in_inventory(client, cfg):
+    do_setup(client, cfg)
+    conn = connect(cfg.db_path)
+    apply_scan(conn, [Host("192.168.1.2", "00:11:22:33:44:55", "ACME")])
+    from fnm.names import store
+    dev_id = conn.execute("SELECT id FROM devices").fetchone()[0]
+    store.save(conn, dev_id, {"mdns": "kitchen-speaker", "dns": "speaker"}, 1000)
+    assert client.get("/api/devices", params={"q": "kitchen"}).json()["total"] == 1
+    assert client.get("/api/devices", params={"sort": "hostname"}).status_code == 200
+    detail = client.get(f"/api/devices/{dev_id}").json()
+    assert detail["hostname"] == "kitchen-speaker"
+    assert [h["source"] for h in detail["hostnames"]] == ["mdns", "dns"]
+    csv_body = client.get("/api/devices/export", params={"format": "csv"}).text
+    assert csv_body.splitlines()[0].startswith("id,name,hostname,hostname_source,")
+    assert "kitchen-speaker,mdns" in csv_body
+    js = client.get("/api/devices/export", params={"format": "json"}).json()
+    assert js["devices"][0]["hostname"] == "kitchen-speaker"
+    st = client.get("/api/settings").json()
+    assert st["settings"]["names_enabled"] is True and "resolver" in st
+    assert client.put("/api/settings", json={"names_sources": ["bogus"]}).status_code == 422
+    assert client.post("/api/names/refresh").status_code == 202
+    assert conn.execute("SELECT names_checked_at FROM devices").fetchone()[0] is None

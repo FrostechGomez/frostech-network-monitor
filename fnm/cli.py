@@ -166,9 +166,12 @@ def cmd_dev(args, cfg) -> int:
         seed_simulated_history(conn, args.history_days)
     scanner = Scanner(cfg, conn)
     threading.Thread(target=scanner.loop, daemon=True).start()
+    from .names.resolver import Resolver
+    resolver = Resolver(cfg, connect(cfg.db_path))
+    threading.Thread(target=resolver.loop, daemon=True).start()
     print("SIMULATION MODE — all devices are fictitious")
     uvicorn.run(create_app(cfg), host=cfg.host, port=cfg.port, log_level="warning")
-    scanner.stop = True
+    scanner.stop = resolver.stop = True
     return 0
 
 

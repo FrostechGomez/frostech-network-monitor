@@ -36,8 +36,9 @@ sudo ./uninstall.sh [--purge]
 ```
 
 ## Architecture
-Two systemd services sharing a SQLite database (WAL):
+Three systemd services sharing a SQLite database (WAL):
 - **fnm-scanner** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking allowed (`IPAddressDeny=any`), cannot read secrets. Runs `arp-scan`, presence logic, retention.
+- **fnm-names** — user `fnm-scan`, zero capabilities, IP limited to private ranges/link-local/loopback. Discovers host names over mDNS, NetBIOS, reverse DNS and (if the Pi is your DHCP server) the lease file. Never delays a scan.
 - **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports).
 
 See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md) and [security model](docs/05-seguridad.md) (docs in Spanish).

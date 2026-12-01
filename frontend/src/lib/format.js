@@ -20,7 +20,14 @@ export function fmtRelative(ts) {
 }
 
 export function deviceName(d) {
-  return d?.name || d?.hostname || d?.vendor || d?.device_name || d?.device_vendor || t('devices.unnamed')
+  return d?.name || d?.device_name || d?.hostname || d?.device_hostname || d?.vendor || d?.device_vendor || t('devices.unnamed')
+}
+
+/** Secondary line under a device name: whatever the title did not already show. */
+export function deviceSubtitle(d) {
+  const primary = deviceName(d)
+  const parts = [d?.hostname, d?.vendor].filter((v) => v && v !== primary)
+  return parts.length ? parts.join(' · ') : t('cat.' + (d?.category || 'unknown'))
 }
 
 export function errorText(e) {

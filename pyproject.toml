@@ -22,6 +22,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 fnmctl = "fnm.cli:main"
 fnm-web = "fnm.web.app:main"
 fnm-scanner = "fnm.scanner:main"
+fnm-names = "fnm.names.resolver:main"
 
 [tool.setuptools.packages.find]
 include = ["fnm*"]

@@ -1,0 +1,176 @@
+"""``fnm-names``: discover host names without touching the ARP scan.
+
+Runs as its own systemd service (user ``fnm-scan``, **no capabilities**, IP
+traffic limited to private ranges, link-local and loopback). Every
+:data:`POLL_SECONDS` it
+
+1. reads the DHCP lease file, if one is configured (no network at all), and
+2. looks up a bounded batch of online devices whose names are older than
+   ``names_refresh_hours`` (new devices first) over mDNS, NetBIOS and PTR,
+   each query with a hard one-second timeout.
+
+The scanner never waits for it; both only share short SQLite transactions.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import logging
+import os
+import signal
+import sqlite3
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import Callable
+
+from .. import __version__, simulator
+from .. import settings as settings_mod
+from ..config import Config, load_config
+from ..db import connect, init_db, now, transaction
+from . import dns, mdns, netbios, store
+from .leases import LeaseFile
+
+log = logging.getLogger("fnm.names")
+
+POLL_SECONDS = 20
+BATCH = 32
+WORKERS = 8
+QUERY_TIMEOUT = 1.0
+
+Lookup = Callable[[str, str], dict[str, str]]   # (mac, ip) -> {source: name}
+
+
+def network_lookup(sources: set[str], server: str | None) -> Lookup:
+    def run(mac: str, ip: str) -> dict[str, str]:
+        out: dict[str, str] = {}
+        if "mdns" in sources and (n := mdns.lookup(ip, QUERY_TIMEOUT)):
+            out["mdns"] = n
+        if "netbios" in sources and (n := netbios.lookup(ip, QUERY_TIMEOUT)):
+            out["netbios"] = n
+        if "dns" in sources and (n := dns.lookup(ip, server, QUERY_TIMEOUT)):
+            out["dns"] = n
+        return out
+    return run
+
+
+def simulated_lookup(sources: set[str]) -> Lookup:
+    def run(mac: str, ip: str) -> dict[str, str]:
+        return {k: v for k, v in simulator.names(mac).items() if k in sources and k != "dhcp"}
+    return run
+
+
+class Resolver:
+    def __init__(self, cfg: Config, conn: sqlite3.Connection, *, lookup: Lookup | None = None,
+                 leases: LeaseFile | None = None):
+        self.cfg = cfg
+        self.conn = conn
+        self.stop = False
+        self._lookup = lookup
+        self.leases = leases or LeaseFile(cfg.names_dhcp_leases)
+        self._pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="fnm-names")
+
+    # ---- state -----------------------------------------------------------
+    def _state(self, **fields) -> None:
+        fields["heartbeat_at"] = now()
+        cols = ", ".join(f"{k}=?" for k in fields)
+        self.conn.execute(f"UPDATE resolver_state SET {cols} WHERE id=1", tuple(fields.values()))
+
+    def available_sources(self) -> list[str]:
+        out = ["mdns", "netbios", "dns"]
+        if self.cfg.simulation or self.leases.configured:
+            out.insert(0, "dhcp")
+        return out
+
+    # ---- one cycle -------------------------------------------------------
+    def _apply_leases(self, ts: int) -> int:
+        names = (simulator.dhcp_names() if self.cfg.simulation else self.leases.names())
+        if not names:
+            return 0
+        changed = 0
+        with transaction(self.conn):
+            for row in self.conn.execute("SELECT id, mac FROM devices").fetchall():
+                if row["mac"] in names and store.save(self.conn, row["id"], {"dhcp": names[row["mac"]]}, ts):
+                    changed += 1
+        return changed
+
+    def run_once(self) -> dict:
+        cfg = settings_mod.get_all(self.conn)
+        if not cfg["names_enabled"]:
+            self._state(status="disabled", sources=json.dumps(self.available_sources()))
+            return {"status": "disabled"}
+        t0, ts = time.monotonic(), now()
+        sources = set(cfg["names_sources"])
+        self._state(status="resolving", sources=json.dumps(self.available_sources()))
+        resolved = self._apply_leases(ts) if "dhcp" in sources else 0
+
+        net_sources = sources - {"dhcp"}
+        due = self.conn.execute(
+            "SELECT id, mac, ip FROM devices WHERE presence='online' AND ip IS NOT NULL"
+            " AND (names_checked_at IS NULL OR names_checked_at < ?)"
+            " ORDER BY names_checked_at IS NOT NULL, names_checked_at, id LIMIT ?",
+            (ts - cfg["names_refresh_hours"] * 3600, BATCH),
+        ).fetchall() if net_sources else []
+        if due:
+            lookup = self._lookup or (simulated_lookup(net_sources) if self.cfg.simulation
+                                      else network_lookup(net_sources, dns.nameserver()))
+            results = list(self._pool.map(lambda r: lookup(r["mac"], r["ip"]), due))
+            ts = now()
+            with transaction(self.conn):
+                for row, names in zip(due, results):
+                    if names and store.save(self.conn, row["id"], names, ts):
+                        resolved += 1
+                store.mark_checked(self.conn, [r["id"] for r in due], ts)
+        ms = int((time.monotonic() - t0) * 1000)
+        error = self.leases.error if "dhcp" in sources else None
+        self._state(status="error" if error else "idle", last_run_at=ts, last_run_ms=ms,
+                    last_resolved=resolved, last_error=error)
+        if due or resolved:
+            log.info("names: %d checked, %d updated in %d ms", len(due), resolved, ms)
+        return {"status": "ok", "checked": len(due), "resolved": resolved, "ms": ms}
+
+    # ---- loop ------------------------------------------------------------
+    def loop(self) -> None:
+        self._state(status="starting", pid=os.getpid(), version=__version__,
+                    sources=json.dumps(self.available_sources()))
+        while not self.stop:
+            try:
+                self.run_once()
+            except sqlite3.Error as exc:            # never die on a busy/locked database
+                log.warning("names cycle failed: %s", exc)
+                self._state(status="error", last_error=str(exc)[:300])
+            for _ in range(POLL_SECONDS * 4):
+                if self.stop:
+                    break
+                time.sleep(0.25)
+        self._pool.shutdown(wait=False, cancel_futures=True)
+        self._state(status="stopped")
+
+
+def main() -> int:
+    logging.basicConfig(level=os.environ.get("FNM_LOG_LEVEL", "INFO"),
+                        format="%(levelname)s %(name)s: %(message)s")
+    cfg = load_config()
+    os.umask(0o007)
+    lock = open(cfg.data_dir / "names.lock", "a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        log.error("another fnm-names instance is already running")
+        return 1
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    resolver = Resolver(cfg, conn)
+
+    def _stop(*_):
+        resolver.stop = True
+
+    signal.signal(signal.SIGTERM, _stop)
+    signal.signal(signal.SIGINT, _stop)
+    resolver.loop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,6 +1,6 @@
 # Frostech Network Monitor — static configuration
 # Installed at /etc/fnm/fnm.toml. Restart after changes:
-#   sudo systemctl restart fnm-web fnm-scanner
+#   sudo systemctl restart fnm-web fnm-scanner fnm-names
 # Everything else (interface, interval, notifications...) is configured from the web UI.
 # Secrets (Telegram token, SMTP password) are NEVER stored here.
 
@@ -19,6 +19,13 @@ trusted_proxies = []
 # Simulation mode: generates FICTITIOUS devices (192.0.2.0/24). For demos/development only.
 simulation = false
 arp_scan_path = "/usr/sbin/arp-scan"
+
+[names]
+# Host names are also discovered over mDNS, NetBIOS and reverse DNS (toggle them in
+# Settings). If THIS machine is your DHCP server, point to its lease file so names come
+# from there too: dnsmasq "/var/lib/misc/dnsmasq.leases", Pi-hole "/etc/pihole/dhcp.leases",
+# ISC "/var/lib/dhcp/dhcpd.leases", Kea "/var/lib/kea/kea-leases4.csv". Empty = none.
+dhcp_leases = ""
 
 [storage]
 data_dir = "/var/lib/fnm"

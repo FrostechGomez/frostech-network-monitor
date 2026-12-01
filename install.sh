@@ -61,7 +61,7 @@ ok "fnm (web) and fnm-scan (scanner, CAP_NET_RAW only)"
 
 if systemctl is-active --quiet fnm-web 2>/dev/null; then
   step "Stopping running services for upgrade"
-  systemctl stop fnm-web fnm-scanner || true
+  systemctl stop fnm-web fnm-scanner fnm-names 2>/dev/null || true
 fi
 
 step "Installing application to $APP_DIR"
@@ -97,12 +97,14 @@ ok "data in $DATA_DIR (owner fnm, group fnm)"
 step "Installing systemd services"
 install -m 0644 "$SRC_DIR/deploy/systemd/fnm-web.service" /etc/systemd/system/
 install -m 0644 "$SRC_DIR/deploy/systemd/fnm-scanner.service" /etc/systemd/system/
+install -m 0644 "$SRC_DIR/deploy/systemd/fnm-names.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now fnm-scanner fnm-web >/dev/null 2>&1
+systemctl enable --now fnm-scanner fnm-web fnm-names >/dev/null 2>&1
 sleep 3
 systemctl is-active --quiet fnm-web || die "fnm-web failed to start: sudo journalctl -u fnm-web -n 50"
 systemctl is-active --quiet fnm-scanner || warn "fnm-scanner is not running: sudo journalctl -u fnm-scanner -n 50"
-ok "fnm-web and fnm-scanner running"
+systemctl is-active --quiet fnm-names || warn "fnm-names is not running: sudo journalctl -u fnm-names -n 50"
+ok "fnm-web, fnm-scanner and fnm-names running"
 
 PORT="$(awk -F= '/^port/ {gsub(/ /,"",$2); print $2}' "$CONF_DIR/fnm.toml")"
 IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
