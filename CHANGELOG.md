@@ -6,10 +6,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Added
 - Resumen: bloque «Desde tu última visita» con dispositivos nuevos, desaparecidos, cambios de IP y reclasificaciones hechas por otros (Telegram) desde la visita anterior, y botón «Marcar como revisado». API `GET /api/changes` y `POST /api/changes/ack`.
 - Nombres de host: nuevo servicio `fnm-names` (sin capacidades, solo tráfico LAN) que descubre nombres por mDNS, NetBIOS, DNS inverso y, si la Pi es el servidor DHCP, por su fichero de leases (dnsmasq/Pi-hole, ISC, Kea; ruta en `[names] dhcp_leases`). Se muestran en Dispositivos, Detalle («Nombres descubiertos»), búsqueda, notificaciones y exportación CSV/JSON (`hostname`, `hostname_source`). Configurable en Ajustes › Nombres de host; activado por defecto. Nunca retrasa el escaneo ARP.
+- `fnmctl bench`: mediciones reproducibles de rendimiento (modo sintético con N dispositivos y modo `--live` de solo lectura con duración real de escaneo, CPU/RAM de los servicios y tamaño de la BD). Metodología y cómo publicar resultados en `docs/10-rendimiento.md`.
 - Migraciones de esquema SQLite versionadas (`fnm/db.py`, esquema v2). Las bases de datos de la 0.2 se actualizan solas al arrancar.
 
 ### Fixed
 - `fnmctl backup` cerraba tarde la conexión de origen (fallo de E/S al restaurar en el mismo proceso en macOS).
+- `fnmctl restore` también detiene y vuelve a arrancar `fnm-names`.
 
 ## [0.2.0] - 2026-12-01
 ### Changed

@@ -175,6 +175,11 @@ def cmd_dev(args, cfg) -> int:
     return 0
 
 
+def cmd_bench(args, cfg) -> int:
+    from . import bench
+    return bench.main(args, cfg)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="fnmctl", description="Frostech Network Monitor admin tool")
     p.add_argument("--version", action="version", version=__version__)
@@ -196,11 +201,22 @@ def main(argv: list[str] | None = None) -> int:
     dv.add_argument("--interval", type=int, default=60)
     dv.add_argument("--history-days", type=int, default=0,
                     help="backfill N days of simulated scans (empty database only)")
+    bn = sub.add_parser("bench", help="measure performance (synthetic by default, --live on a running install)")
+    bn.add_argument("--live", action="store_true", help="read-only snapshot of this installation")
+    bn.add_argument("--devices", default="50,250,1000", help="synthetic: comma-separated device counts")
+    bn.add_argument("--days", type=int, default=30, help="synthetic: days of history")
+    bn.add_argument("--interval", type=int, default=300, help="synthetic: scan interval in seconds")
+    bn.add_argument("--scans", type=int, default=30, help="synthetic: timed scans per size")
+    bn.add_argument("--api-reps", type=int, default=10, help="synthetic: requests per API endpoint")
+    bn.add_argument("--dir", help="synthetic: work directory (default: <data_dir>/bench-tmp)")
+    bn.add_argument("--window", type=int, default=60, help="live: seconds to sample service CPU")
+    bn.add_argument("--hours", type=int, default=24, help="live: scan history to summarise")
+    bn.add_argument("-o", "--out", help="also write the full report as JSON")
     args = p.parse_args(argv)
     os.umask(0o007)  # DB files must stay group-writable for both services
     cfg = load_config()
     handler = {"init": cmd_init, "setup-code": cmd_setup_code, "reset-password": cmd_reset_password,
-               "backup": cmd_backup, "restore": cmd_restore, "scan-once": cmd_scan_once,
+               "backup": cmd_backup, "restore": cmd_restore, "scan-once": cmd_scan_once, "bench": cmd_bench,
                "dev": cmd_dev}[args.cmd]
     return handler(args, cfg)
 

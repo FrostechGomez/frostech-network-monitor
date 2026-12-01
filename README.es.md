@@ -88,7 +88,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).

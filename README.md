@@ -41,7 +41,7 @@ Three systemd services sharing a SQLite database (WAL):
 - **fnm-names** — user `fnm-scan`, zero capabilities, IP limited to private ranges/link-local/loopback. Discovers host names over mDNS, NetBIOS, reverse DNS and (if the Pi is your DHCP server) the lease file. Never delays a scan.
 - **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports).
 
-See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md) and [security model](docs/05-seguridad.md) (docs in Spanish).
+See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [security model](docs/05-seguridad.md) and [performance methodology](docs/10-rendimiento.md) (docs in Spanish). Measure your own Pi with `sudo fnmctl bench`.
 
 ## Development
 ```bash

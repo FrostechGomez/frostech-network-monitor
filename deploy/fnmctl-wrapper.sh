@@ -13,9 +13,9 @@ if [ "$1" = "restore" ] && [ -n "$2" ] && [ -f "$2" ]; then
   install -o fnm -g fnm -m 0600 "$2" "$tmp"
   shift 2
   trap 'rm -f "$tmp"' EXIT
-  systemctl stop fnm-scanner fnm-web 2>/dev/null || true
+  systemctl stop fnm-scanner fnm-web fnm-names 2>/dev/null || true
   runuser -u fnm -- env FNM_CONFIG="$FNM_CONFIG" "$FNMCTL" restore "$tmp" "$@"
-  systemctl start fnm-scanner fnm-web
+  systemctl start fnm-scanner fnm-web fnm-names
   exit 0
 fi
 exec runuser -u fnm -- env FNM_CONFIG="$FNM_CONFIG" "$FNMCTL" "$@"
