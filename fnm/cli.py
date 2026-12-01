@@ -1,0 +1,205 @@
+"""``fnmctl`` — administration helper for Frostech Network Monitor."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import shutil
+import sqlite3
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+from . import __version__, security
+from .config import load_config
+from .db import add_event, connect, init_db, now
+
+
+def cmd_init(args, cfg) -> int:
+    cfg.data_dir.mkdir(parents=True, exist_ok=True)
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    print(f"database ready: {cfg.db_path}")
+    return 0
+
+
+def cmd_setup_code(args, cfg) -> int:
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    if conn.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+        print("Setup already completed; no setup code needed.")
+        return 0
+    path = cfg.setup_code_path
+    if args.regenerate or not path.exists():
+        import secrets as _s
+        path.write_text(_s.token_hex(4).upper() + "\n")
+        path.chmod(0o600)
+    print(path.read_text().strip())
+    return 0
+
+
+def cmd_reset_password(args, cfg) -> int:
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    row = conn.execute("SELECT id FROM users WHERE username=?", (args.username,)).fetchone()
+    if row is None:
+        print(f"user not found: {args.username}", file=sys.stderr)
+        return 1
+    pw = getpass.getpass("New password: ")
+    if pw != getpass.getpass("Repeat: "):
+        print("passwords do not match", file=sys.stderr)
+        return 1
+    problems = security.password_problems(pw, args.username)
+    if problems:
+        print("weak password: " + ", ".join(problems), file=sys.stderr)
+        return 1
+    conn.execute("UPDATE users SET password_hash=? WHERE id=?", (security.hash_password(pw), row["id"]))
+    conn.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+    conn.execute("DELETE FROM login_attempts")
+    add_event(conn, "password_reset_cli", actor="cli", data={"username": args.username}, notified=2)
+    print("password updated; all sessions closed")
+    return 0
+
+
+def cmd_backup(args, cfg) -> int:
+    if args.output:
+        out = Path(args.output).resolve()
+    else:
+        (cfg.data_dir / "backups").mkdir(exist_ok=True)
+        out = cfg.data_dir / "backups" / f"fnm-backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    with tempfile.TemporaryDirectory() as tmp:
+        snap = Path(tmp) / "fnm.db"
+        src = connect(cfg.db_path)
+        dst = sqlite3.connect(snap)
+        src.backup(dst)  # consistent online snapshot
+        dst.close()
+        manifest = Path(tmp) / "manifest.json"
+        manifest.write_text(json.dumps({"version": __version__, "created_at": now(),
+                                        "includes_secrets": bool(args.include_secrets)}))
+        with tarfile.open(out, "w:gz") as tar:
+            tar.add(snap, "fnm.db")
+            tar.add(manifest, "manifest.json")
+            if args.include_secrets and cfg.secrets_path.exists():
+                tar.add(cfg.secrets_path, "secrets.json")
+    os.chmod(out, 0o600)
+    print(f"backup written: {out}")
+    if not args.include_secrets:
+        print("note: secrets (Telegram token, SMTP password) were NOT included; use --include-secrets")
+    return 0
+
+
+def cmd_restore(args, cfg) -> int:
+    src = Path(args.archive)
+    with tempfile.TemporaryDirectory() as tmp, tarfile.open(src, "r:gz") as tar:
+        names = set(tar.getnames())
+        if not {"fnm.db", "manifest.json"} <= names or names - {"fnm.db", "manifest.json", "secrets.json"}:
+            print("not a valid FNM backup", file=sys.stderr)
+            return 1
+        for member in tar.getmembers():
+            if not member.isfile():
+                print("not a valid FNM backup", file=sys.stderr)
+                return 1
+            tar.extract(member, tmp)
+        test = sqlite3.connect(Path(tmp) / "fnm.db")
+        if test.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            print("backup database is corrupted", file=sys.stderr)
+            return 1
+        test.close()
+        if not args.yes:
+            ans = input(f"This will REPLACE {cfg.db_path}. Stop the services first. Continue? [y/N] ")
+            if ans.strip().lower() not in ("y", "yes", "s", "si", "sí"):
+                return 1
+        for suffix in ("-wal", "-shm"):
+            Path(str(cfg.db_path) + suffix).unlink(missing_ok=True)
+        shutil.copyfile(Path(tmp) / "fnm.db", cfg.db_path)
+        if "secrets.json" in names:
+            shutil.copyfile(Path(tmp) / "secrets.json", cfg.secrets_path)
+            os.chmod(cfg.secrets_path, 0o600)
+    print("restore complete; start the services again")
+    return 0
+
+
+def cmd_scan_once(args, cfg) -> int:
+    from .scanner import Scanner
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    print(json.dumps(Scanner(cfg, conn).run_once("manual")))
+    return 0
+
+
+def seed_simulated_history(conn, days: int, step: int = 1800) -> None:
+    """Backfill FICTITIOUS scans so charts have data in simulation mode."""
+    from . import engine, simulator
+    start = now() - days * 86400
+    for i, ts in enumerate(range(start, now() - step, step)):
+        result = simulator.scan(i)
+        stats = engine.apply_scan(conn, result.hosts, ts=ts)
+        conn.execute(
+            "INSERT INTO scan_runs(started_at, finished_at, status, trigger, iface, cidr, devices_found,"
+            " new_devices, duration_ms) VALUES (?, ?, 'ok', 'schedule', ?, ?, ?, ?, ?)",
+            (ts, ts + 2, simulator.SIM_IFACE, simulator.SIM_CIDR, stats.found, stats.new, 1800),
+        )
+    conn.execute("UPDATE events SET notified=2 WHERE notified=0")
+    print(f"seeded {days} days of SIMULATED history")
+
+
+def cmd_dev(args, cfg) -> int:
+    """Run web + scanner in one process for local development (simulation forced)."""
+    import threading
+    import uvicorn
+    from dataclasses import replace
+    from .scanner import Scanner
+    from .web.app import create_app
+
+    cfg = replace(cfg, simulation=True, port=args.port, host="127.0.0.1")
+    cfg.data_dir.mkdir(parents=True, exist_ok=True)
+    conn = connect(cfg.db_path)
+    init_db(conn)
+    from . import settings as settings_mod
+    settings_mod.update(conn, {"scan_interval_seconds": max(60, args.interval)})
+    if args.history_days and not conn.execute("SELECT 1 FROM scan_runs LIMIT 1").fetchone():
+        seed_simulated_history(conn, args.history_days)
+    scanner = Scanner(cfg, conn)
+    threading.Thread(target=scanner.loop, daemon=True).start()
+    print("SIMULATION MODE — all devices are fictitious")
+    uvicorn.run(create_app(cfg), host=cfg.host, port=cfg.port, log_level="warning")
+    scanner.stop = True
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="fnmctl", description="Frostech Network Monitor admin tool")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("init", help="create or migrate the database")
+    sc = sub.add_parser("setup-code", help="show the one-time setup code")
+    sc.add_argument("--regenerate", action="store_true")
+    rp = sub.add_parser("reset-password", help="reset an administrator password")
+    rp.add_argument("username")
+    bk = sub.add_parser("backup", help="create a backup archive")
+    bk.add_argument("-o", "--output")
+    bk.add_argument("--include-secrets", action="store_true")
+    rs = sub.add_parser("restore", help="restore a backup archive")
+    rs.add_argument("archive")
+    rs.add_argument("-y", "--yes", action="store_true")
+    sub.add_parser("scan-once", help="run a single scan now")
+    dv = sub.add_parser("dev", help="development server with simulated network")
+    dv.add_argument("--port", type=int, default=8080)
+    dv.add_argument("--interval", type=int, default=60)
+    dv.add_argument("--history-days", type=int, default=0,
+                    help="backfill N days of simulated scans (empty database only)")
+    args = p.parse_args(argv)
+    os.umask(0o007)  # DB files must stay group-writable for both services
+    cfg = load_config()
+    handler = {"init": cmd_init, "setup-code": cmd_setup_code, "reset-password": cmd_reset_password,
+               "backup": cmd_backup, "restore": cmd_restore, "scan-once": cmd_scan_once,
+               "dev": cmd_dev}[args.cmd]
+    return handler(args, cfg)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,55 @@
+# Frostech Network Monitor (FNM)
+
+**English** · [Español](README.es.md)
+
+Discover, inventory and watch the devices on your local network from a Raspberry Pi. Self-hosted, free and open source (MIT).
+
+- 🔍 IPv4 discovery with `arp-scan`, scheduled and on demand
+- 🗂️ Inventory: name, category, owner, icon, notes, IP and event history
+- 🛡️ Administrative classification: Pending · Approved · Suspicious
+- 📈 Dashboard with real metrics, charts, light/dark mode, Spanish/English
+- 🔔 Optional Telegram (interactive buttons: approve, suspicious, rename, details, ignore) and SMTP e-mail notifications
+- 🔒 Mandatory login, no default password, isolated least-privilege scanner
+- 🪶 Built for a Raspberry Pi 3B (1 GB). No Docker, no Node.js on the Pi, no CDNs
+
+> **FNM is not an IDS, firewall or NAC.** It never blocks or kicks devices. Marking a device “suspicious” is a note, not access control. Read [the limitations](docs/09-limitaciones.md).
+
+## Requirements
+- Raspberry Pi 3B or newer (4 and 5 supported) running **Raspberry Pi OS Lite 64-bit** (Bookworm or later)
+- **Wired Ethernet** connection to the network you want to watch
+- 16 GB+ microSD card, SSH access
+
+## Install
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/YahirGomex/frostech-network-monitor.git
+cd frostech-network-monitor && sudo ./install.sh
+```
+Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
+
+## Update · Backup · Uninstall
+```bash
+sudo ./update.sh                         # backs up first, keeps config and data
+sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
+sudo fnmctl restore path/to/backup.tar.gz
+sudo ./uninstall.sh [--purge]
+```
+
+## Architecture
+Two systemd services sharing a SQLite database (WAL):
+- **fnm-scanner** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking allowed (`IPAddressDeny=any`), cannot read secrets. Runs `arp-scan`, presence logic, retention.
+- **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports).
+
+See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md) and [security model](docs/05-seguridad.md) (docs in Spanish).
+
+## Development
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+.venv/bin/pytest
+FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7   # simulated network on :8080
+cd frontend && npm install && npm run build                    # rebuilds fnm/web/static
+```
+Simulation data is **fictitious** (documentation IPs `192.0.2.0/24`, `[SIM]` vendors) and the UI shows a permanent banner.
+
+## License
+MIT © Frostech — see [LICENSE](LICENSE).

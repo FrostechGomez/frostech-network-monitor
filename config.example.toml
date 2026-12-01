@@ -1,0 +1,24 @@
+# Frostech Network Monitor — static configuration
+# Installed at /etc/fnm/fnm.toml. Restart after changes:
+#   sudo systemctl restart fnm-web fnm-scanner
+# Everything else (interface, interval, notifications...) is configured from the web UI.
+# Secrets (Telegram token, SMTP password) are NEVER stored here.
+
+[server]
+# 0.0.0.0 = reachable from your LAN. Use 127.0.0.1 if you put a reverse proxy in front.
+# FNM never opens ports on your router; do not forward this port to the internet.
+host = "0.0.0.0"
+port = 8080
+# Set to true only if you serve FNM over HTTPS (e.g. behind a reverse proxy).
+cookie_secure = false
+session_hours = 12
+# IPs of reverse proxies whose X-Forwarded-For header may be trusted.
+trusted_proxies = []
+
+[scanner]
+# Simulation mode: generates FICTITIOUS devices (192.0.2.0/24). For demos/development only.
+simulation = false
+arp_scan_path = "/usr/sbin/arp-scan"
+
+[storage]
+data_dir = "/var/lib/fnm"

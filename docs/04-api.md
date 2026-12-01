@@ -1,0 +1,45 @@
+# 04 · API REST
+
+Base: `/api`. JSON. Autenticación por cookie de sesión `fnm_session` (HttpOnly, SameSite=Strict).
+Todas las peticiones que modifican estado (POST/PUT/PATCH/DELETE) requieren la cabecera
+`X-CSRF-Token` con el token devuelto por `/auth/login`, `/setup` o `/auth/me`.
+El esquema OpenAPI generado está en `/api/openapi.json`.
+
+| Método | Ruta | Auth | Descripción |
+|---|---|---|---|
+| GET | `/health` | — | `{status, version, setup_required}` |
+| POST | `/setup` | código | Crea el primer administrador. Body: `setup_code, username, password, language` |
+| POST | `/auth/login` | — | Body: `username, password`. 429 tras 5 fallos/usuario o 10/IP en 15 min |
+| POST | `/auth/logout` | ✓ | Cierra la sesión |
+| GET | `/auth/me` | cookie | `{username, csrf_token}` |
+| POST | `/auth/password` | ✓ | `current_password, new_password`. Cierra las demás sesiones |
+| GET | `/overview` | ✓ | Resumen, categorías, estado del escáner, último escaneo, eventos recientes |
+| GET | `/stats/activity?range=24h\|7d\|30d` | ✓ | Series por intervalo: promedio de dispositivos detectados y conteo de eventos |
+| GET | `/devices` | ✓ | Filtros: `q, trust, presence, category, random_mac, sort, order, limit, offset` |
+| GET | `/devices/export?format=csv\|json` | ✓ | Exportación completa (CSV protegido contra inyección de fórmulas) |
+| GET | `/devices/{id}` | ✓ | Dispositivo + `ip_history` + `events` |
+| PATCH | `/devices/{id}` | ✓ | `name, category, owner, icon, notes, notify, trust` (parcial) |
+| POST | `/devices/bulk/trust` | ✓ | `ids[], trust` |
+| DELETE | `/devices/{id}` | ✓ | Elimina del inventario (queda evento de auditoría) |
+| GET | `/meta` | ✓ | Categorías, valores válidos |
+| GET | `/events` | ✓ | `type` (lista separada por comas), `severity, device_id, before_id, limit` → `{items, next_before_id}` |
+| GET | `/scanner` | ✓ | Estado del motor (`alive` = heartbeat < 3 min) |
+| GET | `/scans` | ✓ | Historial de escaneos |
+| POST | `/scans` | ✓ | Solicita un escaneo manual (202). Idempotente mientras haya uno pendiente |
+| GET | `/settings` | ✓ | Ajustes, `secrets` (solo booleanos), interfaces detectadas, últimos errores de notificación |
+| PUT | `/settings` | ✓ | Cambios parciales validados (422 si una clave/valor no es válido) |
+| PUT | `/settings/secrets` | ✓ | `telegram_bot_token`, `smtp_password` (cadena vacía = eliminar). Nunca se devuelven |
+| POST | `/notifications/test/{telegram\|email}` | ✓ | Envía una prueba (502 con el error si falla) |
+| POST | `/baseline/reset` | ✓ | El siguiente escaneo vuelve a crear línea base sin alertas individuales |
+
+## Errores
+`{"detail": "<codigo>"}` con códigos estables (`invalid_credentials`, `too_many_attempts`, `csrf_failed`,
+`device_not_found`, `invalid_setup_code`…) que la UI traduce. Validaciones de contraseña: `422 {"detail": {"password": ["too_short", …]}}`.
+
+## Ejemplo
+```bash
+curl -c c.txt -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"…"}' http://fnm.local:8080/api/auth/login
+# → {"username":"admin","csrf_token":"…"}
+curl -b c.txt http://fnm.local:8080/api/devices?trust=pending
+```

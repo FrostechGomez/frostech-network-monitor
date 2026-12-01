@@ -1,0 +1,93 @@
+# Frostech Network Monitor (FNM)
+
+[English](README.md) · **Español**
+
+Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspberry Pi. Autohospedado, gratuito y de código abierto (MIT).
+
+- 🔍 Descubrimiento IPv4 con `arp-scan`, periódico y manual
+- 🗂️ Inventario: nombre, categoría, propietario, icono, notas, historial de IP y de eventos
+- 🛡️ Clasificación administrativa: Pendiente · Aprobado · Sospechoso
+- 📈 Dashboard con métricas reales, gráficas, modo claro/oscuro, español/inglés
+- 🔔 Notificaciones opcionales por Telegram (con botones: aprobar, sospechoso, renombrar, detalles, ignorar) y correo SMTP
+- 🔒 Login obligatorio, sin contraseña por defecto, escáner aislado con privilegios mínimos
+- 🪶 Pensado para Raspberry Pi 3B (1 GB). Sin Docker, sin Node.js en la Pi, sin CDNs
+
+> **FNM no es un IDS, firewall ni NAC.** No bloquea ni expulsa dispositivos. Clasificar un dispositivo como “sospechoso” es una anotación, no un control de acceso. Lee [las limitaciones](docs/09-limitaciones.md).
+
+## Requisitos
+- Raspberry Pi 3B o superior (4 y 5 compatibles) con **Raspberry Pi OS Lite 64-bit** (Bookworm o posterior; probado en Debian 13 Trixie con Python 3.13)
+- Conexión por **cable Ethernet** a la red que quieres vigilar
+- microSD de 16 GB o más
+- Acceso por SSH
+
+> Las cifras de rendimiento en Pi 3B están pendientes de validación en hardware real (ver [criterios](docs/07-criterios-aceptacion.md)).
+
+## Instalación (5 pasos)
+1. Conéctate a tu Raspberry Pi por SSH:
+   ```bash
+   ssh usuario@raspberrypi.local
+   ```
+2. Instala git:
+   ```bash
+   sudo apt update && sudo apt install -y git
+   ```
+3. Descarga FNM:
+   ```bash
+   git clone https://github.com/YahirGomex/frostech-network-monitor.git
+   ```
+4. Ejecuta el instalador:
+   ```bash
+   cd frostech-network-monitor && sudo ./install.sh
+   ```
+5. Abre la dirección que muestra el instalador (por ejemplo `http://192.168.1.50:8080`) e introduce el **código de configuración** que aparece en pantalla para crear tu usuario.
+
+¿Perdiste el código? `sudo fnmctl setup-code`
+
+### Primeros pasos
+1. En **Ajustes → Red y escaneo** confirma la interfaz (normalmente automática).
+2. El primer escaneo crea una **línea base**: registra todo lo que hay sin enviarte una alerta por cada dispositivo.
+3. Ve a **Pendientes** y aprueba lo que reconozcas.
+4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
+
+## Actualizar
+```bash
+cd frostech-network-monitor && sudo ./update.sh
+```
+Hace un respaldo automático y conserva la configuración y los datos.
+
+## Respaldo y restauración
+```bash
+sudo fnmctl backup                      # → /var/lib/fnm/backups/fnm-backup-FECHA.tar.gz (sin secretos)
+sudo fnmctl backup --include-secrets    # incluye token de Telegram y contraseña SMTP
+sudo fnmctl restore /ruta/fnm-backup.tar.gz
+```
+
+## Desinstalar
+```bash
+sudo ./uninstall.sh            # conserva tus datos
+sudo ./uninstall.sh --purge    # borra también inventario y configuración
+```
+
+## Comandos útiles
+| Comando | Para qué |
+|---|---|
+| `sudo systemctl status fnm-web fnm-scanner` | Estado de los servicios |
+| `sudo journalctl -u fnm-scanner -f` | Registro del escáner en vivo |
+| `sudo fnmctl reset-password admin` | Restablecer la contraseña |
+| `sudo nano /etc/fnm/fnm.toml` | Puerto, simulación (requiere reiniciar servicios) |
+
+## Modo simulación
+Para probar la interfaz sin red real: `sudo ./install.sh --simulation`, o en un ordenador de desarrollo:
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7
+```
+Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentación, fabricantes con prefijo `[SIM]`) y la interfaz muestra un aviso permanente.
+
+## Documentación
+- [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
+- [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md)
+
+## Licencia
+MIT © Frostech. Ver [LICENSE](LICENSE).

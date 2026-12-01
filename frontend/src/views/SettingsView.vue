@@ -1,0 +1,285 @@
+<template>
+  <PageHeader :title="t('settings.title')" />
+  <StateBlock v-if="error && !s" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
+  <StateBlock v-else-if="!s" kind="loading" :message="t('common.loading')" />
+
+  <div v-else class="grid gap-6 lg:grid-cols-[200px_1fr]">
+    <nav class="flex lg:flex-col gap-1 overflow-x-auto" role="tablist" aria-orientation="vertical">
+      <button v-for="sec in sections" :key="sec.id" role="tab" :aria-selected="tab === sec.id"
+        class="flex items-center gap-2 h-9 px-3 rounded-lg text-[13px] whitespace-nowrap"
+        :class="tab === sec.id ? 'bg-accent-soft text-ink font-medium' : 'text-ink-2 hover:bg-surface-3'" @click="tab = sec.id">
+        <component :is="sec.icon" :size="15" aria-hidden="true" />{{ t('settings.' + sec.id) }}
+      </button>
+    </nav>
+
+    <div class="min-w-0 space-y-4">
+      <div v-if="msg" class="card px-4 py-2.5 text-[13px]" :class="msg.ok ? '!border-ok text-ok' : '!border-bad text-bad'" role="status">{{ msg.text }}</div>
+
+      <!-- Network -->
+      <form v-if="tab === 'network'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['interface', 'cidr', 'scan_interval_seconds', 'scan_timeout_seconds', 'arp_retry', 'arp_timeout_ms'])">
+        <div>
+          <label class="label" for="if">{{ t('settings.interface') }}</label>
+          <select id="if" v-model="s.interface" class="input">
+            <option value="">{{ t('settings.auto') }}{{ defaultIface ? ` (${defaultIface.name})` : '' }}</option>
+            <option v-for="i in data.interfaces" :key="i.name + i.cidr" :value="i.name">{{ i.name }} · {{ i.address }} ({{ i.cidr }})</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="cidr">{{ t('settings.cidr') }}</label>
+          <input id="cidr" v-model.trim="s.cidr" class="input mono" placeholder="192.168.1.0/24" />
+          <p class="hint">{{ t('settings.cidr_hint') }}</p>
+        </div>
+        <NumField id="iv" v-model="s.scan_interval_seconds" :label="t('settings.interval')" :min="60" :max="86400" />
+        <NumField id="to" v-model="s.scan_timeout_seconds" :label="t('settings.timeout')" :min="10" :max="600" />
+        <NumField id="rt" v-model="s.arp_retry" :label="t('settings.retry')" :min="1" :max="5" />
+        <NumField id="at" v-model="s.arp_timeout_ms" :label="t('settings.arp_timeout')" :min="100" :max="5000" />
+        <div class="sm:col-span-2"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+      </form>
+
+      <!-- Presence -->
+      <form v-if="tab === 'presence'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['offline_after_minutes', 'offline_missed_scans', 'flap_window_minutes', 'flap_threshold', 'notify_cooldown_minutes'])">
+        <p class="sm:col-span-2 text-[12.5px] text-ink-2 flex gap-2"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.presence_hint') }}</p>
+        <NumField id="oa" v-model="s.offline_after_minutes" :label="t('settings.offline_after')" :min="1" :max="1440" />
+        <NumField id="ms" v-model="s.offline_missed_scans" :label="t('settings.missed')" :min="1" :max="20" />
+        <NumField id="fw" v-model="s.flap_window_minutes" :label="t('settings.flap_window')" :min="5" :max="1440" />
+        <NumField id="ft" v-model="s.flap_threshold" :label="t('settings.flap_threshold')" :min="2" :max="50" />
+        <NumField id="cd" v-model="s.notify_cooldown_minutes" :label="t('settings.cooldown')" :min="0" :max="1440" />
+        <div class="sm:col-span-2"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+      </form>
+
+      <!-- Notifications -->
+      <template v-if="tab === 'notifications'">
+        <form class="card p-5 space-y-4" @submit.prevent="saveKeys(['notify_events', 'notify_offline_for', 'language'])">
+          <div>
+            <span class="label">{{ t('settings.which_events') }}</span>
+            <div class="flex flex-wrap gap-2">
+              <label v-for="ev in notifiable" :key="ev" class="chip h-8 cursor-pointer" :class="s.notify_events.includes(ev) ? '!border-accent !text-ink' : ''">
+                <input type="checkbox" :value="ev" v-model="s.notify_events" class="accent-[var(--accent)]" />{{ t('event.' + ev) }}
+              </label>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="label" for="of">{{ t('settings.offline_for') }}</label>
+              <select id="of" v-model="s.notify_offline_for" class="input">
+                <option v-for="o in ['none', 'approved', 'all']" :key="o" :value="o">{{ t('settings.offline_' + o) }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="lg">{{ t('settings.language') }}</label>
+              <select id="lg" v-model="s.language" class="input"><option value="es">Español</option><option value="en">English</option></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+        </form>
+
+        <form class="card p-5 space-y-4" @submit.prevent="saveTelegram">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="card-t flex items-center gap-2"><Send :size="15" aria-hidden="true" />{{ t('settings.telegram') }}</h2>
+            <Toggle v-model="s.telegram_enabled" :label="t('settings.enabled')" />
+          </div>
+          <p class="text-[12.5px] text-ink-3">{{ t('settings.telegram_hint') }}</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="label" for="tk">{{ t('settings.token') }} <SecretState :ok="data.secrets.telegram_bot_token" /></label>
+              <input id="tk" v-model="tgToken" type="password" class="input mono" autocomplete="off" :placeholder="t('settings.token_placeholder')" />
+              <button v-if="data.secrets.telegram_bot_token" type="button" class="text-[12px] text-bad mt-1 hover:underline" @click="clearSecret('telegram_bot_token')">{{ t('settings.remove_secret') }}</button>
+            </div>
+            <div>
+              <label class="label" for="ci">{{ t('settings.chat_ids') }}</label>
+              <input id="ci" v-model="chatIds" class="input mono" placeholder="123456789" inputmode="numeric" />
+              <p class="hint">{{ t('settings.chat_ids_hint') }}</p>
+            </div>
+          </div>
+          <p v-if="data.notifier_errors.telegram" class="text-[12px] text-bad mono">{{ data.notifier_errors.telegram }}</p>
+          <div class="flex gap-2">
+            <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+            <button type="button" class="btn" :disabled="busy" @click="test('telegram')">{{ t('common.test') }}</button>
+          </div>
+        </form>
+
+        <form class="card p-5 space-y-4" @submit.prevent="saveEmail">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="card-t flex items-center gap-2"><Mail :size="15" aria-hidden="true" />{{ t('settings.email') }}</h2>
+            <Toggle v-model="s.email_enabled" :label="t('settings.enabled')" />
+          </div>
+          <div class="grid sm:grid-cols-[1fr_110px_150px] gap-4">
+            <div><label class="label" for="sh">{{ t('settings.smtp_host') }}</label><input id="sh" v-model.trim="s.smtp_host" class="input" placeholder="smtp.example.com" /></div>
+            <NumField id="sp" v-model="s.smtp_port" :label="t('settings.smtp_port')" :min="1" :max="65535" />
+            <div><label class="label" for="ss">{{ t('settings.smtp_security') }}</label>
+              <select id="ss" v-model="s.smtp_security" class="input"><option value="starttls">STARTTLS</option><option value="ssl">SSL/TLS</option><option value="none">—</option></select></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="label" for="su">{{ t('settings.smtp_user') }}</label><input id="su" v-model.trim="s.smtp_username" class="input" autocomplete="off" /></div>
+            <div>
+              <label class="label" for="spw">{{ t('settings.smtp_password') }} <SecretState :ok="data.secrets.smtp_password" /></label>
+              <input id="spw" v-model="smtpPassword" type="password" class="input" autocomplete="new-password" />
+              <button v-if="data.secrets.smtp_password" type="button" class="text-[12px] text-bad mt-1 hover:underline" @click="clearSecret('smtp_password')">{{ t('settings.remove_secret') }}</button>
+            </div>
+            <div><label class="label" for="sf">{{ t('settings.smtp_from') }}</label><input id="sf" v-model.trim="s.smtp_from" class="input" type="email" /></div>
+            <div><label class="label" for="st">{{ t('settings.smtp_to') }}</label><input id="st" v-model.trim="s.smtp_to" class="input" placeholder="a@example.com, b@example.com" /></div>
+          </div>
+          <p v-if="data.notifier_errors.email" class="text-[12px] text-bad mono">{{ data.notifier_errors.email }}</p>
+          <div class="flex gap-2">
+            <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+            <button type="button" class="btn" :disabled="busy" @click="test('email')">{{ t('common.test') }}</button>
+          </div>
+        </form>
+      </template>
+
+      <!-- Data -->
+      <template v-if="tab === 'data'">
+        <form class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
+          <NumField id="er" v-model="s.events_retention_days" :label="t('settings.events_retention')" :min="7" :max="3650" />
+          <NumField id="sr" v-model="s.scans_retention_days" :label="t('settings.scans_retention')" :min="1" :max="3650" />
+          <div class="sm:col-span-2 flex flex-wrap gap-2">
+            <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+            <a class="btn" href="/api/devices/export?format=csv" download><Download :size="15" aria-hidden="true" />CSV</a>
+            <a class="btn" href="/api/devices/export?format=json" download><Download :size="15" aria-hidden="true" />JSON</a>
+          </div>
+          <p class="sm:col-span-2 hint mono">{{ t('settings.backup_hint') }}</p>
+        </form>
+        <div class="card p-5 space-y-3">
+          <h2 class="card-t">{{ t('settings.baseline') }}</h2>
+          <p class="text-[12.5px] text-ink-3">{{ t('settings.baseline_hint') }}</p>
+          <button class="btn" @click="resetBaseline">{{ t('settings.baseline_reset') }}</button>
+        </div>
+      </template>
+
+      <!-- Account -->
+      <form v-if="tab === 'account'" class="card p-5 grid sm:grid-cols-2 gap-4" @submit.prevent="changePassword">
+        <div class="sm:col-span-2"><label class="label" for="cp">{{ t('settings.current_password') }}</label><input id="cp" v-model="pw.current" type="password" class="input" autocomplete="current-password" /></div>
+        <div><label class="label" for="np">{{ t('settings.new_password') }}</label><input id="np" v-model="pw.next" type="password" class="input" autocomplete="new-password" /></div>
+        <div><label class="label" for="np2">{{ t('setup.confirm') }}</label><input id="np2" v-model="pw.confirm" type="password" class="input" autocomplete="new-password" /></div>
+        <p class="sm:col-span-2 hint">{{ t('settings.password_hint') }}</p>
+        <div><button class="btn btn-primary" :disabled="busy || !pw.current || !pw.next">{{ t('settings.change_password') }}</button></div>
+      </form>
+
+      <!-- About -->
+      <div v-if="tab === 'about'" class="card p-5 space-y-4 text-[13px]">
+        <div class="flex items-center gap-3"><BrandMark :size="36" /><div><div class="font-semibold">Frostech Network Monitor</div><div class="text-ink-3">{{ t('settings.version') }} {{ data.version }} · MIT</div></div></div>
+        <div v-if="data.simulation" class="rounded-lg bg-warn-soft text-warn p-3 text-[12.5px]">{{ t('app.simulation') }}</div>
+        <div><h3 class="card-t mb-1">{{ t('settings.limitations') }}</h3><p class="text-ink-2 leading-relaxed">{{ t('settings.limitations_text') }}</p></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, h, reactive, ref } from 'vue'
+import { Network, Radar, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed } from 'lucide-vue-next'
+import PageHeader from '../components/PageHeader.vue'
+import StateBlock from '../components/StateBlock.vue'
+import BrandMark from '../components/BrandMark.vue'
+import { api, session } from '../lib/api'
+import { t } from '../lib/i18n'
+import { errorText } from '../lib/format'
+
+const NumField = (props, { emit }) => h('div', [
+  h('label', { class: 'label', for: props.id }, props.label),
+  h('input', { id: props.id, class: 'input tabular-nums', type: 'number', min: props.min, max: props.max, value: props.modelValue,
+    onInput: (e) => emit('update:modelValue', e.target.value === '' ? '' : Number(e.target.value)) }),
+])
+NumField.props = ['id', 'label', 'min', 'max', 'modelValue']
+NumField.emits = ['update:modelValue']
+
+const Toggle = (props, { emit }) => h('label', { class: 'inline-flex items-center gap-2 text-[12.5px] text-ink-2 cursor-pointer' }, [
+  h('input', { type: 'checkbox', role: 'switch', class: 'peer sr-only', checked: props.modelValue, onChange: (e) => emit('update:modelValue', e.target.checked) }),
+  h('span', { class: 'relative h-5 w-9 rounded-full transition-colors ' + (props.modelValue ? 'bg-accent' : 'bg-surface-3 border border-line-strong'), 'aria-hidden': 'true' },
+    [h('span', { class: 'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ' + (props.modelValue ? 'left-[18px]' : 'left-0.5') })]),
+  props.label,
+])
+Toggle.props = ['modelValue', 'label']
+Toggle.emits = ['update:modelValue']
+
+const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center gap-1 text-[11px] font-normal ' + (props.ok ? 'text-ok' : 'text-ink-3') },
+  [h(props.ok ? CircleCheck : CircleDashed, { size: 11, 'aria-hidden': 'true' }), t(props.ok ? 'common.configured' : 'common.not_configured')])
+SecretState.props = ['ok']
+
+const sections = [
+  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'notifications', icon: Bell },
+  { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
+]
+const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
+const tab = ref('network')
+const data = ref(null)
+const s = ref(null)
+const error = ref(null)
+const busy = ref(false)
+const msg = ref(null)
+const tgToken = ref('')
+const smtpPassword = ref('')
+const chatIds = ref('')
+const pw = reactive({ current: '', next: '', confirm: '' })
+const defaultIface = computed(() => data.value?.interfaces.find((i) => i.is_default) || data.value?.interfaces[0])
+
+function flash(ok, text) { msg.value = { ok, text }; setTimeout(() => (msg.value = null), 4000) }
+
+async function load() {
+  try {
+    data.value = await api('/settings')
+    s.value = { ...data.value.settings }
+    chatIds.value = s.value.telegram_allowed_chat_ids.join(', ')
+    error.value = null
+  } catch (e) { error.value = e }
+}
+load()
+
+async function saveKeys(keys) {
+  busy.value = true
+  try {
+    const body = Object.fromEntries(keys.map((k) => [k, s.value[k]]))
+    const r = await api('/settings', { method: 'PUT', body })
+    data.value.settings = r.settings
+    s.value = { ...s.value, ...r.settings }
+    flash(true, t('common.saved'))
+  } catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
+
+function parseIds() {
+  return chatIds.value.split(/[\s,]+/).filter(Boolean).map((x) => Number(x)).filter((x) => Number.isInteger(x))
+}
+
+async function saveTelegram() {
+  s.value.telegram_allowed_chat_ids = parseIds()
+  if (tgToken.value) {
+    try { data.value.secrets = (await api('/settings/secrets', { method: 'PUT', body: { telegram_bot_token: tgToken.value.trim() } })).secrets; tgToken.value = '' }
+    catch (e) { flash(false, errorText(e)); return }
+  }
+  await saveKeys(['telegram_enabled', 'telegram_allowed_chat_ids'])
+}
+
+async function saveEmail() {
+  if (smtpPassword.value) {
+    try { data.value.secrets = (await api('/settings/secrets', { method: 'PUT', body: { smtp_password: smtpPassword.value } })).secrets; smtpPassword.value = '' }
+    catch (e) { flash(false, errorText(e)); return }
+  }
+  await saveKeys(['email_enabled', 'smtp_host', 'smtp_port', 'smtp_security', 'smtp_username', 'smtp_from', 'smtp_to'])
+}
+
+async function clearSecret(key) {
+  data.value.secrets = (await api('/settings/secrets', { method: 'PUT', body: { [key]: '' } })).secrets
+}
+
+async function test(channel) {
+  busy.value = true
+  try { await api(`/notifications/test/${channel}`, { method: 'POST' }); flash(true, t('settings.test_ok')) }
+  catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
+
+async function resetBaseline() {
+  await api('/baseline/reset', { method: 'POST' })
+  flash(true, t('common.saved'))
+}
+
+async function changePassword() {
+  if (pw.next !== pw.confirm) { flash(false, t('setup.mismatch')); return }
+  busy.value = true
+  try {
+    const r = await api('/auth/password', { method: 'POST', body: { current_password: pw.current, new_password: pw.next } })
+    session.csrf = r.csrf_token
+    Object.assign(pw, { current: '', next: '', confirm: '' })
+    flash(true, t('settings.password_changed'))
+  } catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
+</script>

@@ -1,0 +1,43 @@
+[Unit]
+Description=Frostech Network Monitor - web interface and notifications
+Documentation=https://github.com/YahirGomex/frostech-network-monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fnm
+Group=fnm
+Environment=FNM_CONFIG=/etc/fnm/fnm.toml
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/fnm/venv/bin/fnm-web
+Restart=on-failure
+RestartSec=5
+UMask=0007
+
+# Hardening: no capabilities at all, read-only system, only its data dir is writable.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fnm
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryMax=220M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

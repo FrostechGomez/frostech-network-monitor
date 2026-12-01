@@ -1,0 +1,45 @@
+[Unit]
+Description=Frostech Network Monitor - ARP scan engine
+Documentation=https://github.com/YahirGomex/frostech-network-monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fnm-scan
+Group=fnm
+Environment=FNM_CONFIG=/etc/fnm/fnm.toml
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/fnm/venv/bin/fnm-scanner
+Restart=on-failure
+RestartSec=10
+UMask=0007
+
+# Only CAP_NET_RAW (needed by arp-scan). No IP traffic at all: it never talks to the internet.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_PACKET AF_NETLINK AF_UNIX AF_INET
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fnm
+InaccessiblePaths=-/var/lib/fnm/secrets.json
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=120M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target
