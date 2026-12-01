@@ -14,7 +14,8 @@
 | **Aislamiento de clientes Wi-Fi** | Algunos AP filtran tráfico entre clientes | La Pi por cable suele ver a los clientes Wi-Fi; si el AP aísla también el tráfico hacia la LAN cableada, esos dispositivos no se verán. |
 | **microSD** | Desgaste por escrituras | WAL + `synchronous=NORMAL`, una transacción por escaneo, heartbeat 1/min, sesiones actualizadas como máximo 1/min, retención y `incremental_vacuum`. |
 | **Crecimiento de la BD** | Eventos sin límite | Retención configurable (90 d eventos / 30 d escaneos por defecto). |
-| **RAM/CPU** | Pi 3B con 1 GB | 3 procesos ligeros (`fnm-names` limitado a 80 MB y `Nice=5`), sin ORM, límites de memoria systemd. |
+| **Límites de memoria en Raspberry Pi OS** | El kernel arranca con `cgroup_disable=memory`: los `MemoryMax` de las unidades systemd **no se aplican** y systemd no informa de la RAM | Los servicios son pequeños (≈ 25–60 MB de RSS en una Pi 5). Para que los límites se apliquen, añade `cgroup_enable=memory` al final de `/boot/firmware/cmdline.txt` y reinicia. `fnmctl bench --live` lee la RAM de `/proc` cuando systemd no la da. |
+| **RAM/CPU** | Pi 3B con 1 GB | 3 procesos ligeros (`fnm-names` con `Nice=5`), sin ORM, límites de memoria systemd. |
 | **Diferencias de hardware** | Pi 3B vs 4/5, interfaces `eth0`/`end0` | Detección automática por ruta por defecto; selector manual. |
 | **IPv6 roto** | Redes que anuncian IPv6 sin salida real a internet | Telegram y SMTP prueban IPv4 primero con un tiempo de conexión de 5 s. |
 | **Internet para notificaciones** | Telegram/SMTP necesitan salida a internet | Reintentos con backoff; eventos de más de 1 h no se envían (evita avalanchas al volver la conexión); la app sigue funcionando. |

@@ -40,3 +40,30 @@ def test_bench_cli_writes_json(cfg, tmp_path, monkeypatch, capsys):
     data = json.loads(out.read_text())
     assert data["mode"] == "synthetic" and data["host"]["fnm"]
     assert cli.main(["bench", "--devices", "0"]) == 2
+
+
+def test_thermal_info_from_sysfs(tmp_path, monkeypatch):
+    monkeypatch.setattr(bench.shutil, "which", lambda name: None)
+    (tmp_path / "class/thermal/thermal_zone0").mkdir(parents=True)
+    (tmp_path / "class/thermal/thermal_zone0/temp").write_text("46850\n")
+    volt = tmp_path / "class/hwmon/hwmon3"
+    volt.mkdir(parents=True)
+    (volt / "name").write_text("rpi_volt\n")
+    (volt / "in0_lcrit_alarm").write_text("0\n")
+    assert bench.thermal_info(str(tmp_path)) == {"temp_c": 46.9, "undervoltage": False}
+    assert bench.thermal_info(str(tmp_path / "none")) is None
+
+
+def test_proc_memory_fallback(tmp_path):
+    (tmp_path / "42").mkdir()
+    (tmp_path / "42/status").write_text("Name:\tpython\nVmHWM:\t   56272 kB\nVmRSS:\t   23392 kB\n")
+    assert bench._proc_memory(42, str(tmp_path)) == (23392 * 1024, 56272 * 1024)
+    assert bench._proc_memory(None) == (None, None)
+
+
+def test_report_file_is_world_readable(cfg, tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "load_config", lambda: cfg)
+    out = tmp_path / "r.json"
+    cli.main(["bench", "--devices", "5", "--days", "1", "--scans", "1", "--api-reps", "1",
+              "--dir", str(tmp_path / "w"), "-o", str(out)])
+    assert out.stat().st_mode & 0o777 == 0o644

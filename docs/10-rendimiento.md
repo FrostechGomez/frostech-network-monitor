@@ -10,7 +10,7 @@ Objetivo del hito 0.3: publicar cifras **reproducibles** de lo que cuesta FNM en
 | Coste del motor de presencia por escaneo | `engine.apply_scan` cronometrado sobre N dispositivos sintéticos (tiempo real y CPU) | sintético |
 | Latencia de la API | `/overview`, `/devices`, `/changes`, `/stats/activity?range=30d`, exportación CSV, a través de toda la pila ASGI (middleware incluido) | sintético |
 | CPU de los servicios | Δ `CPUUsageNSec` de systemd en una ventana (por defecto 60 s) → % de un núcleo | `--live` |
-| RAM de los servicios | `MemoryCurrent` y `MemoryPeak` de systemd (`fnm-scanner`, `fnm-web`, `fnm-names`) | `--live` |
+| RAM de los servicios | `MemoryCurrent` y `MemoryPeak` de systemd (`fnm-scanner`, `fnm-web`, `fnm-names`). En Raspberry Pi OS el controlador de memoria de cgroups viene desactivado (`cgroup_disable=memory`); entonces se usa el RSS y el pico (`VmHWM`) del proceso principal en `/proc` (`memory_source: "proc"`) | `--live` |
 | Tamaño de la base de datos | `fnm.db` + WAL tras `prune` y `wal_checkpoint` | ambos |
 | Ciclo del servicio de nombres | `resolver_state.last_run_ms` | `--live` |
 
@@ -28,7 +28,7 @@ El **modo `--live`** solo lee: abre `fnm.db` en modo de solo lectura y consulta 
 | Red | Ethernet por cable al mismo switch, misma LAN y mismo /24 | igual | igual |
 | Alimentación y refrigeración | fuente oficial; disipador | fuente oficial; disipador | fuente oficial 27 W; ventilador activo |
 
-Antes de medir: el informe incluye `vcgencmd measure_temp` y `get_throttled`. Si `throttled` no es `0x0`, la medición **no es válida** (falta de corriente o temperatura): corrige y repite.
+Antes de medir: el informe incluye la temperatura de la CPU (`temp_c`) y la alarma de subtensión (`undervoltage`), leídas de sysfs. Como `fnmctl` se ejecuta como el usuario `fnm`, que no puede abrir `/dev/vcio`, comprueba además a mano `vcgencmd get_throttled`: si no es `0x0`, o si `undervoltage` es `true`, la medición **no es válida** (falta de corriente o temperatura); corrige y repite.
 
 ## Procedimiento
 
@@ -44,7 +44,7 @@ Antes de medir: el informe incluye `vcgencmd measure_temp` y `get_throttled`. Si
    sudo fnmctl bench --live --window 300 -o /tmp/fnm-bench-live.json
    ```
    Anota cuántos dispositivos tiene tu red (aparece en el informe) y el tamaño del segmento (`/24` normalmente).
-5. Copia los JSON fuera de la Pi: `scp pi@<ip>:/tmp/fnm-bench-*.json .`
+5. Copia los JSON fuera de la Pi: `scp <usuario>@<ip>:/tmp/fnm-bench-*.json .` (se escriben con permisos 0644; no contienen secretos).
 
 En desarrollo (sin Pi) el mismo comando funciona con `FNM_DATA_DIR=.dev-data .venv/bin/fnmctl bench`, útil para detectar regresiones entre versiones, pero **esas cifras no se publican** como resultados de hardware.
 

@@ -12,6 +12,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 ### Fixed
 - `fnmctl backup` cerraba tarde la conexión de origen (fallo de E/S al restaurar en el mismo proceso en macOS).
 - `fnmctl restore` también detiene y vuelve a arrancar `fnm-names`.
+- Documentado que Raspberry Pi OS arranca con `cgroup_disable=memory`, por lo que los `MemoryMax` de systemd no se aplican sin `cgroup_enable=memory`.
 
 ## [0.2.0] - 2026-12-01
 ### Changed

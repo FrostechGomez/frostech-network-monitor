@@ -64,16 +64,8 @@ def host_info(data_dir: Path) -> dict[str, Any]:
                                      capture_output=True, text=True, timeout=5).stdout.strip() or None
         except (OSError, subprocess.SubprocessError):
             pass
-    thermal: dict[str, str] = {}
-    if shutil.which("vcgencmd"):                     # Raspberry Pi: throttling skews every number
-        for key, cmd in (("temp", "measure_temp"), ("throttled", "get_throttled")):
-            try:
-                out = subprocess.run(["vcgencmd", cmd], capture_output=True, text=True, timeout=5).stdout
-                thermal[key] = out.strip().split("=", 1)[-1]
-            except (OSError, subprocess.SubprocessError):
-                pass
     return {
-        "thermal": thermal or None,
+        "thermal": thermal_info(),
         "model": _read("/proc/device-tree/model") or platform.machine(),
         "cpus": os.cpu_count(),
         "mem_total_bytes": mem,
@@ -86,6 +78,34 @@ def host_info(data_dir: Path) -> dict[str, Any]:
         "fnm": __version__,
         "storage": storage,
     }
+
+
+def thermal_info(sys_root: str = "/sys") -> dict[str, Any] | None:
+    """Temperature and power state; throttling skews every number on a Pi.
+
+    Read from sysfs, which works unprivileged (``fnmctl`` runs as ``fnm``,
+    which cannot open /dev/vcio). ``vcgencmd get_throttled`` is added only
+    when it actually works (e.g. run as root).
+    """
+    out: dict[str, Any] = {}
+    temp = _read(f"{sys_root}/class/thermal/thermal_zone0/temp")
+    if temp and temp.lstrip("-").isdigit():
+        out["temp_c"] = round(int(temp) / 1000, 1)
+    hwmon = Path(sys_root) / "class" / "hwmon"
+    if hwmon.is_dir():
+        for d in sorted(hwmon.iterdir()):
+            if _read(str(d / "name")) == "rpi_volt":
+                alarm = _read(str(d / "in0_lcrit_alarm"))
+                if alarm in ("0", "1"):
+                    out["undervoltage"] = alarm == "1"
+    if shutil.which("vcgencmd"):
+        try:
+            r = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=5)
+            if r.returncode == 0 and r.stdout.startswith("throttled="):
+                out["throttled"] = r.stdout.strip().split("=", 1)[1]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return out or None
 
 
 # --------------------------------------------------------------------------- helpers
@@ -295,12 +315,30 @@ def _systemctl_show(unit: str) -> dict[str, str]:
         return {}
     try:
         out = subprocess.run(
-            ["systemctl", "show", unit, "-p", "ActiveState", "-p", "CPUUsageNSec",
+            ["systemctl", "show", unit, "-p", "ActiveState", "-p", "CPUUsageNSec", "-p", "MainPID",
              "-p", "MemoryCurrent", "-p", "MemoryPeak", "-p", "ActiveEnterTimestampMonotonic"],
             capture_output=True, text=True, timeout=5).stdout
     except (OSError, subprocess.SubprocessError):
         return {}
     return dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+
+
+def _proc_memory(pid: int | None, proc_root: str = "/proc") -> tuple[int | None, int | None]:
+    """(RSS, peak RSS) of a process from /proc, in bytes.
+
+    Fallback for systems where the cgroup memory controller is off
+    (Raspberry Pi OS boots with ``cgroup_disable=memory``), so systemd
+    reports MemoryCurrent/MemoryPeak as "[not set]".
+    """
+    if not pid:
+        return None, None
+    status = _read(f"{proc_root}/{pid}/status") or ""
+    vals = {}
+    for line in status.splitlines():
+        key, _, rest = line.partition(":")
+        if key in ("VmRSS", "VmHWM") and rest.split():
+            vals[key] = int(rest.split()[0]) * 1024
+    return vals.get("VmRSS"), vals.get("VmHWM")
 
 
 def _int(v: str | None) -> int | None:
@@ -336,11 +374,16 @@ def run_live(db_path: Path, window: int = 60, hours: int = 24, log=print) -> dic
         for u in SERVICES:
             after = _systemctl_show(u)
             c0, c1 = _int(before[u].get("CPUUsageNSec")), _int(after.get("CPUUsageNSec"))
+            cur, peak, source = _int(after.get("MemoryCurrent")), _int(after.get("MemoryPeak")), "cgroup"
+            if cur is None:
+                cur, peak = _proc_memory(_int(after.get("MainPID")))
+                source = "proc" if cur is not None else None
             services[u] = {
                 "active": after.get("ActiveState"),
                 "cpu_percent": round((c1 - c0) / (window * 1e9) * 100, 2) if c0 is not None and c1 is not None else None,
-                "memory_current_bytes": _int(after.get("MemoryCurrent")),
-                "memory_peak_bytes": _int(after.get("MemoryPeak")),
+                "memory_current_bytes": cur,
+                "memory_peak_bytes": peak,
+                "memory_source": source,     # cgroup = whole unit; proc = main process RSS / VmHWM
             }
     return {
         "mode": "live",
@@ -369,7 +412,7 @@ def to_markdown(report: dict[str, Any]) -> str:
     lines = [f"**{h['model']}** · {h['cpus']} CPU · {_mb(h['mem_total_bytes'])} RAM · {h['os']} · "
              f"Python {h['python']} · SQLite {h['sqlite']} · FNM {h['fnm']}"
              + (f" · {h['storage']}" if h.get("storage") else "")
-             + (f" · {h['thermal'].get('temp')}, throttled={h['thermal'].get('throttled')}" if h.get("thermal") else ""), ""]
+             + (" · " + ", ".join(f"{k}={v}" for k, v in h["thermal"].items()) if h.get("thermal") else ""), ""]
     if report["mode"] == "synthetic":
         p = report["params"]
         lines += [f"Synthetic: {p['days']} days of history, interval {p['interval_seconds']} s, "
@@ -422,6 +465,8 @@ def main(args, cfg) -> int:
     print()
     print(to_markdown(report))
     if args.out:
-        Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+        out = Path(args.out)
+        out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+        out.chmod(0o644)          # no secrets inside; must be copyable off the Pi without sudo
         print(f"\nsaved {args.out}")
     return 0
