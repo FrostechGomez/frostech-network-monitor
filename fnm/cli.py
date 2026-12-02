@@ -65,12 +65,30 @@ def cmd_reset_password(args, cfg) -> int:
     return 0
 
 
+BACKUP_GLOB = "fnm-backup-*.tar.gz"
+
+
+def prune_backups(folder: Path, keep: int) -> list[Path]:
+    """Delete all but the ``keep`` newest ``fnm-backup-*.tar.gz`` in ``folder``."""
+    olds = sorted(folder.glob(BACKUP_GLOB), key=lambda f: f.name, reverse=True)[max(keep, 1):]
+    for f in olds:
+        f.unlink(missing_ok=True)
+    return olds
+
+
 def cmd_backup(args, cfg) -> int:
+    if args.output and args.dir:
+        print("use either --output or --dir", file=sys.stderr)
+        return 1
     if args.output:
         out = Path(args.output).resolve()
     else:
-        (cfg.data_dir / "backups").mkdir(exist_ok=True)
-        out = cfg.data_dir / "backups" / f"fnm-backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+        folder = Path(args.dir).resolve() if args.dir else cfg.data_dir / "backups"
+        folder.mkdir(exist_ok=True)
+        out = folder / f"fnm-backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    # Written under a hidden name and renamed when complete, so whatever copies
+    # the folder (a NAS pulling it, say) never takes a half-written archive.
+    part = out.with_name(f".{out.name}.part")
     with tempfile.TemporaryDirectory() as tmp:
         snap = Path(tmp) / "fnm.db"
         src = connect(cfg.db_path)
@@ -81,13 +99,23 @@ def cmd_backup(args, cfg) -> int:
         manifest = Path(tmp) / "manifest.json"
         manifest.write_text(json.dumps({"version": __version__, "created_at": now(),
                                         "includes_secrets": bool(args.include_secrets)}))
-        with tarfile.open(out, "w:gz") as tar:
-            tar.add(snap, "fnm.db")
-            tar.add(manifest, "manifest.json")
-            if args.include_secrets and cfg.secrets_path.exists():
-                tar.add(cfg.secrets_path, "secrets.json")
-    os.chmod(out, 0o600)
+        try:
+            with tarfile.open(part, "w:gz") as tar:
+                tar.add(snap, "fnm.db")
+                tar.add(manifest, "manifest.json")
+                if args.include_secrets and cfg.secrets_path.exists():
+                    tar.add(cfg.secrets_path, "secrets.json")
+            # In a backup folder, group-readable unless it holds the secrets: the
+            # folder's group decides who else may read it (fnm-backup, for the
+            # scheduled copy a NAS pulls).
+            os.chmod(part, 0o600 if args.include_secrets or args.output else 0o640)
+            os.replace(part, out)
+        finally:
+            part.unlink(missing_ok=True)
     print(f"backup written: {out}")
+    if args.keep:
+        for f in prune_backups(out.parent, args.keep):
+            print(f"removed old backup: {f.name}")
     if not args.include_secrets:
         print("note: secrets (Telegram token, SMTP password) were NOT included; use --include-secrets")
     return 0
@@ -221,6 +249,9 @@ def main(argv: list[str] | None = None) -> int:
     rp.add_argument("username")
     bk = sub.add_parser("backup", help="create a backup archive")
     bk.add_argument("-o", "--output")
+    bk.add_argument("--dir", help="folder for a dated archive (default: <data>/backups)")
+    bk.add_argument("--keep", type=int, default=0, metavar="N",
+                    help="then keep only the N newest archives in that folder")
     bk.add_argument("--include-secrets", action="store_true")
     rs = sub.add_parser("restore", help="restore a backup archive")
     rs.add_argument("archive")

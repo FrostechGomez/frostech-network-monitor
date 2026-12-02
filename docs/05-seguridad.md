@@ -35,6 +35,7 @@
 - **Sin dependencias de CDN:** todos los recursos se sirven desde la Pi.
 
 ## Limitaciones conocidas (riesgo aceptado)
+- Respaldos fuera de la Pi (0.6): el usuario `fnm-backup` solo acepta las claves autorizadas con `fnm-backup-access`, cada una con `restrict` y `command="rrsync -ro /var/backups/fnm/"`: lectura con rsync de esa carpeta y nada más (ni terminal, ni escritura, ni `..`, ni reenvío de puertos). Su contraseña está bloqueada. La carpeta es `fnm:fnm-backup` 2750 y los respaldos 0640, sin `secrets.json`; sí contienen los hashes scrypt de las contraseñas de FNM y los ajustes, así que quien tenga la clave del NAS puede leerlos. El servicio `fnm-backup` corre como `fnm`, sin red (`PrivateNetwork`) y sin acceso a `secrets.json`.
 - HTTP sin TLS por defecto en la LAN: un atacante con capacidad de *sniffing* en la LAN podría capturar la cookie. Recomendación: proxy inverso con HTTPS (Caddy) y `cookie_secure=true`.
 - Un único rol (administrador). Multiusuario/roles: futuro.
 - La suplantación de MAC no se puede detectar de forma fiable con ARP: un intruso puede clonar la MAC de un dispositivo aprobado. FNM solo registra señales (respuestas duplicadas, cambios de IP).

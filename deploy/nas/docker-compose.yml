@@ -1,0 +1,54 @@
+# FNM backup copier for a NAS (ZimaOS, CasaOS, Synology, Unraid… anything with Docker).
+#
+# Every night it copies the Raspberry Pi's daily FNM backups to a folder on the
+# NAS, over SSH, with a key that on the Pi can only READ /var/backups/fnm.
+# Nothing is shared from the Pi and no password is stored anywhere.
+#
+# 1. Set FNM_HOST to the Pi's address and the volumes to your folder, then start it.
+# 2. Its log prints a public key. On the Pi run:
+#      sudo fnm-backup-access add "ssh-ed25519 AAAA... fnm-nas"
+# 3. Restart this app (or wait for the night). See docs/12-respaldos.md.
+name: fnm-backup-copy
+services:
+  fnm-backup-copy:
+    image: alpine:3.20
+    container_name: fnm-backup-copy
+    restart: unless-stopped
+    environment:
+      FNM_HOST: "192.168.1.50"     # CHANGE: the Raspberry Pi running FNM
+      COPY_AT: "04:00"             # local time; the Pi backs up at 03:15-03:30
+      KEEP_DAYS: "90"              # copies older than this are removed from the NAS
+      TZ: "UTC"                    # CHANGE: your time zone, e.g. America/Mexico_City
+    volumes:
+      # CHANGE: where the copies go, and where the copier keeps its SSH key.
+      - /media/Main-Storage/Backups/fnm:/backups
+      - /media/Main-Storage/Backups/fnm-key:/config
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -u
+        apk add --no-cache -q rsync openssh-client tzdata || { echo "could not install rsync/ssh; retrying in 10 min"; sleep 600; exit 1; }
+        chmod 700 /config
+        [ -f /config/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -C fnm-nas -f /config/id_ed25519
+        echo "Public key for the Pi (sudo fnm-backup-access add \"...\"):"
+        cat /config/id_ed25519.pub
+        copy() {
+          if rsync -a --include='fnm-backup-*.tar.gz' --exclude='*' --timeout=120 \
+               -e "ssh -i /config/id_ed25519 -o UserKnownHostsFile=/config/known_hosts -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=20" \
+               "fnm-backup@$${FNM_HOST}:./" /backups/; then
+            find /backups -maxdepth 1 -type f -name 'fnm-backup-*.tar.gz' -mtime +"$${KEEP_DAYS}" -delete
+            echo "$$(date '+%F %T') copied; newest: $$(ls -1 /backups | grep '^fnm-backup-' | tail -n 1); $$(ls -1 /backups | grep -c '^fnm-backup-') kept"
+          else
+            echo "$$(date '+%F %T') COPY FAILED (is the key added on the Pi? is the Pi on?)"
+            return 1
+          fi
+        }
+        copy || true
+        while true; do
+          now=$$(date +%s); at=$$(date -d "$$(date +%F) $${COPY_AT}" +%s)
+          [ "$$at" -gt "$$now" ] || at=$$((at + 86400))
+          sleep $$((at - now))
+          copy || { sleep 1800; copy || true; }
+        done

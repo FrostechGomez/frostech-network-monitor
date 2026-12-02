@@ -12,6 +12,7 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR=/opt/fnm
 DATA_DIR=/var/lib/fnm
 CONF_DIR=/etc/fnm
+BACKUP_DIR=/var/backups/fnm
 SIMULATION=false
 
 for arg in "$@"; do
@@ -57,6 +58,8 @@ step "Creating service users"
 getent group fnm >/dev/null || groupadd --system fnm
 id fnm >/dev/null 2>&1 || useradd --system --gid fnm --home-dir "$DATA_DIR" --no-create-home --shell /usr/sbin/nologin fnm
 id fnm-scan >/dev/null 2>&1 || useradd --system --gid fnm --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin fnm-scan
+# Group that may read the daily backups (see deploy/fnm-backup-access.sh).
+getent group fnm-backup >/dev/null || groupadd --system fnm-backup
 ok "fnm (web) and fnm-scan (scanner, CAP_NET_RAW only)"
 
 if systemctl is-active --quiet fnm-web 2>/dev/null; then
@@ -89,6 +92,9 @@ fi
 chown root:fnm "$CONF_DIR/fnm.toml"; chmod 0640 "$CONF_DIR/fnm.toml"
 install -d -m 2770 -o fnm -g fnm "$DATA_DIR"
 install -m 0755 "$SRC_DIR/deploy/fnmctl-wrapper.sh" /usr/local/bin/fnmctl
+install -m 0755 "$SRC_DIR/deploy/fnm-backup-access.sh" /usr/local/sbin/fnm-backup-access
+# Daily backups: written by fnm, readable by the fnm-backup group only.
+install -d -m 2750 -o fnm -g fnm-backup "$BACKUP_DIR"
 runuser -u fnm -- env FNM_CONFIG="$CONF_DIR/fnm.toml" "$APP_DIR/venv/bin/fnmctl" init >/dev/null
 chmod 0660 "$DATA_DIR"/fnm.db* 2>/dev/null || true
 chgrp fnm "$DATA_DIR"/fnm.db* 2>/dev/null || true
@@ -99,14 +105,19 @@ install -m 0644 "$SRC_DIR/deploy/systemd/fnm-web.service" /etc/systemd/system/
 install -m 0644 "$SRC_DIR/deploy/systemd/fnm-scanner.service" /etc/systemd/system/
 install -m 0644 "$SRC_DIR/deploy/systemd/fnm-names.service" /etc/systemd/system/
 install -m 0644 "$SRC_DIR/deploy/systemd/fnm-dhcp.service" /etc/systemd/system/
+install -m 0644 "$SRC_DIR/deploy/systemd/fnm-backup.service" /etc/systemd/system/
+install -m 0644 "$SRC_DIR/deploy/systemd/fnm-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now fnm-scanner fnm-web fnm-names fnm-dhcp >/dev/null 2>&1
+systemctl enable --now fnm-backup.timer >/dev/null 2>&1
 sleep 3
 systemctl is-active --quiet fnm-web || die "fnm-web failed to start: sudo journalctl -u fnm-web -n 50"
 systemctl is-active --quiet fnm-scanner || warn "fnm-scanner is not running: sudo journalctl -u fnm-scanner -n 50"
 systemctl is-active --quiet fnm-names || warn "fnm-names is not running: sudo journalctl -u fnm-names -n 50"
 systemctl is-active --quiet fnm-dhcp || warn "fnm-dhcp is not running: sudo journalctl -u fnm-dhcp -n 50"
 ok "fnm-web, fnm-scanner, fnm-names and fnm-dhcp running"
+systemctl is-active --quiet fnm-backup.timer && ok "daily backup at 03:15 to $BACKUP_DIR (14 kept)" \
+  || warn "the daily backup timer is not active: sudo systemctl status fnm-backup.timer"
 
 PORT="$(awk -F= '/^port/ {gsub(/ /,"",$2); print $2}' "$CONF_DIR/fnm.toml")"
 IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
