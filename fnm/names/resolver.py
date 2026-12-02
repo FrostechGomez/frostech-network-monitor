@@ -154,9 +154,13 @@ class Resolver:
         if "dhcp" in sources:
             resolved += self._apply_dhcp(ts)
         if not self._reclassified and cfg["identify_enabled"]:
-            # Once per start: rules or the vendor database may be newer than the last run.
+            # Once per start: rules, name ranking or the vendor database may be newer
+            # than the last run.
             self._reclassified = True
             with transaction(self.conn):
+                for (dev_id,) in self.conn.execute(
+                        "SELECT DISTINCT device_id FROM device_names").fetchall():
+                    store.refresh_best(self.conn, dev_id, ts)
                 for (dev_id,) in self.conn.execute(
                         "SELECT id FROM devices WHERE category_source='auto'"
                         " OR (category_source IS NULL AND category='unknown')").fetchall():

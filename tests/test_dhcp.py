@@ -229,3 +229,14 @@ def test_resolver_reclassifies_everything_once_at_start(cfg, conn):
                  " 'GD Midea Air-Conditioning Equipment Co.,Ltd.', 1, 1, 'offline', 'pending', 0, 1, 1)")
     Resolver(cfg, conn, lookup=lambda mac, ip: {}).run_once()
     assert conn.execute("SELECT category FROM devices").fetchone()[0] == "smart_home"
+
+
+def test_resolver_restores_specific_names_at_start(cfg, conn):
+    from fnm.names.resolver import Resolver
+    engine.apply_scan(conn, [Host("192.168.1.12", ANDROID_MAC, None)], ts=1000)
+    dev = conn.execute("SELECT id FROM devices").fetchone()[0]
+    conn.execute("INSERT INTO device_names VALUES (?, 'mdns', 'iPhone-18PM-Ana', 1, 1),"
+                 " (?, 'dhcp', 'iPhone', 2, 2)", (dev, dev))
+    conn.execute("UPDATE devices SET hostname='iPhone', hostname_source='dhcp'")   # as 0.5-dev left it
+    Resolver(cfg, conn, lookup=lambda mac, ip: {}).run_once()
+    assert conn.execute("SELECT hostname FROM devices").fetchone()[0] == "iPhone-18PM-Ana"
