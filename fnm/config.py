@@ -86,4 +86,6 @@ def load_config(path: Path | None = None) -> Config:
         kwargs["simulation"] = _truthy(env["FNM_SIMULATION"])
     if "FNM_COOKIE_SECURE" in env:
         kwargs["cookie_secure"] = _truthy(env["FNM_COOKIE_SECURE"])
+    if "FNM_TRUSTED_PROXIES" in env:
+        kwargs["trusted_proxies"] = tuple(p.strip() for p in env["FNM_TRUSTED_PROXIES"].split(",") if p.strip())
     return Config(**kwargs)
