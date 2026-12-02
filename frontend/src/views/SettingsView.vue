@@ -285,6 +285,49 @@
         </section>
       </template>
 
+      <!-- Backups -->
+      <template v-if="tab === 'backups'">
+        <section class="panel">
+          <div class="panel-h flex-wrap">
+            <h2 class="panel-t">{{ t('settings.backups_daily') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="['failed', 'stale'].includes(bk.state) ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="backupTone" />{{ t('settings.backups_state_' + bk.state) }}</span>
+          </div>
+          <div v-if="bk.state !== 'ok' || bk.error" class="px-5 pb-4 flex flex-col gap-3 text-[13px]">
+            <p v-if="bk.state === 'manual'" class="text-ink-2 max-w-[62ch]">{{ t('settings.backups_manual') }}</p>
+            <p v-else-if="bk.state === 'none'" class="text-ink-2 max-w-[62ch]">{{ t('settings.backups_none') }}</p>
+            <p v-else-if="bk.state === 'stale'" class="text-bad max-w-[62ch]">{{ t('settings.backups_stale', { h: bk.stale_after_hours }) }}</p>
+            <div v-if="bk.error" class="rounded-md border border-line p-3 flex flex-col gap-1">
+              <span class="text-bad">{{ t('settings.backups_failed', { when: fmtRelative(bk.error.at) }) }}</span>
+              <span class="mono text-[12px] text-ink-2 break-all">{{ bk.error.error }}</span>
+              <span class="hint !mt-0">{{ t('settings.backups_failed_hint') }}</span>
+            </div>
+          </div>
+          <dl v-if="bk.scheduled" class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_last') }}</dt><dd :title="bk.last_ok_at ? fmtDate(bk.last_ok_at) : ''">{{ bk.last_ok_at ? fmtRelative(bk.last_ok_at) : '—' }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_kept') }}</dt><dd class="num">{{ bk.count }}</dd></div>
+            <div v-if="bk.newest" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_newest') }}</dt><dd class="mono text-[12px] text-right break-all">{{ bk.newest.name }} · {{ fmtSize(bk.newest.size) }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_folder') }}</dt><dd class="mono text-[12px] text-right break-all">{{ bk.dir }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_when') }}</dt><dd class="text-right">{{ t('settings.backups_when_value') }}</dd></div>
+          </dl>
+        </section>
+        <section v-if="bk.scheduled" class="panel">
+          <div class="panel-h flex-wrap">
+            <h2 class="panel-t">{{ t('settings.backups_copy') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="bk.copy_state === 'stale' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="copyTone" />{{ t('settings.backups_copy_' + bk.copy_state) }}</span>
+          </div>
+          <div v-if="bk.copy_state !== 'ok'" class="px-5 pb-4 flex flex-col gap-3 text-[13px]">
+            <p v-if="bk.copy_state === 'none'" class="text-ink-2 max-w-[62ch]">{{ t('settings.backups_copy_none_hint') }}</p>
+            <p v-else-if="bk.copy_state === 'stale'" class="text-bad max-w-[62ch]">{{ t('settings.backups_copy_stale_hint', { h: bk.copy_stale_after_hours }) }}</p>
+            <p v-if="bk.copy_state === 'none'"><a class="text-accent hover:underline" href="https://github.com/FrostechGomez/frostech-network-monitor/blob/main/docs/12-respaldos.md" target="_blank" rel="noopener noreferrer">{{ t('settings.backups_guide') }}</a></p>
+          </div>
+          <dl v-if="bk.copied" class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_copied') }}</dt><dd :title="fmtDate(bk.copied.at)">{{ fmtRelative(bk.copied.at) }}</dd></div>
+            <div v-if="bk.copied.from" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.backups_copied_from') }}</dt><dd class="mono">{{ bk.copied.from }}</dd></div>
+          </dl>
+        </section>
+        <p class="hint">{{ t('settings.backups_alert_hint') }}</p>
+      </template>
+
       <!-- Data -->
       <template v-if="tab === 'data'">
         <form class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
@@ -325,7 +368,7 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, AtSign, Bell, House, Router as RouterIcon, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
+import { Network, Radar, AtSign, Bell, House, Router as RouterIcon, Database, HardDriveDownload, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
@@ -357,7 +400,7 @@ SecretState.props = ['ok']
 
 const sections = [
   { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell }, { id: 'ha', icon: House }, { id: 'router', icon: RouterIcon },
-  { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
+  { id: 'backups', icon: HardDriveDownload }, { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
 const tab = ref('network')
@@ -397,6 +440,14 @@ async function saveHA() {
   }
   await saveKeys(['ha_enabled', 'ha_host', 'ha_port', 'ha_tls', 'ha_tls_verify', 'ha_username', 'ha_discovery_prefix', 'ha_publish'])
   setTimeout(refreshStatus, 1500)   // the bridge reconnects in the background
+}
+const bk = computed(() => data.value?.backups || { state: 'manual', scheduled: false })
+const backupTone = computed(() => ({ ok: 'ok', none: 'accent', failed: 'bad', stale: 'bad' }[bk.value.state] || 'mute'))
+const copyTone = computed(() => ({ ok: 'ok', stale: 'bad' }[bk.value.copy_state] || 'mute'))
+function fmtSize(n) {
+  if (n < 1024) return n + ' B'
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB'
+  return (n / 1024 / 1024).toFixed(1) + ' MB'
 }
 const routerTone = computed(() => ({ ok: 'ok', reading: 'accent', error: 'bad' }[data.value?.router?.state] || 'mute'))
 async function saveRouter() {

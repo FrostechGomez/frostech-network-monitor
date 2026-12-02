@@ -165,3 +165,18 @@ def test_hostnames_in_inventory(client, cfg):
     assert client.put("/api/settings", json={"names_sources": ["bogus"]}).status_code == 422
     assert client.post("/api/names/refresh").status_code == 202
     assert conn.execute("SELECT names_checked_at FROM devices").fetchone()[0] is None
+
+
+def test_backups_status_in_api(cfg, tmp_path):
+    from dataclasses import replace
+    folder = tmp_path / "daily"
+    folder.mkdir()
+    (folder / "fnm-backup-20261202-031500.tar.gz").write_bytes(b"x")
+    app = create_app(replace(cfg, backup_dir=folder, backup_pull_file=tmp_path / "none.json"),
+                     start_background=False)
+    with TestClient(app) as c:
+        assert c.get("/api/backups").status_code == 401
+        do_setup(c, cfg)
+        b = c.get("/api/backups").json()
+        assert b["scheduled"] is True and b["count"] == 1 and b["copy_state"] == "none"
+        assert c.get("/api/settings").json()["backups"]["count"] == 1

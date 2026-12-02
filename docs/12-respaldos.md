@@ -62,11 +62,24 @@ sudo fnm-backup-access add "ssh-ed25519 AAAA... fnm-nas"
 
 Luego reinicia la app del NAS para que copie en ese momento. Su registro debe decir `copied; newest: fnm-backup-…`.
 
-### 3. Comprueba de vez en cuando
+### 3. Comprueba que funciona
 
-- En la Pi: `sudo fnm-backup-access status` muestra las claves autorizadas, los últimos respaldos y el próximo.
-- En el NAS: la carpeta debe tener un respaldo por día.
-- Si el registro de la app dice `COPY FAILED`, normalmente la Pi está apagada, cambió de IP o la clave no está autorizada.
+**Ajustes › Respaldos** en la web muestra:
+- el último respaldo, cuántos hay guardados y si alguno falló (con el error);
+- la última vez que otro equipo copió los respaldos y desde qué dirección.
+
+Cada vez que el NAS termina una copia, la Pi lo apunta en `/var/lib/fnm-backup-state/last-pull.json`. Lo hace el comando al que queda limitada la clave (`/usr/local/lib/fnm/backup-pull`), que es el único que puede ejecutar.
+
+**Avisos.** Una vez por hora, FNM comprueba los respaldos y avisa por Telegram o correo si:
+- el último respaldo **falló**;
+- el respaldo se **atrasó**: no hay ninguno de las últimas 36 horas;
+- **dejaron de copiarse**: ningún equipo los copia desde hace 48 horas (solo si alguno los copió alguna vez).
+
+Avisa una vez por problema y vuelve a avisar solo si se arregla y luego reaparece. Este aviso no se puede desactivar en Notificaciones: perder los respaldos sin saberlo es justo lo que se quiere evitar.
+
+También:
+- En la Pi, `sudo fnm-backup-access status` muestra las claves autorizadas, los últimos respaldos y el próximo.
+- Si el registro de la app del NAS dice `COPY FAILED`, normalmente la Pi está apagada, cambió de IP o la clave no está autorizada.
 
 Para retirar el acceso: `sudo fnm-backup-access remove`.
 

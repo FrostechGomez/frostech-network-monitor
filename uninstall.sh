@@ -13,6 +13,7 @@ rm -f /etc/systemd/system/fnm-backup.service /etc/systemd/system/fnm-backup.time
 systemctl daemon-reload
 rm -rf /opt/fnm
 rm -f /usr/local/bin/fnmctl /usr/local/sbin/fnm-backup-access /usr/local/sbin/fnm-update
+rm -rf /usr/local/lib/fnm
 # Nothing may copy the backups any more once FNM is gone.
 [ -f /var/lib/fnm-backup/.ssh/authorized_keys ] && : > /var/lib/fnm-backup/.ssh/authorized_keys
 echo "Application removed."
@@ -20,7 +21,7 @@ echo "Application removed."
 if $PURGE; then
   read -r -p "Delete ALL data in /var/lib/fnm, /etc/fnm and /var/backups/fnm (inventory, secrets, backups)? Type 'delete': " ans
   if [ "$ans" = "delete" ]; then
-    rm -rf /var/lib/fnm /etc/fnm /var/backups/fnm
+    rm -rf /var/lib/fnm /etc/fnm /var/backups/fnm /var/lib/fnm-backup-state
     userdel -r fnm-backup 2>/dev/null || true
     groupdel fnm-backup 2>/dev/null || true
     userdel fnm-scan 2>/dev/null || true

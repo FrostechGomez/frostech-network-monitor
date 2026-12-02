@@ -71,7 +71,7 @@ const next = ref(null)
 const error = ref(null)
 const scans = ref(null)
 const types = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'trust_changed', 'device_updated', 'device_deleted',
-  'scan_error', 'scan_recovered', 'baseline_completed', 'service_started', 'service_stopped', 'settings_changed', 'login', 'login_failed', 'duplicate_reply']
+  'scan_error', 'scan_recovered', 'backup_problem', 'baseline_completed', 'service_started', 'service_stopped', 'settings_changed', 'login', 'login_failed', 'duplicate_reply']
 
 async function load() {
   try {

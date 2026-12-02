@@ -15,7 +15,7 @@
 </template>
 <script setup>
 import { computed } from 'vue'
-import { Plus, WifiOff, Wifi, ArrowLeftRight, Shield, Pencil, TriangleAlert, Activity, Trash2, LogIn, Settings2, Flag, AtSign, GitMerge, Sparkles } from 'lucide-vue-next'
+import { Plus, WifiOff, Wifi, ArrowLeftRight, Shield, Pencil, TriangleAlert, Activity, Trash2, LogIn, Settings2, Flag, AtSign, GitMerge, Sparkles, HardDriveDownload } from 'lucide-vue-next'
 import { t } from '../lib/i18n'
 import { deviceName, fmtDate, fmtRelative } from '../lib/format'
 const props = defineProps({ event: Object })
@@ -26,7 +26,7 @@ const S = {
 const tone = computed(() => {
   const m = {
     device_new: [S.acc, Plus], device_offline: [S.mute, WifiOff], device_returned: [S.ok, Wifi], ip_changed: [S.warn, ArrowLeftRight],
-    trust_changed: [S.acc, Shield], device_updated: [S.mute, Pencil], scan_error: [S.bad, TriangleAlert], device_deleted: [S.mute, Trash2],
+    trust_changed: [S.acc, Shield], device_updated: [S.mute, Pencil], scan_error: [S.bad, TriangleAlert], backup_problem: [S.bad, HardDriveDownload], device_deleted: [S.mute, Trash2],
     login: [S.mute, LogIn], login_failed: [S.bad, LogIn], settings_changed: [S.mute, Settings2], baseline_completed: [S.ok, Flag],
     duplicate_reply: [S.warn, TriangleAlert], hostname_changed: [S.mute, AtSign],
     device_merged: [S.acc, GitMerge], device_classified: [S.mute, Sparkles],
@@ -41,6 +41,7 @@ const detail = computed(() => {
     case 'trust_changed': return `${t('trust.' + d.from)} → ${t('trust.' + d.to)}`
     case 'device_new': return [d.ip, d.mac].filter(Boolean).join(' · ')
     case 'scan_error': return d.error
+    case 'backup_problem': return t('event.backup_' + d.reason) + (d.error ? ' · ' + d.error : '')
     case 'baseline_completed': return `${d.devices}`
     case 'device_updated': return Object.keys(d.changes || {}).concat(d.notes_changed ? ['notes'] : []).join(', ')
     case 'settings_changed': return (d.keys || []).join(', ')
