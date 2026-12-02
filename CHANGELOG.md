@@ -3,6 +3,14 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.7.0] - 2026-12-02
+Releases firmadas y HTTPS: los dos primeros pasos hacia la 1.0. La firma se probó con la clave real sobre el archivo de GitHub y `fnm-update` completo en Debian 13; la guía de HTTPS, con Caddy 2.6 en Debian 13 (la opción con dominio propio aún no se ha probado con un dominio real).
+
+**Para actualizar:**
+- **Desde la 0.6.0:** `sudo fnm-update`. Esta vez la firma no se comprueba, porque lo hace el `fnm-update` de la 0.6.0; desde aquí, todas.
+- **Desde la 0.5.0 o una anterior:** `git pull && sudo ./update.sh` en la carpeta de FNM.
+
 ### Added
 - **Releases firmadas.** Cada release lleva `fnm-X.Y.Z.manifest`, con el SHA-256 de todos sus archivos, firmado con la clave de firma de FNM (OpenSSH, Ed25519), que no está en GitHub. `sudo fnm-update` comprueba la firma con las claves instaladas en `/usr/local/lib/fnm/release-signers` y que los archivos descargados son exactamente los firmados. Si no, no instala nada. Las releases sin firma (anteriores a la 0.7.0) solo se instalan con `--allow-unsigned`. `scripts/sign-release.sh` firma una release y adjunta el manifiesto. Guía en `docs/13-releases.md`.
 - El instalador instala `openssh-client` (para `ssh-keygen`), el comprobador de releases y la lista de claves de firma.
