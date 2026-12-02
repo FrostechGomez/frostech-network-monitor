@@ -147,3 +147,54 @@ def test_api_identify_and_finder(client, cfg):
     assert client.get("/api/identify/watch").json()["active"] is True
     assert client.delete("/api/identify/watch").status_code == 200
     assert client.get("/api/identify/watch").json() == {"active": False}
+
+
+# --------------------------------------------------------------------------- new-device alert
+def test_alert_says_what_it_probably_is_and_why():
+    from fnm.notify.messages import render
+    ev = {"type": "device_new", "data": {},
+          "guess": {"category": "printer", "kind": "mdns", "value": "_ipp._tcp", "brand": "HP Inc.",
+                    "confidence": "high"}}
+    dev = {"name": None, "hostname": "HP3C52A1", "ip": "192.168.1.20", "mac": "3c:52:82:00:00:01",
+           "vendor": "HP Inc.", "trust": "pending"}
+    _, rows = render(ev, dev, "es")
+    assert rows[:3] == [("Nombre", "HP3C52A1"), ("Probablemente", "impresora (seguro)"),
+                        ("Por qué", "porque anuncia IPP")]
+    _, rows = render({**ev, "guess": {"category": "camera", "kind": "web", "value": "WEB SERVICE",
+                                      "brand": None, "confidence": "high"}}, dev, "en")
+    assert ("Probably", "camera (sure)") in rows and ("Why", "from its web page “WEB SERVICE”") in rows
+
+
+def test_alert_without_a_guess_points_to_the_finder():
+    from fnm.notify.messages import render
+    dev = {"ip": "192.168.1.30", "mac": "da:a1:19:00:00:02", "trust": "pending", "is_random_mac": 1}
+    _, rows = render({"type": "device_new", "data": {}, "guess": {"category": None, "kind": "private_mac",
+                                                                   "confidence": "low"}}, dev, "es")
+    assert ("Probablemente", "un móvil, tableta u ordenador (usa MAC privada)") in rows
+    assert any("Buscar desconectando" in v for _, v in rows)
+    # other events are unchanged
+    _, rows = render({"type": "device_offline", "data": {}, "guess": {"category": "tv"}}, dev, "es")
+    assert not any(label == "Probablemente" for label, _ in rows)
+
+
+def test_dispatcher_waits_for_the_lookup_and_sends_the_guess(cfg, conn, monkeypatch):
+    from fnm import settings
+    from fnm.notify import dispatcher
+    from fnm.secrets_store import SecretStore
+    secrets = SecretStore(cfg.data_dir / "secrets.json")
+    secrets.set("telegram_bot_token", "123:abc")
+    settings.update(conn, {"telegram_enabled": True, "telegram_allowed_chat_ids": [42]})
+    n = dispatcher.Notifier(lambda: conn, secrets)
+    sent = []
+    monkeypatch.setattr(n, "send_telegram", lambda c, text, buttons=None: sent.append(text))
+    import time
+    t0 = int(time.time())
+    apply_scan(conn, [MYSTERY], ts=t0)                      # baseline
+    apply_scan(conn, [MYSTERY, PRINTER], ts=t0)             # new printer
+    n.process_once()
+    assert len(sent) == 1                                   # only the baseline: the printer waits
+    p = dev(conn, PRINTER.mac)["id"]
+    names_store.save_services(conn, p, "mdns", {"_ipp._tcp": None}, t0)
+    names_store.mark_checked(conn, [p], t0 + 1)
+    n.process_once()
+    assert len(sent) == 2 and "impresora" in sent[1] and "porque anuncia IPP" in sent[1]

@@ -139,7 +139,11 @@ def test_hold_expires(cfg, conn):
     assert dispatcher.hold_new_device(ev, d, 1050)
     assert not dispatcher.hold_new_device(ev, d, 1000 + dispatcher.HOLD_RANDOM_MAC)
     assert not dispatcher.hold_new_device(ev, {**d, "names_checked_at": 1001}, 1050)
-    assert not dispatcher.hold_new_device(ev, {**d, "is_random_mac": 0}, 1050)
+    # every new device waits for the lookup, so the alert can say what it is...
+    assert dispatcher.hold_new_device(ev, {**d, "is_random_mac": 0}, 1050)
+    # ...unless name lookups are off: then only private MACs wait
+    assert not dispatcher.hold_new_device(ev, {**d, "is_random_mac": 0}, 1050, names_enabled=False)
+    assert dispatcher.hold_new_device(ev, d, 1050, names_enabled=False)
 
 
 def test_auto_merge_when_enabled(cfg, conn, monkeypatch):

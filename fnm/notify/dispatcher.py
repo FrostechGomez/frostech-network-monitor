@@ -15,6 +15,7 @@ import time
 from typing import Callable
 
 from .. import devices as dev_ops
+from .. import identify
 from .. import merge as merge_ops
 from .. import settings as settings_mod
 from ..db import now
@@ -29,9 +30,11 @@ SENT, SKIPPED = 1, 2
 MAX_AGE = 3600          # events older than this are not sent (e.g. after an outage)
 MAX_ATTEMPTS = 3
 DEVICE_EVENTS = {"device_new", "device_offline", "device_returned", "ip_changed"}
-# A new device with a private MAC waits this long (or until fnm-names has looked
-# it up) so we can tell whether it is a phone we already know under another MAC.
-HOLD_RANDOM_MAC = 90
+# A new device waits this long (or until fnm-names has looked it up) so the alert
+# can say what it is (name, services, web page) and, for a private MAC, whether it
+# is a phone we already know under another MAC.
+HOLD_NEW = 90
+HOLD_RANDOM_MAC = HOLD_NEW          # former name, kept for callers
 
 
 def should_notify(event: dict, device: dict | None, cfg: dict) -> bool:
@@ -66,12 +69,18 @@ def device_buttons(device_id: int, lang: str, merge_into: int | None = None) -> 
     return rows
 
 
-def hold_new_device(event: dict, device: dict | None, ts: int) -> bool:
-    """True while a private-MAC ``device_new`` should wait for fnm-names."""
-    if event["type"] != "device_new" or not device or not device.get("is_random_mac"):
+def hold_new_device(event: dict, device: dict | None, ts: int, names_enabled: bool = True) -> bool:
+    """True while a ``device_new`` should wait for fnm-names to look the device up.
+
+    With name lookups off nothing would arrive, so only private MACs wait (the
+    merge suggestion may still come from DHCP listening).
+    """
+    if event["type"] != "device_new" or not device:
+        return False
+    if not names_enabled and not device.get("is_random_mac"):
         return False
     checked = device.get("names_checked_at")
-    return ts - event["ts"] < HOLD_RANDOM_MAC and (checked is None or checked < event["ts"])
+    return ts - event["ts"] < HOLD_NEW and (checked is None or checked < event["ts"])
 
 
 def format_html(title: str, rows: list[tuple[str, str]], simulation: bool, lang: str) -> str:
@@ -151,8 +160,10 @@ class Notifier:
             event = dict(row)
             event["data"] = json.loads(event["data"] or "{}")
             device = dev_ops.get(conn, event["device_id"]) if event["device_id"] else None
-            if hold_new_device(event, device, now()):
+            if hold_new_device(event, device, now(), cfg["names_enabled"]):
                 continue
+            if event["type"] == "device_new" and device:
+                event["guess"] = identify.guess(conn, device)
             if event["type"] == "device_new" and device and device.get("is_random_mac"):
                 cands = merge_ops.suggest(conn, device["id"])
                 if len(cands) == 1 and cfg["merge_auto"] and cands[0]["source"] == device["id"]:

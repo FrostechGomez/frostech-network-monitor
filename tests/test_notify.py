@@ -47,7 +47,10 @@ def test_dispatch_with_buttons(cfg, monkeypatch):
     apply_scan(conn, [Host("10.0.0.1", "00:00:00:00:00:01", None),
                       Host("10.0.0.2", "00:00:00:00:00:02", "<b>evil</b>")])  # new device
     n.process_once()
-    assert len(sent) == 2  # baseline summary + new device
+    assert len(sent) == 1  # baseline summary; the new device waits for fnm-names
+    conn.execute("UPDATE devices SET names_checked_at=strftime('%s','now')+1")
+    n.process_once()
+    assert len(sent) == 2
     text, buttons = sent[1]
     assert "&lt;b&gt;evil" in text
     assert buttons and buttons[0][0]["callback_data"].startswith("fnm:a:")
