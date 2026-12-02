@@ -3,6 +3,10 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-02
+Incluye también el hito 0.3 (nombres de host, «Desde tu última visita», `fnmctl bench`), que no se publicó como versión propia. Probada en una Raspberry Pi 5 con una red real.
+
 ### Added
 - Resumen: bloque «Desde tu última visita» con dispositivos nuevos, desaparecidos, cambios de IP y reclasificaciones hechas por otros (Telegram) desde la visita anterior, y botón «Marcar como revisado». API `GET /api/changes` y `POST /api/changes/ack`.
 - Nombres de host: nuevo servicio `fnm-names` (sin capacidades, solo tráfico LAN) que descubre nombres por mDNS, NetBIOS, DNS inverso y, si la Pi es el servidor DHCP, por su fichero de leases (dnsmasq/Pi-hole, ISC, Kea; ruta en `[names] dhcp_leases`). Se muestran en Dispositivos, Detalle («Nombres descubiertos»), búsqueda, notificaciones y exportación CSV/JSON (`hostname`, `hostname_source`). Configurable en Ajustes › Nombres de host; activado por defecto. Nunca retrasa el escaneo ARP.
@@ -13,6 +17,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Dispositivos duplicados por MAC privada (0.4): un dispositivo puede tener varias MAC; sugerencia «Parece el mismo dispositivo que…» en Pendientes y Detalle, «Fusionar con…» manual, y el aviso de un dispositivo nuevo con MAC privada espera hasta 90 s para decir «posiblemente es X» con botón «Fusionar» en Telegram. Fusión automática opcional (`merge_auto`, desactivada). API `GET /api/duplicates`, `GET /api/devices/{id}/duplicates`, `POST /api/devices/{id}/merge`.
 - Home Assistant por MQTT (0.4): autodescubrimiento con un `device_tracker` por dispositivo (por defecto, los aprobados; ajustable por dispositivo) y sensores de FNM. Cliente MQTT propio sin dependencias nuevas, TLS opcional, contraseña en `secrets.json`. Al desactivarlo se borran las entidades. Ajustes › Home Assistant con botón «Probar».
 - Esquema v3: `device_services`, `device_macs` y columnas `model`, `manufacturer`, `category_source`, `category_reason`, `ha_publish`. Las categorías existentes se marcan como elegidas por una persona.
+
+### Changed
+- La unidad `fnm-names` permite tráfico multicast (`IPAddressAllow=multicast`) para enviar el `M-SEARCH` de SSDP; sigue sin salida fuera de la LAN.
+- En la clasificación automática, las pistas que comparten muchos tipos de aparato (Spotify Connect, AirPlay, el modelo genérico `MacNN,NN` de los Mac) ceden ante el nombre de host: una PS5 queda como consola y un MacBook como portátil.
 
 ### Fixed
 - `fnmctl backup` cerraba tarde la conexión de origen (fallo de E/S al restaurar en el mismo proceso en macOS).
