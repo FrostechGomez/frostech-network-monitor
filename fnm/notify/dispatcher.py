@@ -15,6 +15,7 @@ import time
 from typing import Callable
 
 from .. import devices as dev_ops
+from .. import merge as merge_ops
 from .. import settings as settings_mod
 from ..db import now
 from ..secrets_store import SecretStore
@@ -28,6 +29,9 @@ SENT, SKIPPED = 1, 2
 MAX_AGE = 3600          # events older than this are not sent (e.g. after an outage)
 MAX_ATTEMPTS = 3
 DEVICE_EVENTS = {"device_new", "device_offline", "device_returned", "ip_changed"}
+# A new device with a private MAC waits this long (or until fnm-names has looked
+# it up) so we can tell whether it is a phone we already know under another MAC.
+HOLD_RANDOM_MAC = 90
 
 
 def should_notify(event: dict, device: dict | None, cfg: dict) -> bool:
@@ -47,15 +51,27 @@ def should_notify(event: dict, device: dict | None, cfg: dict) -> bool:
     return True
 
 
-def device_buttons(device_id: int, lang: str) -> list[list[dict]]:
+def device_buttons(device_id: int, lang: str, merge_into: int | None = None) -> list[list[dict]]:
     cb = lambda action: f"fnm:{action}:{device_id}"
-    return [
+    rows = [
         [{"text": t(lang, "btn_approve"), "callback_data": cb("a")},
          {"text": t(lang, "btn_suspicious"), "callback_data": cb("s")}],
         [{"text": t(lang, "btn_rename"), "callback_data": cb("r")},
          {"text": t(lang, "btn_details"), "callback_data": cb("d")},
          {"text": t(lang, "btn_ignore"), "callback_data": cb("i")}],
     ]
+    if merge_into:
+        rows.insert(0, [{"text": t(lang, "btn_merge"),
+                         "callback_data": f"fnm:m:{device_id}:{merge_into}"}])
+    return rows
+
+
+def hold_new_device(event: dict, device: dict | None, ts: int) -> bool:
+    """True while a private-MAC ``device_new`` should wait for fnm-names."""
+    if event["type"] != "device_new" or not device or not device.get("is_random_mac"):
+        return False
+    checked = device.get("names_checked_at")
+    return ts - event["ts"] < HOLD_RANDOM_MAC and (checked is None or checked < event["ts"])
 
 
 def format_html(title: str, rows: list[tuple[str, str]], simulation: bool, lang: str) -> str:
@@ -135,6 +151,15 @@ class Notifier:
             event = dict(row)
             event["data"] = json.loads(event["data"] or "{}")
             device = dev_ops.get(conn, event["device_id"]) if event["device_id"] else None
+            if hold_new_device(event, device, now()):
+                continue
+            if event["type"] == "device_new" and device and device.get("is_random_mac"):
+                cands = merge_ops.suggest(conn, device["id"])
+                if len(cands) == 1 and cfg["merge_auto"] and cands[0]["source"] == device["id"]:
+                    merge_ops.merge(conn, cands[0]["into"], device["id"], "system:auto-merge")
+                    continue          # merge() marks the source's pending events as skipped
+                if cands:
+                    event["possibly"] = cands[0]
             if (not any(channels.values()) or now() - event["ts"] > MAX_AGE
                     or not should_notify(event, device, cfg)):
                 conn.execute("UPDATE events SET notified=? WHERE id=?", (SKIPPED, event["id"]))
@@ -144,7 +169,9 @@ class Notifier:
             ok = False
             if channels["telegram"]:
                 try:
-                    buttons = device_buttons(device["id"], lang) if device and event["type"] in DEVICE_EVENTS else None
+                    into = event["possibly"]["into"] if event.get("possibly") else None
+                    buttons = (device_buttons(device["id"], lang, into if into != device["id"] else None)
+                               if device and event["type"] in DEVICE_EVENTS else None)
                     self.send_telegram(cfg, format_html(title, info, self.simulation, lang), buttons)
                     ok = True
                     self.last_error["telegram"] = None
@@ -192,12 +219,19 @@ class Notifier:
                                                     "text": t(lang, "unauthorized")})
                 return
             parts = str(cq.get("data", "")).split(":")
-            if len(parts) != 3 or parts[0] != "fnm" or not parts[2].isdigit():
+            if (len(parts) not in (3, 4) or parts[0] != "fnm" or not all(p.isdigit() for p in parts[2:])
+                    or (len(parts) == 4) != (parts[1] == "m")):
                 return
             action, device_id = parts[1], int(parts[2])
             actor = f"telegram:{user_id}"
             reply = ""
-            if action == "a":
+            if action == "m":
+                try:
+                    merged = merge_ops.merge(conn, int(parts[3]), device_id, actor)
+                    reply = t(lang, "merged_ok", name=device_label(merged, lang))
+                except merge_ops.MergeError:
+                    reply = t(lang, "merge_failed")
+            elif action == "a":
                 reply = t(lang, "approved_ok") if dev_ops.set_trust(conn, device_id, "approved", actor) else t(lang, "not_found")
             elif action == "s":
                 reply = t(lang, "suspicious_ok") if dev_ops.set_trust(conn, device_id, "suspicious", actor) else t(lang, "not_found")
@@ -224,7 +258,7 @@ class Notifier:
                     reply = t(lang, "not_found")
             elif action == "i":
                 reply = t(lang, "ignored")
-            if action in ("a", "s", "i") and msg.get("message_id"):
+            if action in ("a", "s", "i", "m") and msg.get("message_id"):
                 try:
                     client.call("editMessageReplyMarkup", {"chat_id": chat_id,
                                 "message_id": msg["message_id"], "reply_markup": {"inline_keyboard": []}})

@@ -7,6 +7,7 @@ crash the scanner: invalid values fall back to their default.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -42,6 +43,15 @@ def _chat_ids(v: Any) -> bool:
 
 def _short_str(maxlen: int) -> Callable[[Any], bool]:
     return lambda v: isinstance(v, str) and len(v) <= maxlen
+
+
+def _host(v: Any) -> bool:
+    return isinstance(v, str) and len(v) <= 253 and re.fullmatch(r"[A-Za-z0-9.:\-\[\]]*", v) is not None
+
+
+def _topic_prefix(v: Any) -> bool:
+    return isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*", v) is not None \
+        and len(v) <= 64
 
 
 def _name_sources(v: Any) -> bool:
@@ -89,6 +99,10 @@ SPECS: dict[str, Spec] = {
     "names_enabled": Spec(True, _bool),
     "names_sources": Spec(["dhcp", "mdns", "netbios", "dns"], _name_sources),
     "names_refresh_hours": Spec(6, _int_range(1, 168)),
+    # identification (fnm-names): services, model and automatic category
+    "identify_enabled": Spec(True, _bool),
+    # duplicates: merge a new private-MAC device into its only match without asking
+    "merge_auto": Spec(False, _bool),
     # retention
     "events_retention_days": Spec(90, _int_range(7, 3650)),
     "scans_retention_days": Spec(30, _int_range(1, 3650)),
@@ -109,6 +123,15 @@ SPECS: dict[str, Spec] = {
     "smtp_username": Spec("", _short_str(255)),
     "smtp_from": Spec("", _short_str(255)),
     "smtp_to": Spec("", _short_str(1024)),
+    # Home Assistant (MQTT); the password lives in secrets.json
+    "ha_enabled": Spec(False, _bool),
+    "ha_host": Spec("", _host),
+    "ha_port": Spec(1883, _int_range(1, 65535)),
+    "ha_tls": Spec(False, _bool),
+    "ha_tls_verify": Spec(True, _bool),
+    "ha_username": Spec("", _short_str(128)),
+    "ha_discovery_prefix": Spec("homeassistant", _topic_prefix),
+    "ha_publish": Spec("approved", _choice("approved", "all", "selected")),
 }
 
 

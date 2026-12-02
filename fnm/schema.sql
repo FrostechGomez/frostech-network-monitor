@@ -1,4 +1,4 @@
--- Frostech Network Monitor — schema v2 (see fnm/db.py MIGRATIONS for upgrades)
+-- Frostech Network Monitor — schema v3 (see fnm/db.py MIGRATIONS for upgrades)
 -- All timestamps are UTC epoch seconds (INTEGER).
 
 CREATE TABLE IF NOT EXISTS meta (
@@ -48,7 +48,12 @@ CREATE TABLE IF NOT EXISTS devices (
     updated_at     INTEGER NOT NULL,
     hostname          TEXT,                   -- best discovered name (see device_names)
     hostname_source   TEXT,                   -- dhcp|mdns|netbios|dns
-    names_checked_at  INTEGER                 -- last time fnm-names looked this device up
+    names_checked_at  INTEGER,                -- last time fnm-names looked this device up
+    model             TEXT,                   -- from UPnP / mDNS TXT records
+    manufacturer      TEXT,                   -- as the device announces itself (UPnP)
+    category_source   TEXT,                   -- user|auto|NULL (auto never overrides user)
+    category_reason   TEXT,                   -- why auto chose it, e.g. 'mdns:_googlecast._tcp'
+    ha_publish        INTEGER                 -- Home Assistant: NULL default, 1 always, 0 never
 );
 CREATE INDEX IF NOT EXISTS idx_devices_trust ON devices(trust);
 CREATE INDEX IF NOT EXISTS idx_devices_presence ON devices(presence);
@@ -147,3 +152,23 @@ CREATE TABLE IF NOT EXISTS resolver_state (
     last_error    TEXT,
     sources       TEXT                        -- JSON list of sources usable on this host
 );
+
+-- Services a device announces (mDNS DNS-SD service types, UPnP device type).
+CREATE TABLE IF NOT EXISTS device_services (
+    device_id  INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    source     TEXT NOT NULL CHECK (source IN ('mdns','ssdp')),
+    type       TEXT NOT NULL,                 -- '_ipp._tcp' or 'urn:schemas-upnp-org:device:MediaRenderer:1'
+    name       TEXT,                          -- instance / friendly name when known
+    last_seen  INTEGER NOT NULL,
+    PRIMARY KEY (device_id, source, type)
+);
+
+-- Extra MAC addresses of a device (private MACs merged into it). devices.mac
+-- stays the primary one; the scanner matches either.
+CREATE TABLE IF NOT EXISTS device_macs (
+    mac         TEXT PRIMARY KEY,
+    device_id   INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    first_seen  INTEGER NOT NULL,
+    last_seen   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_device_macs_device ON device_macs(device_id);

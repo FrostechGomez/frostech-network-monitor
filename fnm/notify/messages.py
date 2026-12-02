@@ -34,6 +34,9 @@ T = {
         "pending_none": "No hay dispositivos pendientes de revisión.",
         "pending_list": "Pendientes de revisión ({n}):",
         "simulation": "[SIMULACIÓN · datos ficticios]",
+        "possibly": "Posiblemente es", "btn_merge": "🔗 Fusionar",
+        "merged_ok": "Fusionado con «{name}».", "merge_failed": "No se pudo fusionar.",
+        "model": "Modelo",
     },
     "en": {
         "device_new": "🆕 New device detected",
@@ -63,6 +66,9 @@ T = {
         "pending_none": "No devices pending review.",
         "pending_list": "Pending review ({n}):",
         "simulation": "[SIMULATION · fictitious data]",
+        "possibly": "Possibly", "btn_merge": "🔗 Merge",
+        "merged_ok": "Merged into “{name}”.", "merge_failed": "Could not merge.",
+        "model": "Model",
     },
 }
 
@@ -107,8 +113,12 @@ def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple
             (t(lang, "vendor"), device.get("vendor") or t(lang, "unknown")),
             (t(lang, "trust"), t(lang, device.get("trust", "pending"))),
         ]
+        if device.get("model"):
+            rows.insert(4, (t(lang, "model"), device["model"]))
         if device.get("is_random_mac"):
             rows.append((t(lang, "random_mac"), "✓"))
+    if event.get("possibly"):
+        rows.append((t(lang, "possibly"), device_label(event["possibly"], lang)))
     if type_ == "ip_changed":
         rows.append((t(lang, "old_ip"), str(data.get("old_ip", "—"))))
         rows.append((t(lang, "new_ip"), str(data.get("new_ip", "—"))))

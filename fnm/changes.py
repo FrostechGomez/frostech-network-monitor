@@ -61,7 +61,7 @@ def _events(conn: sqlite3.Connection, since: int, types: tuple[str, ...]) -> lis
     return conn.execute(
         "SELECT e.id, e.ts, e.type, e.actor, e.data, e.device_id,"
         " d.name, d.hostname, d.ip, d.mac, d.vendor, d.category, d.trust, d.presence,"
-        " d.is_random_mac"
+        " d.is_random_mac, d.first_seen"
         f" FROM events e LEFT JOIN devices d ON d.id=e.device_id"
         f" WHERE e.ts>? AND e.type IN ({marks}) ORDER BY e.id",
         (since, *types),
@@ -96,6 +96,8 @@ def since_last_visit(conn: sqlite3.Connection, since: int, *, own_actor: str | N
     for r in rows:
         data, dev = _data(r), r["device_id"]
         if r["type"] == "device_new" and dev is not None:
+            if r["first_seen"] is not None and r["first_seen"] < r["ts"]:
+                continue      # merged into an older device: not new after all
             new[dev] = {**_device_item(r), "ts": r["ts"]}
         elif r["type"] == "device_offline" and dev is not None:
             gone[dev] = {**_device_item(r), "ts": r["ts"], "deleted": False}

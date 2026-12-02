@@ -19,3 +19,7 @@
 | **Diferencias de hardware** | Pi 3B vs 4/5, interfaces `eth0`/`end0` | Detección automática por ruta por defecto; selector manual. |
 | **IPv6 roto** | Redes que anuncian IPv6 sin salida real a internet | Telegram y SMTP prueban IPv4 primero con un tiempo de conexión de 5 s. |
 | **Internet para notificaciones** | Telegram/SMTP necesitan salida a internet | Reintentos con backoff; eventos de más de 1 h no se envían (evita avalanchas al volver la conexión); la app sigue funcionando. |
+| **Categoría automática** | Las reglas (servicios mDNS, UPnP, nombre, fabricante) son heurísticas y pueden equivocarse | Solo actúan sobre «Sin categoría»; la UI marca «Auto» y el motivo; si la corriges, FNM no vuelve a tocarla. |
+| **SSDP/mDNS entre subredes** | El `M-SEARCH` multicast y mDNS no cruzan routers ni VLAN | Igual que el ARP: FNM solo identifica su propio segmento. |
+| **Fusión de dispositivos** | La sugerencia se basa en el mismo nombre de host; dos aparatos distintos con un nombre personalizado idéntico que nunca coinciden en línea podrían sugerirse | Nunca se fusiona sin confirmación salvo con `merge_auto` (desactivado); se excluyen nombres genéricos (`iPhone`, `android`…); la fusión no se puede deshacer y queda auditada (`device_merged`). |
+| **Home Assistant con TLS autofirmado** | La verificación del certificado falla con un broker de certificado propio | Opción «Verificar el certificado» desactivable (solo en tu LAN), o usar un certificado de una CA reconocida. |

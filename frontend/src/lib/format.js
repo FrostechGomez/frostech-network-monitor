@@ -26,7 +26,7 @@ export function deviceName(d) {
 /** Secondary line under a device name: whatever the title did not already show. */
 export function deviceSubtitle(d) {
   const primary = deviceName(d)
-  const parts = [d?.hostname, d?.vendor].filter((v) => v && v !== primary)
+  const parts = [d?.hostname, d?.model || d?.vendor].filter((v) => v && v !== primary)
   return parts.length ? parts.join(' · ') : t('cat.' + (d?.category || 'unknown'))
 }
 
@@ -38,4 +38,41 @@ export function errorText(e) {
   if (tr !== key) return tr
   if (e.detail?.password) return e.detail.password.map((p) => t('errors.pw_' + p)).join(' ')
   return typeof e.detail === 'string' ? e.detail : t('errors.generic')
+}
+
+// Friendly names for common DNS-SD service types (product names: not translated).
+const SERVICES = {
+  '_googlecast._tcp': 'Google Cast', '_airplay._tcp': 'AirPlay', '_raop._tcp': 'AirPlay Audio', '_ipp._tcp': 'IPP',
+  '_ipps._tcp': 'IPPS', '_printer._tcp': 'LPD', '_pdl-datastream._tcp': 'RAW 9100', '_uscan._tcp': 'eSCL', '_scanner._tcp': 'Scanner',
+  '_hap._tcp': 'HomeKit', '_homekit._tcp': 'HomeKit', '_spotify-connect._tcp': 'Spotify Connect', '_sonos._tcp': 'Sonos',
+  '_smb._tcp': 'SMB', '_afpovertcp._tcp': 'AFP', '_adisk._tcp': 'Time Machine', '_ssh._tcp': 'SSH', '_sftp-ssh._tcp': 'SFTP',
+  '_http._tcp': 'HTTP', '_https._tcp': 'HTTPS', '_workstation._tcp': 'Workstation', '_matter._tcp': 'Matter', '_matterc._udp': 'Matter',
+  '_esphomelib._tcp': 'ESPHome', '_hue._tcp': 'Philips Hue', '_shelly._tcp': 'Shelly', '_companion-link._tcp': 'Apple Continuity',
+  '_amzn-wplay._tcp': 'Fire TV', '_mediaremotetv._tcp': 'Apple TV Remote', '_apple-mobdev2._tcp': 'Apple Sync', '_axis-video._tcp': 'Axis Video',
+  '_rfb._tcp': 'VNC', '_rdlink._tcp': 'Remote Desktop', '_device-info._tcp': 'Device info',
+}
+
+/** Label for a service row: friendly DNS-SD name or the UPnP device type's short form. */
+export function serviceLabel(svc) {
+  if (svc.source === 'ssdp') {
+    const parts = (svc.type || '').split(':')
+    return parts.length >= 3 ? parts[parts.length - 2] : svc.type
+  }
+  return SERVICES[svc.type] || svc.type
+}
+
+/** "mdns:_ipp._tcp" -> "because it announces IPP" (null if not automatic). */
+export function autoReason(reason) {
+  if (!reason) return ''
+  const i = reason.indexOf(':')
+  const kind = reason.slice(0, i), value = reason.slice(i + 1)
+  const shown = kind === 'mdns' ? (SERVICES[value] || value) : value
+  const key = 'ident.by_' + kind
+  const out = t(key, { value: shown })
+  return out === key ? reason : out
+}
+
+/** Name plus MAC, to tell apart two devices with the same name (merge confirmations). */
+export function deviceLabel(d) {
+  return `${deviceName(d)} (${d.mac})`
 }

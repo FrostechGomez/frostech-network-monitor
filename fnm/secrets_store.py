@@ -13,7 +13,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-KEYS = ("telegram_bot_token", "smtp_password")
+KEYS = ("telegram_bot_token", "smtp_password", "mqtt_password")
 _lock = threading.Lock()
 
 

@@ -59,11 +59,33 @@ def _read_name(buf: bytes, off: int) -> tuple[str, int]:
         off += n
 
 
-def parse_ptr_answers(buf: bytes, txid: int | None = None) -> list[str]:
-    """Return the PTR targets in the answer section of a DNS response."""
+TXT = 16
+SRV = 33
+
+
+def _txt(rdata: bytes) -> dict[str, str]:
+    """TXT strings ``key=value`` → dict (keys lowercased, first value wins)."""
+    out: dict[str, str] = {}
+    off = 0
+    while off < len(rdata):
+        n = rdata[off]
+        item = rdata[off + 1:off + 1 + n].decode("utf-8", "replace")
+        off += 1 + n
+        key, _, value = item.partition("=")
+        if key and key.lower() not in out:
+            out[key.lower()] = value[:128]
+    return out
+
+
+def parse_records(buf: bytes, txid: int | None = None, *,
+                  answers_only: bool = False) -> list[tuple[str, int, object]]:
+    """All PTR/TXT/SRV records (answers and additionals) as ``(owner, type, value)``.
+
+    PTR values are the target name, TXT values a dict, SRV values the target host.
+    """
     if len(buf) < 12:
         raise DNSFormatError("short packet")
-    rid, flags, qd, an, _ns, _ar = struct.unpack("!HHHHHH", buf[:12])
+    rid, flags, qd, an, ns, ar = struct.unpack("!HHHHHH", buf[:12])
     if not flags & 0x8000:
         raise DNSFormatError("not a response")
     if txid is not None and rid != txid and rid != 0:   # mDNS responders may answer with id 0
@@ -72,9 +94,9 @@ def parse_ptr_answers(buf: bytes, txid: int | None = None) -> list[str]:
     for _ in range(qd):
         _, off = _read_name(buf, off)
         off += 4
-    out: list[str] = []
-    for _ in range(an):
-        _, off = _read_name(buf, off)
+    out: list[tuple[str, int, object]] = []
+    for _ in range(min(an if answers_only else an + ns + ar, 200)):
+        owner, off = _read_name(buf, off)
         if off + 10 > len(buf):
             raise DNSFormatError("truncated record")
         rtype, _rclass, _ttl, rdlen = struct.unpack("!HHIH", buf[off:off + 10])
@@ -82,7 +104,16 @@ def parse_ptr_answers(buf: bytes, txid: int | None = None) -> list[str]:
         if off + rdlen > len(buf):
             raise DNSFormatError("truncated rdata")
         if rtype == PTR:
-            target, _ = _read_name(buf, off)
-            out.append(target)
+            out.append((owner, PTR, _read_name(buf, off)[0]))
+        elif rtype == TXT:
+            out.append((owner, TXT, _txt(buf[off:off + rdlen])))
+        elif rtype == SRV and rdlen > 6:
+            out.append((owner, SRV, _read_name(buf, off + 6)[0]))
         off += rdlen
     return out
+
+
+def parse_ptr_answers(buf: bytes, txid: int | None = None) -> list[str]:
+    """Return the PTR targets in the answer section of a DNS response."""
+    return [v for _o, t, v in parse_records(buf, txid, answers_only=True)  # type: ignore[misc]
+            if t == PTR]

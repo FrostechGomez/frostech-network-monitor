@@ -57,3 +57,69 @@ def forget_all(conn: sqlite3.Connection) -> int:
     n = conn.execute("DELETE FROM device_names").rowcount
     conn.execute("UPDATE devices SET hostname=NULL, hostname_source=NULL, names_checked_at=NULL")
     return n
+
+
+# --------------------------------------------------------------------- identity
+SERVICE_TTL = 30 * 86400   # forget a service not announced for a month
+
+
+def save_services(conn: sqlite3.Connection, device_id: int, source: str,
+                  services: dict[str, str | None], ts: int) -> bool:
+    """Replace the services ``source`` announced for a device. Empty input keeps the old ones
+    (a device that did not answer this time has not stopped offering them)."""
+    if not services:
+        return False
+    before = {r["type"]: r["name"] for r in conn.execute(
+        "SELECT type, name FROM device_services WHERE device_id=? AND source=?", (device_id, source))}
+    for stype, name in services.items():
+        conn.execute(
+            "INSERT INTO device_services(device_id, source, type, name, last_seen) VALUES (?, ?, ?, ?, ?)"
+            " ON CONFLICT(device_id, source, type) DO UPDATE SET"
+            " name=COALESCE(excluded.name, device_services.name), last_seen=excluded.last_seen",
+            (device_id, source, stype, name, ts))
+    conn.execute("DELETE FROM device_services WHERE device_id=? AND source=? AND last_seen<?",
+                 (device_id, source, ts - SERVICE_TTL))
+    return set(before) != set(services) or any(
+        name and before.get(t) != name for t, name in services.items())
+
+
+def set_identity(conn: sqlite3.Connection, device_id: int, model: str | None,
+                 manufacturer: str | None) -> bool:
+    cur = conn.execute(
+        "UPDATE devices SET model=COALESCE(?, model), manufacturer=COALESCE(?, manufacturer)"
+        " WHERE id=? AND (COALESCE(?, model) IS NOT model OR COALESCE(?, manufacturer) IS NOT manufacturer)",
+        (model, manufacturer, device_id, model, manufacturer))
+    return cur.rowcount > 0
+
+
+def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | None:
+    """Apply :func:`fnm.classify.classify` unless a person owns the category.
+
+    Fills ``unknown`` devices and keeps refining ones it filled itself; never
+    touches a category set by someone (``category_source='user'``).
+    Returns the new category when it changed.
+    """
+    from ..classify import Evidence, classify
+    dev = conn.execute(
+        "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer"
+        " FROM devices WHERE id=?", (device_id,)).fetchone()
+    if dev is None or dev["category_source"] == "user":
+        return None
+    if dev["category_source"] is None and dev["category"] != "unknown":
+        return None
+    rows = conn.execute("SELECT source, type FROM device_services WHERE device_id=?",
+                        (device_id,)).fetchall()
+    guess = classify(Evidence(
+        services=[r["type"] for r in rows if r["source"] == "mdns"],
+        upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
+        model=dev["model"], manufacturer=dev["manufacturer"],
+        hostname=dev["hostname"], vendor=dev["vendor"]))
+    if guess is None or (guess.category == dev["category"] and guess.reason == dev["category_reason"]):
+        return None
+    conn.execute("UPDATE devices SET category=?, category_source='auto', category_reason=? WHERE id=?",
+                 (guess.category, guess.reason[:120], device_id))
+    if guess.category == dev["category"]:
+        return None
+    add_event(conn, "device_classified", device_id=device_id, actor="names", notified=SILENT,
+              data={"from": dev["category"], "to": guess.category, "reason": guess.reason[:120]}, ts=ts)
+    return guess.category

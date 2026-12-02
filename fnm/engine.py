@@ -81,6 +81,16 @@ def apply_scan(
                 "SELECT id, ip, presence, vendor FROM devices WHERE mac=?", (h.mac,)
             ).fetchone()
             if row is None:
+                # A MAC merged into another device (e.g. an old private MAC that came back).
+                row = conn.execute(
+                    "SELECT d.id, d.ip, d.presence, d.vendor FROM device_macs m"
+                    " JOIN devices d ON d.id=m.device_id WHERE m.mac=?", (h.mac,)
+                ).fetchone()
+                if row is not None:
+                    conn.execute("UPDATE device_macs SET last_seen=? WHERE mac=?", (ts, h.mac))
+            if row is not None and int(row["id"]) in seen_ids:
+                continue      # same device answered with two of its MACs: count it once
+            if row is None:
                 cur = conn.execute(
                     "INSERT INTO devices(mac, ip, vendor, first_seen, last_seen, presence,"
                     " trust, is_random_mac, created_at, updated_at)"

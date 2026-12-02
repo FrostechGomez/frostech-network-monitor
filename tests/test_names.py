@@ -247,7 +247,7 @@ def test_resolver_respects_sources(cfg, conn):
     from dataclasses import replace
     cfg = replace(cfg, simulation=False)
     apply_scan(conn, [A], ts=1000)
-    settings.update(conn, {"names_sources": ["dhcp"]})
+    settings.update(conn, {"names_sources": ["dhcp"], "identify_enabled": False})
     called = []
     r = Resolver(cfg, conn, lookup=lambda m, i: called.append(m) or {}, leases=FakeLeases({}))
     assert r.run_once()["checked"] == 0 and called == []

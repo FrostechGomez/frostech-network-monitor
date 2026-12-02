@@ -53,3 +53,14 @@ def test_newer_database_is_refused(conn):
     conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION + 1),))
     with pytest.raises(MigrationError):
         init_db(conn)
+
+
+def test_v3_marks_existing_categories_as_set_by_a_person(tmp_path):
+    c = make_v1(tmp_path / "fnm.db")
+    c.execute("INSERT INTO devices(mac, ip, category, first_seen, last_seen, created_at, updated_at)"
+              " VALUES ('00:00:5e:00:53:02', '192.0.2.2', 'tv', 1, 1, 1, 1)")
+    init_db(c)
+    rows = dict(c.execute("SELECT mac, category_source FROM devices").fetchall())
+    assert rows == {"00:00:5e:00:53:01": None, "00:00:5e:00:53:02": "user"}
+    tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    assert {"device_services", "device_macs"} <= tables

@@ -7,7 +7,10 @@ traffic limited to private ranges, link-local and loopback). Every
 1. reads the DHCP lease file, if one is configured (no network at all), and
 2. looks up a bounded batch of online devices whose names are older than
    ``names_refresh_hours`` (new devices first) over mDNS, NetBIOS and PTR,
-   each query with a hard one-second timeout.
+   each query with a hard one-second timeout, and
+3. when identification is on, asks the same devices which services they
+   announce (mDNS DNS-SD) and what they are (SSDP/UPnP description), then
+   guesses a category for those nobody has classified (:mod:`fnm.classify`).
 
 The scanner never waits for it; both only share short SQLite transactions.
 """
@@ -23,13 +26,14 @@ import sqlite3
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Callable
+from dataclasses import dataclass, field
+from typing import Callable, Union
 
 from .. import __version__, simulator
 from .. import settings as settings_mod
 from ..config import Config, load_config
 from ..db import connect, init_db, now, transaction
-from . import dns, mdns, netbios, store
+from . import dns, dnssd, mdns, netbios, ssdp, store
 from .leases import LeaseFile
 
 log = logging.getLogger("fnm.names")
@@ -38,26 +42,55 @@ POLL_SECONDS = 20
 BATCH = 32
 WORKERS = 8
 QUERY_TIMEOUT = 1.0
+SSDP_EVERY = 600          # at most one M-SEARCH every 10 minutes
 
-Lookup = Callable[[str, str], dict[str, str]]   # (mac, ip) -> {source: name}
+
+@dataclass
+class Found:
+    """What one device told us in a cycle."""
+    names: dict[str, str] = field(default_factory=dict)              # source -> name
+    services: dict[str, dict[str, str | None]] = field(default_factory=dict)  # mdns|ssdp -> {type: name}
+    model: str | None = None
+    manufacturer: str | None = None
 
 
-def network_lookup(sources: set[str], server: str | None) -> Lookup:
-    def run(mac: str, ip: str) -> dict[str, str]:
-        out: dict[str, str] = {}
+# (mac, ip) -> Found (or just {source: name}, accepted for simple callers/tests)
+Lookup = Callable[[str, str], Union[Found, dict]]
+
+
+def network_lookup(sources: set[str], server: str | None, identify: bool = False,
+                   upnp: dict[str, str] | None = None) -> Lookup:
+    def run(mac: str, ip: str) -> Found:
+        out = Found()
         if "mdns" in sources and (n := mdns.lookup(ip, QUERY_TIMEOUT)):
-            out["mdns"] = n
+            out.names["mdns"] = n
         if "netbios" in sources and (n := netbios.lookup(ip, QUERY_TIMEOUT)):
-            out["netbios"] = n
+            out.names["netbios"] = n
         if "dns" in sources and (n := dns.lookup(ip, server, QUERY_TIMEOUT)):
-            out["dns"] = n
+            out.names["dns"] = n
+        if identify:
+            sd = dnssd.lookup(ip, QUERY_TIMEOUT)
+            if sd.types:
+                out.services["mdns"] = sd.types
+            out.model = sd.model
+            if upnp and ip in upnp and (desc := ssdp.fetch(upnp[ip], ip)):
+                if desc.get("deviceType"):
+                    out.services["ssdp"] = {desc["deviceType"][:120]: desc.get("friendlyName")}
+                out.model = out.model or desc.get("modelName")
+                out.manufacturer = desc.get("manufacturer")
         return out
     return run
 
 
-def simulated_lookup(sources: set[str]) -> Lookup:
-    def run(mac: str, ip: str) -> dict[str, str]:
-        return {k: v for k, v in simulator.names(mac).items() if k in sources and k != "dhcp"}
+def simulated_lookup(sources: set[str], identify: bool = False) -> Lookup:
+    def run(mac: str, ip: str) -> Found:
+        out = Found(names={k: v for k, v in simulator.names(mac).items()
+                           if k in sources and k != "dhcp"})
+        if identify:
+            ident = simulator.identity(mac)
+            out.services = {k: v for k, v in ident.items() if k in ("mdns", "ssdp")}
+            out.model, out.manufacturer = ident.get("model"), ident.get("manufacturer")
+        return out
     return run
 
 
@@ -70,6 +103,8 @@ class Resolver:
         self._lookup = lookup
         self.leases = leases or LeaseFile(cfg.names_dhcp_leases)
         self._pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="fnm-names")
+        self._upnp: dict[str, str] = {}
+        self._upnp_at = 0.0
 
     # ---- state -----------------------------------------------------------
     def _state(self, **fields) -> None:
@@ -106,20 +141,35 @@ class Resolver:
         resolved = self._apply_leases(ts) if "dhcp" in sources else 0
 
         net_sources = sources - {"dhcp"}
+        identify = bool(cfg["identify_enabled"])
         due = self.conn.execute(
             "SELECT id, mac, ip FROM devices WHERE presence='online' AND ip IS NOT NULL"
             " AND (names_checked_at IS NULL OR names_checked_at < ?)"
             " ORDER BY names_checked_at IS NOT NULL, names_checked_at, id LIMIT ?",
             (ts - cfg["names_refresh_hours"] * 3600, BATCH),
-        ).fetchall() if net_sources else []
+        ).fetchall() if (net_sources or identify) else []
         if due:
-            lookup = self._lookup or (simulated_lookup(net_sources) if self.cfg.simulation
-                                      else network_lookup(net_sources, dns.nameserver()))
+            lookup = self._lookup
+            if lookup is None and self.cfg.simulation:
+                lookup = simulated_lookup(net_sources, identify)
+            elif lookup is None:
+                if identify and time.monotonic() - self._upnp_at > SSDP_EVERY:
+                    self._upnp, self._upnp_at = ssdp.discover(), time.monotonic()
+                lookup = network_lookup(net_sources, dns.nameserver(), identify, self._upnp)
             results = list(self._pool.map(lambda r: lookup(r["mac"], r["ip"]), due))
             ts = now()
             with transaction(self.conn):
-                for row, names in zip(due, results):
-                    if names and store.save(self.conn, row["id"], names, ts):
+                for row, found in zip(due, results):
+                    if isinstance(found, dict):
+                        found = Found(names=found)
+                    changed = bool(found.names) and store.save(self.conn, row["id"], found.names, ts)
+                    if identify:
+                        for source, services in found.services.items():
+                            changed = store.save_services(self.conn, row["id"], source, services, ts) or changed
+                        changed = store.set_identity(self.conn, row["id"], found.model,
+                                                     found.manufacturer) or changed
+                        store.auto_classify(self.conn, row["id"], ts)
+                    if changed:
                         resolved += 1
                 store.mark_checked(self.conn, [r["id"] for r in due], ts)
         ms = int((time.monotonic() - t0) * 1000)

@@ -9,6 +9,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - `fnmctl bench`: mediciones reproducibles de rendimiento (modo sintético con N dispositivos y modo `--live` de solo lectura con duración real de escaneo, CPU/RAM de los servicios y tamaño de la BD). Metodología y cómo publicar resultados en `docs/10-rendimiento.md`.
 - Migraciones de esquema SQLite versionadas (`fnm/db.py`, esquema v2). Las bases de datos de la 0.2 se actualizan solas al arrancar.
 
+- Identificación automática (0.4): `fnm-names` pregunta a cada dispositivo qué servicios anuncia (DNS-SD) y qué es (SSDP/UPnP), guarda modelo y fabricante anunciado, y asigna categoría a los que siguen «Sin categoría» con un motivo visible («Auto · porque anuncia IPP»). Nunca cambia una categoría elegida por una persona. Detalle con «Servicios anunciados». Ajuste `identify_enabled`.
+- Dispositivos duplicados por MAC privada (0.4): un dispositivo puede tener varias MAC; sugerencia «Parece el mismo dispositivo que…» en Pendientes y Detalle, «Fusionar con…» manual, y el aviso de un dispositivo nuevo con MAC privada espera hasta 90 s para decir «posiblemente es X» con botón «Fusionar» en Telegram. Fusión automática opcional (`merge_auto`, desactivada). API `GET /api/duplicates`, `GET /api/devices/{id}/duplicates`, `POST /api/devices/{id}/merge`.
+- Home Assistant por MQTT (0.4): autodescubrimiento con un `device_tracker` por dispositivo (por defecto, los aprobados; ajustable por dispositivo) y sensores de FNM. Cliente MQTT propio sin dependencias nuevas, TLS opcional, contraseña en `secrets.json`. Al desactivarlo se borran las entidades. Ajustes › Home Assistant con botón «Probar».
+- Esquema v3: `device_services`, `device_macs` y columnas `model`, `manufacturer`, `category_source`, `category_reason`, `ha_publish`. Las categorías existentes se marcan como elegidas por una persona.
+
 ### Fixed
 - `fnmctl backup` cerraba tarde la conexión de origen (fallo de E/S al restaurar en el mismo proceso en macOS).
 - `fnmctl restore` también detiene y vuelve a arrancar `fnm-names`.
