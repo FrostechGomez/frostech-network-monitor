@@ -45,11 +45,17 @@ sudo apt install -y caddy
 En `/etc/caddy/Caddyfile`, cambia el nombre y la IP por los de tu Pi:
 
 ```
+{
+	skip_install_trust
+}
+
 raspberrypi.local, 192.168.1.50 {
 	tls internal
 	reverse_proxy 127.0.0.1:8080
 }
 ```
+
+`skip_install_trust` evita que Caddy intente añadir su autoridad a la propia Pi con `sudo`. No lo necesita, porque el certificado lo usan tus otros dispositivos, y sin esa línea cada arranque deja «caddy : user NOT in sudoers» en el log.
 
 ```bash
 sudo systemctl reload caddy
