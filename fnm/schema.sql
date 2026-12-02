@@ -54,7 +54,10 @@ CREATE TABLE IF NOT EXISTS devices (
     category_source   TEXT,                   -- user|auto|NULL (auto never overrides user)
     category_reason   TEXT,                   -- why auto chose it, e.g. 'mdns:_googlecast._tcp'
     ha_publish        INTEGER,                -- Home Assistant: NULL default, 1 always, 0 never
-    os                TEXT                    -- from DHCP (fnm-dhcp), e.g. 'Android 14', 'Windows'
+    os                TEXT,                   -- from DHCP (fnm-dhcp), e.g. 'Android 14', 'Windows'
+    web_title         TEXT,                   -- its admin page: <title> or login realm
+    web_server        TEXT,                   -- its admin page: Server header
+    web_port          INTEGER                 -- port that answered (80, 443 or 8080)
 );
 CREATE INDEX IF NOT EXISTS idx_devices_trust ON devices(trust);
 CREATE INDEX IF NOT EXISTS idx_devices_presence ON devices(presence);

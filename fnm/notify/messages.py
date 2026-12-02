@@ -87,7 +87,11 @@ def fmt_ts(ts: int | None) -> str:
 def device_label(dev: dict | None, lang: str) -> str:
     if not dev:
         return t(lang, "unknown")
-    return dev.get("name") or dev.get("hostname") or dev.get("vendor") or dev.get("mac") or t(lang, "unknown")
+    web = dev.get("web_title")
+    if web and web.lower() == "web service":      # Dahua's title: the vendor says more
+        web = None
+    return (dev.get("name") or dev.get("hostname") or web or dev.get("vendor")
+            or dev.get("mac") or t(lang, "unknown"))
 
 
 def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple[str, str]]]:

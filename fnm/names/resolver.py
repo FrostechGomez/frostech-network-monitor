@@ -34,7 +34,7 @@ from .. import settings as settings_mod
 from ..config import Config, load_config
 from ..db import connect, init_db, now, transaction
 from ..dhcp import store as dhcp_store
-from . import dns, dnssd, mdns, netbios, ssdp, store
+from . import dns, dnssd, mdns, netbios, ssdp, store, web
 from .leases import LeaseFile
 
 log = logging.getLogger("fnm.names")
@@ -53,6 +53,7 @@ class Found:
     services: dict[str, dict[str, str | None]] = field(default_factory=dict)  # mdns|ssdp -> {type: name}
     model: str | None = None
     manufacturer: str | None = None
+    web: web.WebInfo | None = None
 
 
 # (mac, ip) -> Found (or just {source: name}, accepted for simple callers/tests)
@@ -79,6 +80,7 @@ def network_lookup(sources: set[str], server: str | None, identify: bool = False
                     out.services["ssdp"] = {desc["deviceType"][:120]: desc.get("friendlyName")}
                 out.model = out.model or desc.get("modelName")
                 out.manufacturer = desc.get("manufacturer")
+            out.web = web.lookup(ip)
         return out
     return run
 
@@ -91,6 +93,8 @@ def simulated_lookup(sources: set[str], identify: bool = False) -> Lookup:
             ident = simulator.identity(mac)
             out.services = {k: v for k, v in ident.items() if k in ("mdns", "ssdp")}
             out.model, out.manufacturer = ident.get("model"), ident.get("manufacturer")
+            if ident.get("web"):
+                out.web = web.WebInfo(**ident["web"])
         return out
     return run
 
@@ -194,6 +198,8 @@ class Resolver:
                             changed = store.save_services(self.conn, row["id"], source, services, ts) or changed
                         changed = store.set_identity(self.conn, row["id"], found.model,
                                                      found.manufacturer) or changed
+                        if found.web is not None and found.web.found:
+                            changed = store.set_web(self.conn, row["id"], found.web) or changed
                         store.auto_classify(self.conn, row["id"], ts)
                     if changed:
                         resolved += 1

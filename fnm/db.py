@@ -10,7 +10,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # Statements that bring an existing database from version N-1 to N. They only
 # touch columns: new tables and indexes come from ``schema.sql`` (CREATE IF NOT
@@ -34,6 +34,11 @@ MIGRATIONS: dict[int, list[str]] = {
     ],
     4: [
         "ALTER TABLE devices ADD COLUMN os TEXT",
+    ],
+    5: [
+        "ALTER TABLE devices ADD COLUMN web_title TEXT",
+        "ALTER TABLE devices ADD COLUMN web_server TEXT",
+        "ALTER TABLE devices ADD COLUMN web_port INTEGER",
     ],
 }
 

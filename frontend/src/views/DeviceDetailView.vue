@@ -106,6 +106,7 @@
             <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
             <div v-if="dev.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
+            <div v-if="dev.web_port" class="dl-row"><dt>{{ t('ident.web') }}</dt><dd class="min-w-0 text-right"><a :href="webUrl" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline break-words">{{ dev.web_title || webUrl }}</a><div v-if="dev.web_server" class="text-[12px] text-ink-3 break-all">{{ dev.web_server }}</div></dd></div>
             <div v-if="dev.model" class="dl-row"><dt>{{ t('ident.model') }}</dt><dd class="break-words">{{ dev.model }}</dd></div>
             <div v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="dl-row"><dt>{{ t('ident.manufacturer') }}</dt><dd class="break-words">{{ dev.manufacturer }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.category') }}</dt><dd>{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="tag ml-1.5" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"><Sparkles :size="11" aria-hidden="true" />{{ t('ident.auto') }}</span></dd></div>
@@ -191,6 +192,13 @@ import { loadMeta, refreshOverview } from '../lib/store'
 const props = defineProps({ id: String })
 const router = useRouter()
 const dev = ref(null)
+const webUrl = computed(() => {
+  const d = dev.value
+  if (!d?.web_port || !d.ip) return ''
+  const https = d.web_port === 443 || d.web_port === 8443
+  const std = (https && d.web_port === 443) || (!https && d.web_port === 80)
+  return `${https ? 'https' : 'http'}://${d.ip}${std ? '' : ':' + d.web_port}/`
+})
 const error = ref(null)
 const busy = ref(false)
 const saveError = ref('')

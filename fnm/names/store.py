@@ -94,6 +94,15 @@ def set_identity(conn: sqlite3.Connection, device_id: int, model: str | None,
     return cur.rowcount > 0
 
 
+def set_web(conn: sqlite3.Connection, device_id: int, info) -> bool:
+    """Remember what the device's admin page said (title or login realm, server)."""
+    cur = conn.execute(
+        "UPDATE devices SET web_title=?, web_server=?, web_port=? WHERE id=?"
+        " AND (web_title IS NOT ? OR web_server IS NOT ? OR web_port IS NOT ?)",
+        (info.summary(), info.server, info.port, device_id, info.summary(), info.server, info.port))
+    return cur.rowcount > 0
+
+
 def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | None:
     """Apply :func:`fnm.classify.classify` unless a person owns the category.
 
@@ -103,7 +112,8 @@ def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | No
     """
     from ..classify import Evidence, classify
     dev = conn.execute(
-        "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer, os"
+        "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer, os,"
+        " web_title, web_server"
         " FROM devices WHERE id=?", (device_id,)).fetchone()
     if dev is None or dev["category_source"] == "user":
         return None
@@ -115,7 +125,8 @@ def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | No
         services=[r["type"] for r in rows if r["source"] == "mdns"],
         upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
         model=dev["model"], manufacturer=dev["manufacturer"],
-        hostname=dev["hostname"], vendor=dev["vendor"], os=dev["os"]))
+        hostname=dev["hostname"], vendor=dev["vendor"], os=dev["os"],
+        web=" · ".join(filter(None, (dev["web_title"], dev["web_server"]))) or None))
     if guess is None or (guess.category == dev["category"] and guess.reason == dev["category_reason"]):
         return None
     conn.execute("UPDATE devices SET category=?, category_source='auto', category_reason=? WHERE id=?",

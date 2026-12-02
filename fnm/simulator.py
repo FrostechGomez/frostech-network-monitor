@@ -117,6 +117,18 @@ _IDENTITY = {
 }
 
 
+# Fictitious admin pages (what fnm-names would read with one GET /).
+_WEB = {
+    "00:00:5e:00:53:01": {"title": "[SIM] Router RT1 · Login", "server": "lighttpd", "port": 80},
+    "00:00:5e:00:53:15": {"title": "[SIM] Smart Plug (Tasmota)", "server": None, "port": 80},
+    "00:00:5e:00:53:17": {"title": "[SIM] Network Camera Web Service", "server": "webs", "port": 80},
+    "00:00:5e:00:53:20": {"title": None, "realm": "[SIM] EAP225 Access Point", "server": None,
+                          "port": 443, "https": True},
+}
+for _mac, _web in _WEB.items():
+    _IDENTITY.setdefault(_mac, {})["web"] = _web
+
+
 # Fictitious DHCP client messages (what fnm-dhcp would hear): (option 60, option 55).
 _DHCP_CLIENT = {
     "00:00:5e:00:53:13": ("MSFT 5.0", "1,3,6,15,31,33,43,44,46,47,119,121,249,252"),

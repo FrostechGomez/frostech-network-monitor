@@ -29,6 +29,7 @@ class Evidence:
     hostname: str | None = None
     vendor: str | None = None                           # OUI
     os: str | None = None                               # from DHCP (fnm-dhcp)
+    web: str | None = None                              # admin page title / server
 
 
 def _rx(pattern: str) -> re.Pattern[str]:
@@ -121,6 +122,26 @@ VENDOR_RULES: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+# What a device's own admin page says (title, login realm, Server header).
+WEB_RULES: list[tuple[re.Pattern[str], str]] = [
+    (_rx(r"hikvision|dahua|reolink|amcrest|foscam|\bnvr\b|\bdvr\b|ip ?cam|network camera|webcam"
+         r"|axis\b|imou|ezviz|tapo c\d|^web service\b"), "camera"),   # "WEB SERVICE": Dahua
+    (_rx(r"printer|laserjet|officejet|deskjet|envy|pixma|imageclass|epson|brother|kyocera|lexmark"
+         r"|xerox|ricoh|\bmfp\b"), "printer"),
+    (_rx(r"synology|diskstation|qnap|qts\b|truenas|freenas|unraid|openmediavault|zimaos|casaos"
+         r"|\bnas\b"), "nas"),
+    (_rx(r"home assistant|proxmox|portainer|pi-hole|adguard|grafana|jellyfin|plex|cockpit|webmin"
+         r"|homebridge|node-red|zigbee2mqtt"), "server"),
+    (_rx(r"shelly|tasmota|esphome|wled|philips hue|hue bridge|sonoff|tuya"), "smart_home"),
+    (_rx(r"omada|unifi|aruba|access point|\bap\d|ruckus|eap\d"), "access_point"),
+    (_rx(r"managed switch|easy smart|smart switch|\bswitch\b|netgear gs\d|tl-sg"), "switch"),
+    (_rx(r"router|gateway|openwrt|luci|archer|tl-wr|deco|mikrotik|routeros|asuswrt|fritz!?box"
+         r"|netgear|linksys|livebox|\bont\b|gpon|\bonu\b|fiberhome|sagemcom|huawei hg|echolife"
+         r"|zte|\bmodem\b|wireless|mesh"), "router"),
+    (_rx(r"bravia|smart ?tv|webos tv|roku"), "tv"),
+]
+
+
 # Operating system heard over DHCP. Weakest evidence: an Android TV box also says
 # "android-dhcp", so anything above (services, name, vendor) wins. Apple and
 # Linux say nothing about the kind of device.
@@ -177,6 +198,8 @@ def classify(ev: Evidence) -> Guess | None:
             if _first([(_rx(r"\btv\b|samsung|lg electronics|bravia|hisense|tcl|vizio|philips tv"), "tv")], hint):
                 cat = "tv"
         return Guess(cat, f"upnp:{_short_upnp(ev.upnp_type)}")
+    if (cat := _first(WEB_RULES, ev.web)):
+        return Guess(cat, f"web:{ev.web[:60]}")
     if (cat := _first(HOSTNAME_RULES, ev.hostname)):
         return Guess(cat, f"hostname:{ev.hostname}")
     if (cat := _first(VENDOR_RULES, ev.vendor)) or (cat := _first(VENDOR_RULES, ev.manufacturer)):
