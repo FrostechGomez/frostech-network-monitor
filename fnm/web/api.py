@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import __version__
+from .. import backups as backups_mod
 from .. import changes as changes_mod
 from .. import connections as connections_mod
 from .. import devices as dev_ops
@@ -648,9 +649,16 @@ def get_settings(request: Request, user: dict = Depends(current_user), conn: sql
         "dhcp": dhcp_status(conn),
         "ha": c.ha.status(),
         "router": c.router.status(),
+        "backups": backups_mod.status(conn, c.cfg.backup_dir, c.cfg.backup_pull_file),
         "simulation": c.cfg.simulation,
         "version": __version__,
     }
+
+
+@router.get("/backups")
+def get_backups(request: Request, user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    c = ctx(request)
+    return backups_mod.status(conn, c.cfg.backup_dir, c.cfg.backup_pull_file)
 
 
 @router.put("/settings")

@@ -29,3 +29,9 @@ dhcp_leases = ""
 
 [storage]
 data_dir = "/var/lib/fnm"
+
+[backup]
+# Where the daily backup (fnm-backup.timer) writes, and where the read-only SSH key
+# records each copy a NAS makes. Shown in Settings > Backups.
+# dir = "/var/backups/fnm"
+# pull_file = "/var/lib/fnm-backup-state/last-pull.json"

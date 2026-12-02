@@ -17,6 +17,8 @@ DIR=/var/backups/fnm
 HOME_DIR=/var/lib/fnm-backup
 KEYS="$HOME_DIR/.ssh/authorized_keys"
 RRSYNC="$(command -v rrsync || echo /usr/bin/rrsync)"
+PULL=/usr/local/lib/fnm/backup-pull       # runs rrsync -ro and records each copy
+STATE=/var/lib/fnm-backup-state
 
 die() { echo "fnm-backup-access: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run it with sudo"
@@ -30,7 +32,11 @@ ensure_user() {
   passwd -l "$USER_NAME" >/dev/null 2>&1 || true
   install -d -m 0750 -o root -g "$USER_NAME" "$HOME_DIR"
   install -d -m 0750 -o root -g "$USER_NAME" "$HOME_DIR/.ssh"
+  # The only place fnm-backup can write: when the last copy happened (fnm-web reads it).
+  install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$STATE"
 }
+
+key_line() { printf 'restrict,command="%s" %s\n' "$PULL" "$1"; }
 
 case "${1:-status}" in
   add)
@@ -41,14 +47,23 @@ case "${1:-status}" in
     [ -x "$RRSYNC" ] || die "rrsync not found (it comes with the rsync package: sudo apt install rsync)"
     "$RRSYNC" -h >/dev/null 2>&1 || die "$RRSYNC does not run (it needs python3)"
     [ -d "$DIR" ] || die "$DIR does not exist; install or update FNM first"
+    [ -x "$PULL" ] || die "$PULL is missing; install or update FNM first"
     ensure_user
-    line="restrict,command=\"$RRSYNC -ro $DIR/\" $key"
     touch "$KEYS"
-    grep -qF -- "$key" "$KEYS" 2>/dev/null || printf '%s\n' "$line" >> "$KEYS"
+    grep -qF -- "$key" "$KEYS" 2>/dev/null || key_line "$key" >> "$KEYS"
     chown root:"$USER_NAME" "$KEYS"; chmod 0640 "$KEYS"
     echo "Key allowed. It can only read $DIR (rsync, read-only)."
     ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
     echo "From the NAS:  rsync -a $USER_NAME@${ip:-<pi-ip>}:./ /path/on/the/nas/"
+    ;;
+  refresh)
+    # After an update: give the keys already allowed the current forced command.
+    [ -s "$KEYS" ] || exit 0
+    ensure_user
+    tmp="$(mktemp)"
+    sed -n 's/^restrict,command="[^"]*" //p' "$KEYS" | while IFS= read -r k; do key_line "$k"; done > "$tmp"
+    cat "$tmp" > "$KEYS"; rm -f "$tmp"
+    chown root:"$USER_NAME" "$KEYS"; chmod 0640 "$KEYS"
     ;;
   remove)
     [ -f "$KEYS" ] && : > "$KEYS"
@@ -64,5 +79,5 @@ case "${1:-status}" in
     ls -1t "$DIR"/fnm-backup-*.tar.gz 2>/dev/null | head -n 5 | sed 's/^/  /' || true
     systemctl list-timers fnm-backup.timer --no-pager 2>/dev/null | sed -n '2p' | sed 's/^/  next: /' || true
     ;;
-  *) die "usage: fnm-backup-access add KEY | remove | status" ;;
+  *) die "usage: fnm-backup-access add KEY | remove | status | refresh" ;;
 esac

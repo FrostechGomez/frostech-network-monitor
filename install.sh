@@ -94,6 +94,9 @@ install -d -m 2770 -o fnm -g fnm "$DATA_DIR"
 install -m 0755 "$SRC_DIR/deploy/fnmctl-wrapper.sh" /usr/local/bin/fnmctl
 install -m 0755 "$SRC_DIR/deploy/fnm-backup-access.sh" /usr/local/sbin/fnm-backup-access
 install -m 0755 "$SRC_DIR/deploy/fnm-update.sh" /usr/local/sbin/fnm-update
+install -d -m 0755 /usr/local/lib/fnm
+install -m 0755 "$SRC_DIR/deploy/fnm-backup-pull.sh" /usr/local/lib/fnm/backup-pull
+/usr/local/sbin/fnm-backup-access refresh   # keys allowed by an older version
 # Daily backups: written by fnm, readable by the fnm-backup group only.
 install -d -m 2750 -o fnm -g fnm-backup "$BACKUP_DIR"
 runuser -u fnm -- env FNM_CONFIG="$CONF_DIR/fnm.toml" "$APP_DIR/venv/bin/fnmctl" init >/dev/null

@@ -14,7 +14,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import __version__, security
+from . import __version__, backups, security
 from .config import load_config
 from .db import add_event, connect, init_db, now
 
@@ -86,6 +86,28 @@ def cmd_backup(args, cfg) -> int:
         folder = Path(args.dir).resolve() if args.dir else cfg.data_dir / "backups"
         folder.mkdir(exist_ok=True)
         out = folder / f"fnm-backup-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    try:
+        _write_backup(args, cfg, out)
+    except Exception as exc:
+        # Recorded so the web page and the hourly check can say it failed.
+        try:
+            backups.record_error(connect(cfg.db_path), out.parent, f"{type(exc).__name__}: {exc}")
+        except Exception:
+            pass
+        print(f"backup failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"backup written: {out}")
+    if not args.output:
+        backups.record_ok(connect(cfg.db_path), out)
+    if args.keep:
+        for f in prune_backups(out.parent, args.keep):
+            print(f"removed old backup: {f.name}")
+    if not args.include_secrets:
+        print("note: secrets (Telegram token, SMTP password) were NOT included; use --include-secrets")
+    return 0
+
+
+def _write_backup(args, cfg, out: Path) -> None:
     # Written under a hidden name and renamed when complete, so whatever copies
     # the folder (a NAS pulling it, say) never takes a half-written archive.
     part = out.with_name(f".{out.name}.part")
@@ -112,13 +134,6 @@ def cmd_backup(args, cfg) -> int:
             os.replace(part, out)
         finally:
             part.unlink(missing_ok=True)
-    print(f"backup written: {out}")
-    if args.keep:
-        for f in prune_backups(out.parent, args.keep):
-            print(f"removed old backup: {f.name}")
-    if not args.include_secrets:
-        print("note: secrets (Telegram token, SMTP password) were NOT included; use --include-secrets")
-    return 0
 
 
 def cmd_restore(args, cfg) -> int:

@@ -43,6 +43,8 @@ def should_notify(event: dict, device: dict | None, cfg: dict) -> bool:
         return False
     if device is not None and device.get("notify") == "all" and type_ in DEVICE_EVENTS:
         return True
+    if type_ == "backup_problem":
+        return True     # losing the backups is never something to opt out of silently
     if type_ not in cfg["notify_events"]:
         return False
     if type_ in ("device_offline", "device_returned"):

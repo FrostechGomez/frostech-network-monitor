@@ -37,11 +37,12 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/scanner` | ✓ | Estado del motor (`alive` = heartbeat < 3 min) |
 | GET | `/scans` | ✓ | Historial de escaneos |
 | POST | `/scans` | ✓ | Solicita un escaneo manual (202). Idempotente mientras haya uno pendiente |
-| GET | `/settings` | ✓ | Ajustes, `secrets` (solo booleanos), interfaces detectadas, últimos errores de notificación, `resolver` (estado de `fnm-names`: `status`, `alive`, `sources`, `named_devices`, `last_run_at`, `last_error`), `ha` (`state` disabled/connecting/connected/error, `last_error`, `connected_at`, `published`) |
+| GET | `/settings` | ✓ | Ajustes, `secrets` (solo booleanos), interfaces detectadas, últimos errores de notificación, `resolver` (estado de `fnm-names`: `status`, `alive`, `sources`, `named_devices`, `last_run_at`, `last_error`), `ha` (`state` disabled/connecting/connected/error, `last_error`, `connected_at`, `published`), `backups` (igual que `GET /backups`) |
 | POST | `/names/refresh` | ✓ | 202: `fnm-names` vuelve a consultar todos los dispositivos en su próximo ciclo |
 | PUT | `/settings` | ✓ | Cambios parciales validados (422 si una clave/valor no es válido) |
 | PUT | `/settings/secrets` | ✓ | `telegram_bot_token`, `smtp_password`, `mqtt_password` (cadena vacía = eliminar). Nunca se devuelven |
 | POST | `/ha/test` | ✓ | Conecta y desconecta del broker MQTT con los ajustes guardados (502 con el error si falla) |
+| GET | `/backups` | ✓ | Estado de los respaldos: `state` (ok, none, stale, failed, manual), `count`, `newest` (`name`, `at`, `size`), `last_ok_at`, `error` (`at`, `error`) y la copia fuera de la Pi: `copy_state` (ok, stale, none) y `copied` (`at`, `from`) |
 | POST | `/router/test` | ✓ | Lee una vez la lista de clientes del router con los ajustes guardados, sin guardar nada: `{clients, labelled, sample}` (502 con el error si falla) |
 | POST | `/notifications/test/{telegram\|email}` | ✓ | Envía una prueba (502 con el error si falla) |
 | POST | `/baseline/reset` | ✓ | El siguiente escaneo vuelve a crear línea base sin alertas individuales |

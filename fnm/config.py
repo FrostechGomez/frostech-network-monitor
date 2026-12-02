@@ -25,6 +25,9 @@ class Config:
     arp_scan_path: str = "/usr/sbin/arp-scan"
     trusted_proxies: tuple[str, ...] = field(default_factory=tuple)
     names_dhcp_leases: str = ""     # DHCP lease file read by fnm-names ("" = none)
+    # Daily backups (fnm-backup.timer) and the record of the last copy a NAS made.
+    backup_dir: Path = Path("/var/backups/fnm")
+    backup_pull_file: Path = Path("/var/lib/fnm-backup-state/last-pull.json")
 
     @property
     def db_path(self) -> Path:
@@ -57,6 +60,7 @@ def load_config(path: Path | None = None) -> Config:
     scanner = raw.get("scanner", {})
     storage = raw.get("storage", {})
     names = raw.get("names", {})
+    backup = raw.get("backup", {})
 
     kwargs = {
         "data_dir": Path(storage.get("data_dir", Config.data_dir)),
@@ -68,6 +72,8 @@ def load_config(path: Path | None = None) -> Config:
         "simulation": bool(scanner.get("simulation", False)),
         "arp_scan_path": str(scanner.get("arp_scan_path", Config.arp_scan_path)),
         "names_dhcp_leases": str(names.get("dhcp_leases", "")),
+        "backup_dir": Path(backup.get("dir", Config.backup_dir)),
+        "backup_pull_file": Path(backup.get("pull_file", Config.backup_pull_file)),
     }
     env = os.environ
     if "FNM_DATA_DIR" in env:

@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__
+from ..backups import BackupWatch
 from ..config import Config, load_config
 from ..db import add_event, connect, init_db
 from ..ha.bridge import HomeAssistant
@@ -42,6 +43,7 @@ class Ctx:
         self.notifier = Notifier(self.conn, self.secrets, simulation=cfg.simulation)
         self.ha = HomeAssistant(self.conn, self.secrets, simulation=cfg.simulation)
         self.router = RouterPoller(self.conn, self.secrets, simulation=cfg.simulation)
+        self.backups = BackupWatch(self.conn, cfg.backup_dir, cfg.backup_pull_file)
 
     def conn(self):
         c = getattr(self._local, "conn", None)
@@ -80,10 +82,12 @@ def create_app(cfg: Config | None = None, *, start_background: bool = True) -> F
             ctx.notifier.start()
             ctx.ha.start()
             ctx.router.start()
+            ctx.backups.start()
         yield
         ctx.notifier.stop()
         ctx.ha.stop()
         ctx.router.stop()
+        ctx.backups.stop()
         add_event(ctx.conn(), "service_stopped", actor="system",
                   data={"component": "web"}, notified=2)
 
