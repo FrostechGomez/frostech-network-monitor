@@ -53,8 +53,9 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 
 ### Con Docker (NAS o servidor Linux)
 ```bash
-git clone https://github.com/FrostechGomez/frostech-network-monitor.git && cd frostech-network-monitor
-docker compose up -d --build
+mkdir fnm && cd fnm
+curl -fsSLO https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/docker-compose.yml
+docker compose up -d
 docker compose exec fnm fnmctl setup-code
 ```
 Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía de Docker](docs/11-docker.md).

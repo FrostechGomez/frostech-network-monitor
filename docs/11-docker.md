@@ -10,15 +10,19 @@ Además de la instalación en Raspberry Pi con systemd, FNM se puede ejecutar co
 
 ## Instalación
 
-1. Descarga FNM y entra en la carpeta:
+La imagen está publicada en `ghcr.io/frostechgomez/frostech-network-monitor` (pública, sin iniciar sesión), así que solo hace falta el `docker-compose.yml`.
+
+1. Crea una carpeta para FNM y descarga en ella el `docker-compose.yml`:
    ```bash
-   git clone https://github.com/FrostechGomez/frostech-network-monitor.git
-   cd frostech-network-monitor
+   mkdir fnm && cd fnm
+   curl -fsSLO https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/docker-compose.yml
    ```
+   En un NAS con interfaz web (ZimaOS, CasaOS, Synology Container Manager, Portainer…) también puedes pegar su contenido como una aplicación o *stack* nuevo.
 2. Revisa `docker-compose.yml`: tu zona horaria (`TZ`) y el puerto (`FNM_PORT`, 8080 por defecto).
-3. Construye y arranca:
+3. Descarga la imagen y arranca:
    ```bash
-   docker compose up -d --build
+   docker compose pull
+   docker compose up -d
    ```
 4. Muestra el código de configuración de un solo uso:
    ```bash
@@ -26,14 +30,18 @@ Además de la instalación en Raspberry Pi con systemd, FNM se puede ejecutar co
    ```
 5. Abre `http://IP-de-la-máquina:8080` y crea tu usuario con ese código.
 
-Cuando se publique la imagen de una versión en `ghcr.io/frostechgomez/frostech-network-monitor`, bastará con `docker compose pull && docker compose up -d`, sin `--build`.
+`latest` es la última versión publicada. Para quedarte en una concreta, cambia `latest` por su número en `image:` (por ejemplo `0.7.0`, o `0.7` para recibir solo sus correcciones).
+
+Para compilar la imagen tú mismo desde el código: `git clone` del repositorio y `docker compose up -d --build` dentro de la carpeta.
 
 ## Actualizar
 
 ```bash
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+Si la compilaste desde el código: `git pull && docker compose up -d --build`.
 
 Los datos están en `./fnm-data` y se conservan. La base de datos se migra sola al arrancar.
 
@@ -84,4 +92,4 @@ La imagen arranca `fnm-container`, un pequeño supervisor (`fnm/container.py`) q
 
 La comprobación de salud del contenedor llama a `/api/health`.
 
-La imagen se compila para `amd64` y `arm64` en GitHub Actions (`.github/workflows/docker.yml`). Las ramas y los pull requests solo la compilan. Se publica únicamente cuando se crea una etiqueta de versión (`v*`).
+La imagen se compila para `amd64` y `arm64` en GitHub Actions (`.github/workflows/docker.yml`). Las ramas y los pull requests solo la compilan. Se publica únicamente cuando se crea una etiqueta de versión (`v*`), como `X.Y.Z`, `X.Y` y `latest`. A diferencia de las releases para la Pi, la imagen todavía no va firmada (ver [13 · Releases firmadas](13-releases.md)).

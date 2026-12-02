@@ -31,8 +31,9 @@ Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the 
 
 ### With Docker (NAS or Linux server)
 ```bash
-git clone https://github.com/FrostechGomez/frostech-network-monitor.git && cd frostech-network-monitor
-docker compose up -d --build
+mkdir fnm && cd fnm
+curl -fsSLO https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/docker-compose.yml
+docker compose up -d
 docker compose exec fnm fnmctl setup-code
 ```
 Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's bridge), so not Docker Desktop on macOS/Windows except in simulation mode. Only `NET_RAW` is granted; data lives in `./fnm-data`. See the [Docker guide](docs/11-docker.md).
