@@ -3,6 +3,10 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Added
+- Base de fabricantes propia, generada a partir de los registros del IEEE (MA-L, MA-M, MA-S e IAB, 58 513 prefijos) e incluida en el paquete. El escáner la usa en lugar del fichero de `arp-scan`, que en Raspberry Pi OS es de 2024 y no reconocía muchos aparatos recientes. Los fabricantes de los dispositivos ya registrados se corrigen en el siguiente escaneo.
+- `fnmctl oui` (estado), `fnmctl oui update` (descarga los registros del IEEE en el directorio de datos; se aplica sin reiniciar) y `fnmctl oui lookup MAC…`. `scripts/update_oui.py` regenera la base incluida antes de cada versión.
+- Reglas de categoría por fabricante: Fiberhome → router; Govee (Intellirocks) y Midea → domótica.
 
 ## [0.4.0] - 2026-12-02
 Incluye también el hito 0.3 (nombres de host, «Desde tu última visita», `fnmctl bench`), que no se publicó como versión propia. Probada en una Raspberry Pi 5 con una red real.

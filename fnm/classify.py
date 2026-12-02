@@ -111,8 +111,9 @@ VENDOR_RULES: list[tuple[re.Pattern[str], str]] = [
     (_rx(r"\broku\b"), "media"),
     (_rx(r"nintendo|sony interactive"), "console"),
     (_rx(r"ubiquiti"), "access_point"),
-    (_rx(r"\bavm\b"), "router"),
-    (_rx(r"signify|philips lighting|shelly|allterco|tuya|ecobee|nest labs|lifx"), "smart_home"),
+    (_rx(r"\bavm\b|fiberhome"), "router"),
+    (_rx(r"signify|philips lighting|shelly|allterco|tuya|ecobee|nest labs|lifx"
+         r"|intellirocks|govee|midea"), "smart_home"),
     (_rx(r"raspberry pi"), "server"),
     (_rx(r"brother industries|seiko epson|lexmark|kyocera|xerox"), "printer"),
     (_rx(r"vmware|parallels|xensource"), "vm"),

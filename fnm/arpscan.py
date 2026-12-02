@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 
+from . import oui
 from .netutil import is_valid_cidr, is_valid_iface, is_valid_ipv4, normalize_mac
 
 _DUP_RE = re.compile(r"\s*\(DUP:\s*\d+\)\s*$")
@@ -100,3 +102,17 @@ def run(arp_scan: str, iface: str, cidr: str, *, retry: int, timeout_ms: int,
             detail += " (missing CAP_NET_RAW?)"
         raise ScanError(detail)
     return parse_output(proc.stdout)
+
+
+def with_vendors(result: ScanResult, data_dir: Path | None = None) -> ScanResult:
+    """Prefer FNM's IEEE database over arp-scan's own file, which is often years old."""
+    db = oui.database(data_dir)
+    if db is None:
+        return result
+
+    def fix(h: Host) -> Host:
+        v = db.lookup(h.mac)
+        return replace(h, vendor=v) if v and v != h.vendor else h
+
+    return ScanResult(hosts=[fix(h) for h in result.hosts],
+                      duplicates=[fix(h) for h in result.duplicates], raw_lines=result.raw_lines)

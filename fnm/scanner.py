@@ -67,6 +67,7 @@ class Scanner:
                     retry=cfg["arp_retry"], timeout_ms=cfg["arp_timeout_ms"],
                     overall_timeout=cfg["scan_timeout_seconds"],
                 )
+                result = arpscan.with_vendors(result, self.cfg.data_dir)
             stats = engine.apply_scan(self.conn, result.hosts, duplicates=result.duplicates)
         except (arpscan.ScanError, LookupError) as exc:
             status = "timeout" if isinstance(exc, arpscan.ScanTimeout) else "error"

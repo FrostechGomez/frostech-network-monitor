@@ -57,6 +57,8 @@ cd frostech-network-monitor && sudo ./update.sh
 ```
 Hace un respaldo automático y conserva la configuración y los datos.
 
+FNM incluye su propia base de fabricantes del IEEE, que se renueva con cada versión. Para actualizarla antes: `sudo fnmctl oui update`.
+
 ## Respaldo y restauración
 ```bash
 sudo fnmctl backup                      # → /var/lib/fnm/backups/fnm-backup-FECHA.tar.gz (sin secretos)

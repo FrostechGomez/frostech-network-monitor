@@ -222,6 +222,11 @@ def test_ssdp_fetch(http_srv):
     (Evidence(services=["_smb._tcp", "_zimaos._tcp", "_ssh._tcp"], model="ZimaCube"), "nas", "mdns"),
     (Evidence(services=["_home-assistant._tcp"], hostname="ZIMABOARD2"), "server", "mdns"),
     (Evidence(services=["_airplay._tcp"], model="65QM64L"), "media", "mdns"),
+    # Vendors that the up-to-date IEEE database now resolves on the same network:
+    (Evidence(vendor="Fiberhome Telecommunication Technologies Co.,LTD"), "router", "vendor"),
+    (Evidence(vendor="Shenzhen Intellirocks Tech. Co. Ltd."), "smart_home", "vendor"),
+    (Evidence(vendor="GD Midea Air-Conditioning Equipment Co.,Ltd."), "smart_home", "vendor"),
+    (Evidence(vendor="Sony Interactive Entertainment Inc."), "console", "vendor"),
 ])
 def test_classify_rules(ev, category, kind):
     g = classify(ev)

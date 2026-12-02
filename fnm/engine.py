@@ -131,7 +131,7 @@ def apply_scan(
                 add_event(conn, "device_returned", device_id=dev_id, actor="scanner",
                           data={"ip": h.ip}, ts=ts,
                           notified=presence_notify_flag(dev_id, "device_returned"))
-            vendor = row["vendor"] or h.vendor
+            vendor = h.vendor or row["vendor"]     # the vendor database may have improved
             conn.execute(
                 "UPDATE devices SET ip=?, vendor=?, last_seen=?, presence='online', missed_scans=0"
                 " WHERE id=?",
