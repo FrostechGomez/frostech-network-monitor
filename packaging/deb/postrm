@@ -1,0 +1,24 @@
+#!/bin/sh
+# Frostech Network Monitor: what dpkg does not remove by itself.
+#   apt remove  keeps inventory, settings, secrets and backups (reinstall to reuse them)
+#   apt purge   deletes them too, with the service users
+set -e
+UNITS="fnm-web.service fnm-scanner.service fnm-names.service fnm-dhcp.service fnm-backup.timer"
+case "$1" in
+  remove|purge)
+    rm -rf /opt/fnm
+    for u in $UNITS; do rm -f /etc/systemd/system/*.wants/"$u"; done
+    # Nothing may copy the backups any more once FNM is gone.
+    [ -f /var/lib/fnm-backup/.ssh/authorized_keys ] && : > /var/lib/fnm-backup/.ssh/authorized_keys
+    [ -d /run/systemd/system ] && systemctl daemon-reload || true
+    ;;
+esac
+if [ "$1" = purge ]; then
+  rm -rf /var/lib/fnm /etc/fnm /var/backups/fnm /var/lib/fnm-backup-state
+  userdel -r fnm-backup >/dev/null 2>&1 || true
+  groupdel fnm-backup >/dev/null 2>&1 || true
+  userdel fnm-scan >/dev/null 2>&1 || true
+  userdel fnm >/dev/null 2>&1 || true
+  groupdel fnm >/dev/null 2>&1 || true
+fi
+exit 0

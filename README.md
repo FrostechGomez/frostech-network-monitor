@@ -29,6 +29,13 @@ cd frostech-network-monitor && sudo ./install.sh
 ```
 Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
 
+### With the .deb package
+Releases after 0.7.0 include a `.deb` for arm64 and amd64 with every dependency inside. Download the one for your machine from the [latest release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) and:
+```bash
+sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb
+```
+`fnm-update` updates it too; remove it with `sudo apt remove frostech-network-monitor` (`purge` also deletes the data). See [docs/15-paquete-deb.md](docs/15-paquete-deb.md) (Spanish).
+
 ### With Docker (NAS or Linux server)
 ```bash
 mkdir fnm && cd fnm
@@ -47,7 +54,7 @@ sudo fnm-update                          # latest release; checks its signature,
 sudo fnm-update --check                  # only say whether there is a newer one
 sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
 sudo fnmctl restore path/to/backup.tar.gz
-sudo ./uninstall.sh [--purge]
+sudo ./uninstall.sh [--purge]            # with the .deb: sudo apt remove|purge frostech-network-monitor
 ```
 Coming from 0.5.0 or older? `fnm-update` arrived in 0.6.0, so that one time run `git pull && sudo ./update.sh` inside the FNM folder.
 

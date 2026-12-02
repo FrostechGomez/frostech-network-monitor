@@ -1,0 +1,91 @@
+#!/bin/sh
+# Frostech Network Monitor: set up after the package's files are in place.
+# Same result as install.sh: service users, /opt/fnm/venv from the wheels in
+# the package (no internet), /etc/fnm/fnm.toml if missing, data folders and the
+# systemd services. Configuration and data are always kept.
+set -e
+
+APP_DIR=/opt/fnm
+DATA_DIR=/var/lib/fnm
+CONF_DIR=/etc/fnm
+BACKUP_DIR=/var/backups/fnm
+UNITS="fnm-web.service fnm-scanner.service fnm-names.service fnm-dhcp.service fnm-backup.service fnm-backup.timer"
+SERVICES="fnm-scanner fnm-web fnm-names fnm-dhcp"
+systemd_running() { [ -d /run/systemd/system ]; }
+
+case "$1" in
+  configure|reconfigure) ;;
+  *) exit 0 ;;
+esac
+
+# Service users: fnm runs the web, fnm-scan only gets CAP_NET_RAW.
+getent group fnm >/dev/null || groupadd --system fnm
+id fnm >/dev/null 2>&1 || useradd --system --gid fnm --home-dir "$DATA_DIR" --no-create-home --shell /usr/sbin/nologin fnm
+id fnm-scan >/dev/null 2>&1 || useradd --system --gid fnm --home-dir /nonexistent --no-create-home --shell /usr/sbin/nologin fnm-scan
+getent group fnm-backup >/dev/null || groupadd --system fnm-backup
+
+# A fresh virtual environment every time: it must match this package and the
+# system's Python (after a Debian upgrade: sudo dpkg-reconfigure frostech-network-monitor).
+rm -rf "$APP_DIR/venv" "$APP_DIR/src"   # src: left by install.sh, not used by the package
+python3 -m venv "$APP_DIR/venv"
+if ! "$APP_DIR/venv/bin/pip" install --quiet --no-index --find-links "$APP_DIR/wheels" frostech-network-monitor 2>/dev/null; then
+  echo "FNM: this package has no dependencies for Python $(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])'); downloading them." >&2
+  "$APP_DIR/venv/bin/pip" install --quiet --find-links "$APP_DIR/wheels" frostech-network-monitor
+fi
+"$APP_DIR/venv/bin/python" -m compileall -q "$APP_DIR/venv/lib" >/dev/null 2>&1 || true
+chown -R root:root "$APP_DIR"; chmod -R go-w "$APP_DIR"
+
+install -d -m 0750 -o root -g fnm "$CONF_DIR"
+if [ ! -f "$CONF_DIR/fnm.toml" ]; then
+  ARPSCAN="$(command -v arp-scan || echo /usr/sbin/arp-scan)"
+  sed -e "s|^arp_scan_path = .*|arp_scan_path = \"$ARPSCAN\"|" "$APP_DIR/share/config.example.toml" > "$CONF_DIR/fnm.toml"
+fi
+chown root:fnm "$CONF_DIR/fnm.toml"; chmod 0640 "$CONF_DIR/fnm.toml"
+install -d -m 2770 -o fnm -g fnm "$DATA_DIR"
+install -d -m 2750 -o fnm -g fnm-backup "$BACKUP_DIR"
+/usr/local/sbin/fnm-backup-access refresh
+runuser -u fnm -- env FNM_CONFIG="$CONF_DIR/fnm.toml" "$APP_DIR/venv/bin/fnmctl" init >/dev/null
+chmod 0660 "$DATA_DIR"/fnm.db* 2>/dev/null || true
+chgrp fnm "$DATA_DIR"/fnm.db* 2>/dev/null || true
+
+# Coming from install.sh: its copies in /etc/systemd/system would hide the
+# package's units. Identical ones go; changed ones are kept as *.fnm-old.
+for u in $UNITS; do
+  old="/etc/systemd/system/$u"
+  [ -f "$old" ] && [ ! -L "$old" ] || continue
+  for link in /etc/systemd/system/*.wants/"$u"; do
+    [ -L "$link" ] && [ "$(readlink "$link")" = "$old" ] && rm -f "$link"
+  done
+  if cmp -s "$old" "/usr/lib/systemd/system/$u"; then rm -f "$old"; else mv "$old" "$old.fnm-old"; fi
+done
+
+if systemd_running; then
+  systemctl daemon-reload
+  systemctl enable $SERVICES fnm-backup.timer >/dev/null 2>&1
+  systemctl restart $SERVICES
+  systemctl start fnm-backup.timer
+else
+  # No systemd running (a container or chroot): enable them for the next boot.
+  for s in $SERVICES; do
+    mkdir -p /etc/systemd/system/multi-user.target.wants
+    ln -sf "/usr/lib/systemd/system/$s.service" "/etc/systemd/system/multi-user.target.wants/$s.service"
+  done
+  mkdir -p /etc/systemd/system/timers.target.wants
+  ln -sf /usr/lib/systemd/system/fnm-backup.timer /etc/systemd/system/timers.target.wants/fnm-backup.timer
+fi
+
+VERSION="$("$APP_DIR/venv/bin/fnmctl" --version 2>/dev/null || true)"
+PORT="$(awk -F= '/^port/ {gsub(/ /,"",$2); print $2; exit}' "$CONF_DIR/fnm.toml")"
+IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
+if systemd_running; then
+  for _ in 1 2 3 4 5; do [ -f "$DATA_DIR/setup-code" ] && break; sleep 1; done
+fi
+echo
+echo "Frostech Network Monitor is installed ($VERSION)."
+echo "  Open:  http://${IP:-<this-machine-ip>}:${PORT:-8080}"
+if [ -f "$DATA_DIR/setup-code" ]; then
+  echo "  Setup code (one-time): $(cat "$DATA_DIR/setup-code")   (again: sudo fnmctl setup-code)"
+fi
+echo "  Do NOT forward this port on your router. Update later with: sudo fnm-update"
+echo
+exit 0

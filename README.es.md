@@ -51,6 +51,13 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
 
+### Con el paquete .deb
+Las releases posteriores a la 0.7.0 traen un `.deb` para arm64 y amd64 con todo dentro: instalar no descarga nada. Descarga el de tu equipo en la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) y:
+```bash
+sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb
+```
+Se actualiza igual, con `sudo fnm-update`. Detalles en la [guía del paquete](docs/15-paquete-deb.md).
+
 ### Con Docker (NAS o servidor Linux)
 ```bash
 mkdir fnm && cd fnm
@@ -87,6 +94,7 @@ sudo fnmctl restore /ruta/fnm-backup.tar.gz
 sudo ./uninstall.sh            # conserva tus datos
 sudo ./uninstall.sh --purge    # borra también inventario y configuración
 ```
+Si instalaste con el paquete: `sudo apt remove frostech-network-monitor` (conserva los datos) o `sudo apt purge frostech-network-monitor` (los borra).
 
 ## Comandos útiles
 | Comando | Para qué |
