@@ -61,9 +61,10 @@ Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía
 
 ## Actualizar
 ```bash
-cd frostech-network-monitor && sudo ./update.sh
+sudo fnm-update            # instala la última versión publicada, si es más nueva
+sudo fnm-update --check    # solo dice si hay una nueva
 ```
-Hace un respaldo automático y conserva la configuración y los datos.
+Descarga la versión de GitHub, comprueba que es de verdad esa versión de FNM, hace un respaldo y conserva la configuración y los datos. Para volver a una anterior: `sudo fnm-update --version v0.5.0`. Para instalar el código de una carpeta (por ejemplo, una rama en pruebas): `sudo ./update.sh` dentro de ella.
 
 FNM incluye su propia base de fabricantes del IEEE, que se renueva con cada versión. Para actualizarla antes: `sudo fnmctl oui update`.
 

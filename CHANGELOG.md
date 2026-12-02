@@ -4,6 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 ### Added
+- `sudo fnm-update`: actualiza a la última versión publicada desde cualquier carpeta, sin copiar el código a mano. Pregunta a GitHub cuál es la última, descarga ese archivo por HTTPS y comprueba que tiene el instalador de FNM, la versión esperada y solo archivos y carpetas dentro de una sola carpeta. Después ejecuta su `update.sh`, que hace un respaldo primero. `--check` solo avisa; `--version vX.Y.Z` instala esa versión (también para volver atrás). Solo este comando se conecta a GitHub; los servicios nunca.
 - Respaldo diario: `fnm-backup.timer` hace un respaldo cada día a las 03:15 (o al arrancar, si la Pi estaba apagada) en `/var/backups/fnm` y conserva los 14 más recientes. Sin secretos. El instalador lo activa.
 - Copia en un NAS: `sudo fnm-backup-access add "<clave>"` autoriza una clave SSH que solo puede leer esa carpeta con rsync (`rrsync -ro`), sin terminal ni reenvío de puertos. `deploy/nas/docker-compose.yml` (y su comando en una línea para ZimaOS, `deploy/nas/zimaos-command.txt`) es una app para el NAS (ZimaOS, CasaOS, Synology…) que crea su clave y copia los respaldos cada noche, guardándolos 90 días. Guía en `docs/12-respaldos.md`.
 - `fnmctl backup --dir CARPETA --keep N`. Los respaldos se escriben con un nombre oculto y se renombran al terminar, así que nada copia nunca uno a medias.

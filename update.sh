@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Frostech Network Monitor — update to the latest version.
+# Frostech Network Monitor — install the code in this folder over the current one.
 #   cd frostech-network-monitor && sudo ./update.sh
-# Creates a backup first, pulls the new code and re-runs the installer
-# (configuration, inventory and secrets are preserved).
+# Creates a backup first, pulls the new code if this is a git clone and re-runs
+# the installer (configuration, inventory and secrets are preserved).
+# To update to the latest published release from anywhere: sudo fnm-update
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo: sudo ./update.sh" >&2; exit 1; }
 cd "$(dirname "${BASH_SOURCE[0]}")"
