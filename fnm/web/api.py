@@ -28,6 +28,8 @@ from ..netutil import list_interfaces
 from ..ha.mqtt import MQTTError
 from ..notify.smtp import EmailError
 from ..notify.telegram import TelegramError
+from ..router import RouterError
+from ..router import store as router_store
 
 router = APIRouter()
 COOKIE = "fnm_session"
@@ -425,13 +427,15 @@ def get_device(device_id: int, user: dict = Depends(current_user), conn: sqlite3
         (device_id,))]
     dev["hostnames"] = [dict(r) for r in conn.execute(
         "SELECT source, name, first_seen, last_seen FROM device_names WHERE device_id=?"
-        " ORDER BY CASE source WHEN 'dhcp' THEN 0 WHEN 'mdns' THEN 1 WHEN 'netbios' THEN 2 ELSE 3 END",
+        " ORDER BY CASE source WHEN 'router' THEN 0 WHEN 'dhcp' THEN 1 WHEN 'mdns' THEN 2"
+        " WHEN 'netbios' THEN 3 ELSE 4 END",
         (device_id,))]
     dev["services"] = [dict(r) for r in conn.execute(
         "SELECT source, type, name, last_seen FROM device_services WHERE device_id=?"
         " ORDER BY source, type", (device_id,))]
     dev["macs"] = merge_ops.other_macs(conn, device_id)
     dev["dhcp"] = dhcp_store.for_device(conn, device_id)
+    dev["router"] = router_store.for_device(conn, device_id)
     dev["duplicates"] = merge_ops.suggest(conn, device_id)
     dev["events"] = event_rows(conn, "WHERE e.device_id=?", (device_id,), limit=100)
     return dev
@@ -632,6 +636,7 @@ def get_settings(request: Request, user: dict = Depends(current_user), conn: sql
         "resolver": resolver_status(conn),
         "dhcp": dhcp_status(conn),
         "ha": c.ha.status(),
+        "router": c.router.status(),
         "simulation": c.cfg.simulation,
         "version": __version__,
     }
@@ -651,6 +656,8 @@ def put_settings(changes: dict[str, Any], request: Request, user: dict = Depends
         raise HTTPException(422, str(exc))
     if any(k.startswith("ha_") for k in applied):
         ctx(request).ha.wake()
+    if any(k.startswith("router_") for k in applied):
+        ctx(request).router.wake()
     return {"settings": settings_mod.get_all(conn), "changed": sorted(applied)}
 
 
@@ -658,6 +665,7 @@ class SecretsIn(BaseModel):
     telegram_bot_token: str | None = Field(None, max_length=200, pattern=r"^$|^[0-9]{5,15}:[A-Za-z0-9_-]{20,80}$")
     smtp_password: str | None = Field(None, max_length=256)
     mqtt_password: str | None = Field(None, max_length=256)
+    router_password: str | None = Field(None, max_length=256)
 
 
 @router.put("/settings/secrets")
@@ -669,6 +677,7 @@ def put_secrets(body: SecretsIn, request: Request, user: dict = Depends(current_
         add_event(conn, "secret_changed", actor=actor(user),
                   data={"key": key, "configured": bool(value)}, notified=2)
     c.ha.wake()
+    c.router.wake()
     return {"secrets": c.secrets.status()}
 
 
@@ -680,6 +689,15 @@ def test_home_assistant(request: Request, user: dict = Depends(current_user)):
     except (MQTTError, OSError) as exc:
         raise HTTPException(502, str(exc) or exc.__class__.__name__)
     return {"ok": True}
+
+
+@router.post("/router/test")
+def test_router(request: Request, user: dict = Depends(current_user)):
+    """Read the router's client list once with the saved settings (nothing is stored)."""
+    try:
+        return ctx(request).router.test()
+    except RouterError as exc:
+        raise HTTPException(502, str(exc))
 
 
 @router.post("/notifications/test/{channel}")

@@ -137,7 +137,7 @@ CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(ip, ts);
 -- Host names discovered by fnm-names, one row per device and source.
 CREATE TABLE IF NOT EXISTS device_names (
     device_id   INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
-    source      TEXT NOT NULL CHECK (source IN ('dhcp','mdns','netbios','dns')),
+    source      TEXT NOT NULL CHECK (source IN ('router','dhcp','mdns','netbios','dns')),
     name        TEXT NOT NULL,
     first_seen  INTEGER NOT NULL,
     last_seen   INTEGER NOT NULL,
@@ -191,3 +191,16 @@ CREATE TABLE IF NOT EXISTS dhcp_clients (
     last_seen     INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_dhcp_clients_seen ON dhcp_clients(last_seen);
+
+-- What the home router says about each client (optional, fnm.router; read only).
+CREATE TABLE IF NOT EXISTS router_clients (
+    mac           TEXT PRIMARY KEY,
+    ip            TEXT,
+    hostname      TEXT,                       -- what the device sent
+    label         TEXT,                       -- what a person called it in the router
+    interface     TEXT,                       -- wifi | wired
+    ssid          TEXT,
+    active        INTEGER,
+    first_seen    INTEGER NOT NULL,
+    last_seen     INTEGER NOT NULL
+);

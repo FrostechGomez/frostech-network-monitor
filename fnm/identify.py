@@ -25,6 +25,7 @@ from .classify import WEAK_MDNS, classify
 from .db import now
 from .names import store as names_store
 from .names.clean import is_generic
+from .router import store as router_store
 
 WATCH_KEY = "identify_watch"
 WATCH_TTL = 15 * 60          # a forgotten watch stops on its own
@@ -78,8 +79,8 @@ def clues(conn: sqlite3.Connection, dev) -> list[dict[str, Any]]:
     """Every piece of evidence, most telling first. Values are shown as they are."""
     out: list[dict[str, Any]] = []
     for r in conn.execute("SELECT source, name FROM device_names WHERE device_id=?"
-                          " ORDER BY CASE source WHEN 'mdns' THEN 0 WHEN 'dhcp' THEN 1"
-                          " WHEN 'netbios' THEN 2 ELSE 3 END", (dev["id"],)):
+                          " ORDER BY CASE source WHEN 'router' THEN 0 WHEN 'mdns' THEN 1 WHEN 'dhcp' THEN 2"
+                          " WHEN 'netbios' THEN 3 ELSE 4 END", (dev["id"],)):
         out.append({"kind": "name", "source": r["source"], "value": r["name"]})
     if dev["model"]:
         out.append({"kind": "model", "value": dev["model"]})
@@ -95,6 +96,9 @@ def clues(conn: sqlite3.Connection, dev) -> list[dict[str, Any]]:
         out.append({"kind": "vendor", "value": dev["vendor"]})
     if dev["os"]:
         out.append({"kind": "os", "value": dev["os"]})
+    r = router_store.for_device(conn, dev["id"])
+    if r and (r["interface"] or r["ssid"]):
+        out.append({"kind": "connection", "value": r["interface"] or "wifi", "ssid": r["ssid"]})
     if dev["is_random_mac"]:
         out.append({"kind": "private_mac", "value": None})
     return out

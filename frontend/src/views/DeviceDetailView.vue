@@ -135,6 +135,15 @@
           <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('ident.services_none') }}</p>
         </section>
 
+        <section v-if="dev.router" class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('ident.router') }}</h2></div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div v-if="dev.router.label" class="dl-row"><dt>{{ t('ident.router_label') }}</dt><dd class="break-all">{{ dev.router.label }}</dd></div>
+            <div v-if="dev.router.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.router.hostname }}</dd></div>
+            <div v-if="dev.router.interface" class="dl-row"><dt>{{ t('identify.clue_connection') }}</dt><dd>{{ t('identify.conn_' + dev.router.interface) }}<span v-if="dev.router.ssid"> · {{ dev.router.ssid }}</span></dd></div>
+            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.router.last_seen)">{{ fmtRelative(dev.router.last_seen) }}</dd></div>
+          </dl>
+        </section>
         <section v-if="dev.dhcp" class="panel">
           <div class="panel-h"><h2 class="panel-t">{{ t('ident.dhcp') }}</h2></div>
           <dl class="px-5 pb-3 text-[13px]">

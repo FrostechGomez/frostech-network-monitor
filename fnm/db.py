@@ -10,7 +10,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 # Statements that bring an existing database from version N-1 to N. They only
 # touch columns: new tables and indexes come from ``schema.sql`` (CREATE IF NOT
@@ -39,6 +39,20 @@ MIGRATIONS: dict[int, list[str]] = {
         "ALTER TABLE devices ADD COLUMN web_title TEXT",
         "ALTER TABLE devices ADD COLUMN web_server TEXT",
         "ALTER TABLE devices ADD COLUMN web_port INTEGER",
+    ],
+    6: [            # names from the router's client list ("router"); router_clients is in schema.sql
+        # (a database older than v2 has no device_names yet: create it so the copy works)
+        "CREATE TABLE IF NOT EXISTS device_names (device_id INTEGER NOT NULL, source TEXT NOT NULL,"
+        " name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,"
+        " PRIMARY KEY (device_id, source))",
+        "CREATE TABLE device_names_v6 ("
+        " device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,"
+        " source TEXT NOT NULL CHECK (source IN ('router','dhcp','mdns','netbios','dns')),"
+        " name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,"
+        " PRIMARY KEY (device_id, source))",
+        "INSERT INTO device_names_v6 SELECT device_id, source, name, first_seen, last_seen FROM device_names",
+        "DROP TABLE device_names",
+        "ALTER TABLE device_names_v6 RENAME TO device_names",
     ],
 }
 

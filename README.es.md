@@ -8,7 +8,7 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 - 🗂️ Inventario: nombre, categoría, propietario, icono, notas, historial de IP y de eventos
 - 🛡️ Clasificación administrativa: Pendiente · Aprobado · Sospechoso
 - 📈 Dashboard con métricas reales, gráficas, modo claro/oscuro, español/inglés
-- 🏷️ Identificación automática: nombres de host, servicios anunciados (mDNS/UPnP), modelo y categoría; fusión de los duplicados que crean las MAC privadas
+- 🏷️ Identificación automática: nombres de host, escucha de DHCP, página web, servicios anunciados (mDNS/UPnP), modelo y categoría; pantalla «Identificar» con «Buscar desconectando»; nombres desde el router (OpenWrt, MikroTik, Fritz!Box, UniFi); fusión de los duplicados que crean las MAC privadas
 - 🏠 Integración opcional con Home Assistant por MQTT (rastreadores de presencia y sensores)
 - 🔔 Notificaciones opcionales por Telegram (con botones: aprobar, sospechoso, renombrar, detalles, ignorar) y correo SMTP
 - 🔒 Login obligatorio, sin contraseña por defecto, escáner aislado con privilegios mínimos

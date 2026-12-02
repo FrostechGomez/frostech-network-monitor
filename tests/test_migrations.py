@@ -64,3 +64,21 @@ def test_v3_marks_existing_categories_as_set_by_a_person(tmp_path):
     assert rows == {"00:00:5e:00:53:01": None, "00:00:5e:00:53:02": "user"}
     tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"device_services", "device_macs"} <= tables
+
+
+def test_v6_keeps_names_and_accepts_router_names(tmp_path):
+    c = make_v1(tmp_path / "fnm.db")
+    init_db(c)
+    # pretend it is a v5 database whose device_names still has the old CHECK
+    c.execute("DROP TABLE device_names")
+    c.execute("CREATE TABLE device_names (device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,"
+              " source TEXT NOT NULL CHECK (source IN ('dhcp','mdns','netbios','dns')), name TEXT NOT NULL,"
+              " first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, PRIMARY KEY (device_id, source))")
+    c.execute("INSERT INTO device_names VALUES (1, 'mdns', 'sim-router', 1, 1)")
+    c.execute("UPDATE meta SET value='5' WHERE key='schema_version'")
+    init_db(c)
+    assert schema_version(c) == SCHEMA_VERSION
+    assert c.execute("SELECT name FROM device_names WHERE source='mdns'").fetchone()[0] == "sim-router"
+    c.execute("INSERT INTO device_names VALUES (1, 'router', 'Router', 2, 2)")
+    c.execute("DELETE FROM devices WHERE id=1")                    # cascade still works
+    assert c.execute("SELECT COUNT(*) FROM device_names").fetchone()[0] == 0

@@ -7,7 +7,7 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 - 🔍 IPv4 discovery with `arp-scan`, scheduled and on demand
 - 🗂️ Inventory: name, category, owner, icon, notes, IP and event history
 - 🛡️ Administrative classification: Pending · Approved · Suspicious
-- 🏷️ Automatic identification: host names, announced services (mDNS/UPnP), model and category; merge the duplicates that private MACs create
+- 🏷️ Automatic identification: host names, DHCP listening, web page, announced services (mDNS/UPnP), model and category; an “Identify” screen with “Find by unplugging”; names from the router (OpenWrt, MikroTik, Fritz!Box, UniFi); merge the duplicates that private MACs create
 - 🏠 Optional Home Assistant integration over MQTT (presence trackers and sensors)
 - 📈 Dashboard with real metrics, charts, light/dark mode, Spanish/English
 - 🔔 Optional Telegram (interactive buttons: approve, suspicious, rename, details, ignore) and SMTP e-mail notifications

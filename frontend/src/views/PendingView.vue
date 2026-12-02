@@ -144,6 +144,7 @@ function clueLabel(c) {
 }
 function clueValue(c) {
   if (c.kind === 'service') return serviceLabel({ source: c.source, type: c.value })
+  if (c.kind === 'connection') return t('identify.conn_' + c.value) + (c.ssid ? ` · ${c.ssid}` : '')
   return c.value
 }
 

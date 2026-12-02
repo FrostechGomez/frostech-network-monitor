@@ -19,7 +19,7 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/stats/activity?range=24h\|7d\|30d` | ✓ | Series por intervalo: promedio de dispositivos detectados y conteo de eventos |
 | GET | `/devices` | ✓ | Filtros: `q, trust, presence, category, random_mac, sort, order, limit, offset`. `q` también busca en `hostname`, `model` y las MAC fusionadas; `sort` admite `hostname` y `model` |
 | GET | `/devices/export?format=csv\|json` | ✓ | Exportación completa (CSV protegido contra inyección de fórmulas). Incluye `hostname`, `hostname_source`, `manufacturer`, `model` y `category_source` |
-| GET | `/devices/{id}` | ✓ | Dispositivo + `ip_history` + `events`; `hostnames` (nombres por fuente); `services` (`source` mdns/ssdp, `type`, `name`); `macs` (MAC fusionadas); `duplicates` (sugerencias de fusión) |
+| GET | `/devices/{id}` | ✓ | Dispositivo + `ip_history` + `events`; `hostnames` (nombres por fuente); `services` (`source` mdns/ssdp, `type`, `name`); `macs` (MAC fusionadas); `dhcp` y `router` (lo último que dijeron la escucha de DHCP y el router, o `null`); `duplicates` (sugerencias de fusión) |
 | PATCH | `/devices/{id}` | ✓ | `name, category, owner, icon, notes, notify, trust, ha_publish` (parcial). `ha_publish` ∈ `default`/`yes`/`no`. Cambiar `category` la marca como elegida por una persona (`category_source=user`) |
 | GET | `/devices/{id}/duplicates` | ✓ | Dispositivos que parecen el mismo (mismo nombre de host, nunca en línea a la vez). Cada uno con `into` (el que se conserva) y `source` |
 | POST | `/devices/{id}/merge` | ✓ | `{source_id}`: fusiona `source_id` en `{id}` (que se conserva). Irreversible. 404 si alguno no existe, 422 `same_device` |
@@ -41,6 +41,7 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | PUT | `/settings` | ✓ | Cambios parciales validados (422 si una clave/valor no es válido) |
 | PUT | `/settings/secrets` | ✓ | `telegram_bot_token`, `smtp_password`, `mqtt_password` (cadena vacía = eliminar). Nunca se devuelven |
 | POST | `/ha/test` | ✓ | Conecta y desconecta del broker MQTT con los ajustes guardados (502 con el error si falla) |
+| POST | `/router/test` | ✓ | Lee una vez la lista de clientes del router con los ajustes guardados, sin guardar nada: `{clients, labelled, sample}` (502 con el error si falla) |
 | POST | `/notifications/test/{telegram\|email}` | ✓ | Envía una prueba (502 con el error si falla) |
 | POST | `/baseline/reset` | ✓ | El siguiente escaneo vuelve a crear línea base sin alertas individuales |
 

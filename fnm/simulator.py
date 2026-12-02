@@ -97,6 +97,23 @@ def dhcp_names() -> dict[str, str]:
     return {mac: n["dhcp"] for mac, n in _NAMES.items() if "dhcp" in n}
 
 
+# Fictitious router client list (what fnm.router would read from the router).
+_ROUTER = {
+    "00:00:5e:00:53:10": {"label": "[SIM] NAS del estudio", "interface": "wired"},
+    "00:00:5e:00:53:13": {"hostname": "sim-desktop", "interface": "wired"},
+    "00:00:5e:00:53:30": {"hostname": "sim-tablet", "label": "[SIM] Tableta de la cocina",
+                          "interface": "wifi", "ssid": "SIM-WIFI"},
+    "00:00:5e:00:53:40": {"label": "[SIM] Enchufe del calentador", "interface": "wifi", "ssid": "SIM-IOT"},
+    "da:00:5e:00:53:21": {"hostname": "sim-phone-a", "interface": "wifi", "ssid": "SIM-WIFI"},
+}
+
+
+def router_clients() -> list:
+    """Simulated router client list (fictitious)."""
+    from .router import RouterClient
+    return [RouterClient(mac=mac, active=True, **info) for mac, info in _ROUTER.items()]
+
+
 # Fictitious services / UPnP descriptions per device (what fnm-names would hear).
 _IDENTITY = {
     "00:00:5e:00:53:01": {"ssdp": {"urn:schemas-upnp-org:device:InternetGatewayDevice:2": "[SIM] Router"},
