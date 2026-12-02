@@ -7,17 +7,22 @@ set -euo pipefail
 PURGE=false
 [ "${1:-}" = "--purge" ] && PURGE=true
 
-systemctl disable --now fnm-web fnm-scanner fnm-names fnm-dhcp 2>/dev/null || true
+systemctl disable --now fnm-web fnm-scanner fnm-names fnm-dhcp fnm-backup.timer 2>/dev/null || true
 rm -f /etc/systemd/system/fnm-web.service /etc/systemd/system/fnm-scanner.service /etc/systemd/system/fnm-names.service /etc/systemd/system/fnm-dhcp.service
+rm -f /etc/systemd/system/fnm-backup.service /etc/systemd/system/fnm-backup.timer
 systemctl daemon-reload
 rm -rf /opt/fnm
-rm -f /usr/local/bin/fnmctl
+rm -f /usr/local/bin/fnmctl /usr/local/sbin/fnm-backup-access
+# Nothing may copy the backups any more once FNM is gone.
+[ -f /var/lib/fnm-backup/.ssh/authorized_keys ] && : > /var/lib/fnm-backup/.ssh/authorized_keys
 echo "Application removed."
 
 if $PURGE; then
-  read -r -p "Delete ALL data in /var/lib/fnm and /etc/fnm (inventory, secrets, backups)? Type 'delete': " ans
+  read -r -p "Delete ALL data in /var/lib/fnm, /etc/fnm and /var/backups/fnm (inventory, secrets, backups)? Type 'delete': " ans
   if [ "$ans" = "delete" ]; then
-    rm -rf /var/lib/fnm /etc/fnm
+    rm -rf /var/lib/fnm /etc/fnm /var/backups/fnm
+    userdel -r fnm-backup 2>/dev/null || true
+    groupdel fnm-backup 2>/dev/null || true
     userdel fnm-scan 2>/dev/null || true
     userdel fnm 2>/dev/null || true
     groupdel fnm 2>/dev/null || true
@@ -26,6 +31,6 @@ if $PURGE; then
     echo "Purge cancelled; data kept."
   fi
 else
-  echo "Data kept in /var/lib/fnm and /etc/fnm (reinstall to reuse it, or run with --purge)."
+  echo "Data kept in /var/lib/fnm, /etc/fnm and /var/backups/fnm (reinstall to reuse it, or run with --purge)."
 fi
 echo "arp-scan and python3 packages were left installed (other software may use them)."

@@ -44,6 +44,7 @@ sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
 sudo fnmctl restore path/to/backup.tar.gz
 sudo ./uninstall.sh [--purge]
 ```
+A backup is also made every day at 03:15 in `/var/backups/fnm` (the 14 newest are kept). A NAS can copy them every night with a read-only SSH key: see [docs/12-respaldos.md](docs/12-respaldos.md) (Spanish).
 
 ## Architecture
 Four systemd services sharing a SQLite database (WAL):

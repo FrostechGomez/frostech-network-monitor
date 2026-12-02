@@ -68,8 +68,9 @@ Hace un respaldo automático y conserva la configuración y los datos.
 FNM incluye su propia base de fabricantes del IEEE, que se renueva con cada versión. Para actualizarla antes: `sudo fnmctl oui update`.
 
 ## Respaldo y restauración
+FNM hace un respaldo cada día a las 03:15 en `/var/backups/fnm` y guarda los 14 últimos. Para tener copia fuera de la Pi, un NAS puede recogerlos cada noche con una clave de solo lectura: lo explica la [guía de respaldos](docs/12-respaldos.md).
 ```bash
-sudo fnmctl backup                      # → /var/lib/fnm/backups/fnm-backup-FECHA.tar.gz (sin secretos)
+sudo fnmctl backup                      # uno ahora → /var/lib/fnm/backups/fnm-backup-FECHA.tar.gz (sin secretos)
 sudo fnmctl backup --include-secrets    # incluye token de Telegram y contraseña SMTP
 sudo fnmctl restore /ruta/fnm-backup.tar.gz
 ```
@@ -100,7 +101,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).
