@@ -34,6 +34,20 @@ La imagen está publicada en `ghcr.io/frostechgomez/frostech-network-monitor` (p
 
 Para compilar la imagen tú mismo desde el código: `git clone` del repositorio y `docker compose up -d --build` dentro de la carpeta.
 
+## En ZimaOS o CasaOS
+
+Probado en un NAS con ZimaOS: FNM vio los dispositivos de la red, oyó el DHCP y encontró nombres igual que en la Pi.
+
+1. En el panel, pulsa **+** › **Instalar una aplicación personalizada** y, arriba a la derecha, el icono de **importar**. Pega el contenido de `docker-compose.yml` en la pestaña **Docker Compose** y pulsa **Enviar**.
+2. En **Volúmenes**, usa una ruta completa en lugar de `./fnm-data`, por ejemplo `/DATA/AppData/fnm/data`: así sabes dónde quedan los datos. En **Web UI** pon el puerto de FNM (8080, o el que pongas en `FNM_PORT`).
+3. Pulsa **Instalar**.
+
+El formulario solo muestra la red, `NET_RAW`, las variables y los volúmenes, pero ZimaOS conserva el resto de la protección del `docker-compose.yml` (`cap_drop: ALL`, `read_only`, `tmpfs`, `no-new-privileges`).
+
+**Código de configuración:** ZimaOS no da terminal a las aplicaciones. En **Files** abre la carpeta de datos (en ZimaOS-HD › AppData › fnm › data), elige el archivo `setup-code` y pulsa **Descargar**. El código está dentro.
+
+**Al desinstalar,** ZimaOS no borra la carpeta de datos. Bórrala en Files si ya no la quieres.
+
 ## Actualizar
 
 ```bash
