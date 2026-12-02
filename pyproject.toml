@@ -34,3 +34,4 @@ fnm = ["schema.sql", "web/static/**/*", "data/*.tsv.gz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]          # tests import shared helpers from each other (tests.test_api)
