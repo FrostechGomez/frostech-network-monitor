@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Changed
+- La imagen Docker es pública en GHCR (`ghcr.io/frostechgomez/frostech-network-monitor`, desde la 0.7.0): para instalar o actualizar con Docker basta con el `docker-compose.yml` y `docker compose pull && docker compose up -d`, sin descargar el código ni compilar. Guía de Docker y READMEs actualizados.
 
 ## [0.7.0] - 2026-12-02
 Releases firmadas y HTTPS: los dos primeros pasos hacia la 1.0. La firma se probó con la clave real sobre el archivo de GitHub y `fnm-update` completo en Debian 13; la guía de HTTPS, con Caddy 2.6 en Debian 13 (la opción con dominio propio aún no se ha probado con un dominio real).
