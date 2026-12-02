@@ -107,6 +107,7 @@ class Resolver:
         self._upnp: dict[str, str] = {}
         self._upnp_at = 0.0
         self._dhcp_since = 0
+        self._reclassified = False
 
     # ---- state -----------------------------------------------------------
     def _state(self, **fields) -> None:
@@ -152,6 +153,14 @@ class Resolver:
         resolved = self._apply_leases(ts) if "dhcp" in sources else 0
         if "dhcp" in sources:
             resolved += self._apply_dhcp(ts)
+        if not self._reclassified and cfg["identify_enabled"]:
+            # Once per start: rules or the vendor database may be newer than the last run.
+            self._reclassified = True
+            with transaction(self.conn):
+                for (dev_id,) in self.conn.execute(
+                        "SELECT id FROM devices WHERE category_source='auto'"
+                        " OR (category_source IS NULL AND category='unknown')").fetchall():
+                    store.auto_classify(self.conn, dev_id, ts)
 
         net_sources = sources - {"dhcp"}
         identify = bool(cfg["identify_enabled"])

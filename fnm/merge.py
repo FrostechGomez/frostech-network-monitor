@@ -19,12 +19,11 @@ from typing import Any
 
 from .db import add_event, now, transaction
 from .names import store
+from .names.clean import GENERIC_NAMES
 
 SILENT = 2
 # Default host names shared by many unrelated devices: never evidence of identity.
-GENERIC = {"iphone", "ipad", "android", "localhost", "galaxy", "pixel", "espressif", "esp",
-           "unknown", "host", "device", "mac", "macbook", "macbook-pro", "macbook-air",
-           "imac", "windows", "desktop", "laptop", "android-phone", "watch"}
+GENERIC = GENERIC_NAMES
 
 
 def _usable(hostname: str | None) -> bool:

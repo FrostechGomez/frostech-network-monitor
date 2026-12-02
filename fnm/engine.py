@@ -143,6 +143,8 @@ def apply_scan(
                 " WHERE id=?",
                 (h.ip, vendor, ts, dev_id),
             )
+            if vendor != row["vendor"]:
+                names_store.auto_classify(conn, dev_id, ts)
 
         # Devices not seen in this scan.
         offline_after = cfg["offline_after_minutes"] * 60

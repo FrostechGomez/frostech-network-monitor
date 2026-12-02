@@ -199,3 +199,33 @@ def test_api_detail_and_settings_include_dhcp(cfg):
         s = c.get("/api/settings").json()
         assert s["settings"]["dhcp_listen"] is True and s["dhcp"]["clients"] == 1
         assert c.put("/api/settings", json={"dhcp_listen": False}).status_code == 200
+
+
+def test_generic_dhcp_name_does_not_hide_a_specific_one(conn):
+    """Seen on a real network: DHCP said "iPhone", mDNS had said "iPhone-18PM-Ana"."""
+    from fnm.names import store as names_store
+    engine.apply_scan(conn, [Host("192.168.1.12", ANDROID_MAC, None)], ts=1000)
+    dev = conn.execute("SELECT id FROM devices").fetchone()[0]
+    names_store.save(conn, dev, {"mdns": "iPhone-18PM-Ana"}, 1000)
+    names_store.save(conn, dev, {"dhcp": "iPhone"}, 2000)
+    assert conn.execute("SELECT hostname, hostname_source FROM devices").fetchone()[:] == (
+        "iPhone-18PM-Ana", "mdns")
+    names_store.save(conn, dev, {"dhcp": "Pixel-de-Ana"}, 3000)          # specific: DHCP wins again
+    assert conn.execute("SELECT hostname FROM devices").fetchone()[0] == "Pixel-de-Ana"
+
+
+def test_known_device_is_reclassified_when_its_vendor_appears(conn):
+    engine.apply_scan(conn, [Host("192.168.1.24", "4c:a9:19:1a:31:e3", None)], ts=1000)
+    assert conn.execute("SELECT category FROM devices").fetchone()[0] == "unknown"
+    engine.apply_scan(conn, [Host("192.168.1.24", "4c:a9:19:1a:31:e3", "Tuya Smart Inc.")], ts=2000)
+    assert conn.execute("SELECT category, category_reason FROM devices").fetchone()[:] == (
+        "smart_home", "vendor:Tuya Smart Inc.")
+
+
+def test_resolver_reclassifies_everything_once_at_start(cfg, conn):
+    from fnm.names.resolver import Resolver
+    conn.execute("INSERT INTO devices(mac, ip, vendor, first_seen, last_seen, presence, trust,"
+                 " is_random_mac, created_at, updated_at) VALUES ('f8:d5:54:e8:f3:8c', '192.168.1.8',"
+                 " 'GD Midea Air-Conditioning Equipment Co.,Ltd.', 1, 1, 'offline', 'pending', 0, 1, 1)")
+    Resolver(cfg, conn, lookup=lambda mac, ip: {}).run_once()
+    assert conn.execute("SELECT category FROM devices").fetchone()[0] == "smart_home"

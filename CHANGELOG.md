@@ -9,6 +9,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Reglas de categoría por fabricante: Fiberhome → router; Govee (Intellirocks) y Midea → domótica.
 - Escucha pasiva de DHCP: nuevo servicio `fnm-dhcp` (usuario `fnm-scan`, solo `CAP_NET_RAW`, sin tráfico IP, nunca envía nada) que oye la petición que cada dispositivo difunde al conectarse y guarda el nombre que anuncia y su sistema (Android con versión, Windows, Apple, Linux, PlayStation, Nintendo), también con MAC privada. El nombre se aplica al crear el dispositivo, así que el aviso de dispositivo nuevo ya dice qué es y muestra el sistema. Ficha con «Sistema» y «Pistas de DHCP»; Ajustes › Identificación con el interruptor «Escuchar DHCP» (`dhcp_listen`, activado) y el estado del servicio. El sistema también sirve para la categoría automática (Android → móvil, Windows → ordenador, consolas), como la pista más débil.
 - Esquema v4: `devices.os` y tabla `dhcp_clients`.
+- Un nombre genérico («iPhone», «android»…) ya no sustituye a uno más concreto de otra fuente: «iPhone-de-Ana» por mDNS gana a «iPhone» por DHCP.
+- La categoría automática se recalcula cuando cambia el fabricante de un dispositivo y, una vez, cada vez que arranca `fnm-names`.
 
 ## [0.4.0] - 2026-12-02
 Incluye también el hito 0.3 (nombres de host, «Desde tu última visita», `fnmctl bench`), que no se publicó como versión propia. Probada en una Raspberry Pi 5 con una red real.

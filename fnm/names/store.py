@@ -6,6 +6,7 @@ import sqlite3
 
 from ..db import add_event
 from . import PRIORITY
+from .clean import is_generic
 
 SILENT = 2
 REFRESH_LAST_SEEN = 3600   # rewrite an unchanged name at most once an hour (SD card)
@@ -36,7 +37,8 @@ def save(conn: sqlite3.Connection, device_id: int, names: dict[str, str], ts: in
 def refresh_best(conn: sqlite3.Connection, device_id: int, ts: int) -> None:
     rows = conn.execute("SELECT source, name FROM device_names WHERE device_id=?",
                         (device_id,)).fetchall()
-    best = min(rows, key=lambda r: PRIORITY.get(r["source"], 99), default=None)
+    # A specific name ("iPhone-de-Ana" from mDNS) beats a generic one ("iPhone" from DHCP).
+    best = min(rows, key=lambda r: (is_generic(r["name"]), PRIORITY.get(r["source"], 99)), default=None)
     dev = conn.execute("SELECT hostname FROM devices WHERE id=?", (device_id,)).fetchone()
     if dev is None:
         return

@@ -8,6 +8,15 @@ import re
 _BAD = re.compile(r"[\x00-\x1f\x7f]")
 _SUFFIXES = (".local", ".lan", ".home", ".localdomain", ".home.arpa", ".fritz.box")
 MAX_LEN = 64
+# Names many devices share ("iPhone", "android"…): they say what kind of device it
+# is, but a more specific name from another source is more useful.
+GENERIC_NAMES = {"iphone", "ipad", "android", "localhost", "galaxy", "pixel", "espressif", "esp",
+                 "unknown", "host", "device", "mac", "macbook", "macbook-pro", "macbook-air",
+                 "imac", "windows", "desktop", "laptop", "android-phone", "watch"}
+
+
+def is_generic(name: str | None) -> bool:
+    return not name or name.strip().lower() in GENERIC_NAMES
 
 
 def clean_name(raw: str | None, ip: str | None = None) -> str | None:
