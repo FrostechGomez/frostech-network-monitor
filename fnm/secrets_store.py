@@ -1,4 +1,4 @@
-"""Secrets (Telegram token, SMTP password) kept outside the database.
+"""Secrets (Telegram token, SMTP, MQTT and router passwords) kept outside the database.
 
 Stored in ``secrets.json`` with mode 0600, owned by the web service user.
 The scanner service runs as a different user and cannot read it. Values are
@@ -13,7 +13,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-KEYS = ("telegram_bot_token", "smtp_password", "mqtt_password")
+KEYS = ("telegram_bot_token", "smtp_password", "mqtt_password", "router_password")
 _lock = threading.Lock()
 
 

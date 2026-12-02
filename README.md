@@ -7,12 +7,12 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 - 🔍 IPv4 discovery with `arp-scan`, scheduled and on demand
 - 🗂️ Inventory: name, category, owner, icon, notes, IP and event history
 - 🛡️ Administrative classification: Pending · Approved · Suspicious
-- 🏷️ Automatic identification: host names, announced services (mDNS/UPnP), model and category; merge the duplicates that private MACs create
+- 🏷️ Automatic identification: host names, DHCP listening, web page, announced services (mDNS/UPnP), model and category; an “Identify” screen with “Find by unplugging”; names from the router (OpenWrt, MikroTik, Fritz!Box, UniFi); merge the duplicates that private MACs create
 - 🏠 Optional Home Assistant integration over MQTT (presence trackers and sensors)
 - 📈 Dashboard with real metrics, charts, light/dark mode, Spanish/English
 - 🔔 Optional Telegram (interactive buttons: approve, suspicious, rename, details, ignore) and SMTP e-mail notifications
 - 🔒 Mandatory login, no default password, isolated least-privilege scanner
-- 🪶 Built for a Raspberry Pi 3B (1 GB). No Docker, no Node.js on the Pi, no CDNs
+- 🪶 Built for a Raspberry Pi 3B (1 GB): no Node.js on the Pi, no CDNs. Also runs as a Docker container on NAS boxes and Linux servers ([guide](docs/11-docker.md), Spanish)
 
 > **FNM is not an IDS, firewall or NAC.** It never blocks or kicks devices. Marking a device “suspicious” is a note, not access control. Read [the limitations](docs/09-limitaciones.md).
 
@@ -29,6 +29,14 @@ cd frostech-network-monitor && sudo ./install.sh
 ```
 Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
 
+### With Docker (NAS or Linux server)
+```bash
+git clone https://github.com/FrostechGomez/frostech-network-monitor.git && cd frostech-network-monitor
+docker compose up -d --build
+docker compose exec fnm fnmctl setup-code
+```
+Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's bridge), so not Docker Desktop on macOS/Windows except in simulation mode. Only `NET_RAW` is granted; data lives in `./fnm-data`. See the [Docker guide](docs/11-docker.md).
+
 ## Update · Backup · Uninstall
 ```bash
 sudo ./update.sh                         # backs up first, keeps config and data
@@ -38,12 +46,13 @@ sudo ./uninstall.sh [--purge]
 ```
 
 ## Architecture
-Three systemd services sharing a SQLite database (WAL):
+Four systemd services sharing a SQLite database (WAL):
 - **fnm-scanner** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking allowed (`IPAddressDeny=any`), cannot read secrets. Runs `arp-scan`, presence logic, retention.
 - **fnm-names** — user `fnm-scan`, zero capabilities, IP limited to private ranges/link-local/loopback/multicast. Discovers host names over mDNS, NetBIOS, reverse DNS and (if the Pi is your DHCP server) the lease file, plus the services a device announces (DNS-SD) and what it says it is (SSDP/UPnP), to fill in model and category automatically. Never delays a scan.
+- **fnm-dhcp** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking. Listens (never sends) for the DHCP broadcast each device makes when it joins, to learn the name it gives itself and its kind of system (Android, Windows, Apple…), even with a private MAC.
 - **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports) and, if you turn it on, Home Assistant over MQTT (discovery, a presence `device_tracker` per approved device).
 
-See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [security model](docs/05-seguridad.md) and [performance methodology](docs/10-rendimiento.md) (docs in Spanish). Measure your own Pi with `sudo fnmctl bench`.
+See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [security model](docs/05-seguridad.md) and [performance methodology](docs/10-rendimiento.md) (docs in Spanish). Measure your own Pi with `sudo fnmctl bench`. FNM ships its own IEEE vendor database; refresh it any time with `sudo fnmctl oui update`.
 
 ## Development
 ```bash

@@ -71,10 +71,12 @@
           <div class="max-w-[260px]"><NumField id="nr" v-model="s.names_refresh_hours" :label="t('settings.names_refresh')" :min="1" :max="168" /></div>
           <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
         </form>
-        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['identify_enabled', 'merge_auto'])">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['identify_enabled', 'dhcp_listen', 'merge_auto'])">
           <h2 class="panel-t -mb-1">{{ t('settings.identify_title') }}</h2>
           <Toggle v-model="s.identify_enabled" :label="t('settings.identify_enabled')" />
           <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.identify_hint') }}</p>
+          <Toggle v-model="s.dhcp_listen" :label="t('settings.dhcp_listen')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.dhcp_hint') }}</p>
           <h2 class="panel-t -mb-1 pt-2 border-t border-line">{{ t('settings.merge_title') }}</h2>
           <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.merge_hint') }}</p>
           <Toggle v-model="s.merge_auto" :label="t('settings.merge_auto')" />
@@ -93,6 +95,20 @@
           <div class="px-5 py-3 border-t border-line">
             <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames"><RotateCcw :size="14" aria-hidden="true" />{{ t('settings.names_refresh_now') }}</button>
           </div>
+        </section>
+        <section v-if="data.dhcp && !data.simulation" class="panel">
+          <div class="panel-h">
+            <h2 class="panel-t">{{ t('settings.dhcp_service') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="dhcpTone === 'bad' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="dhcpTone" />{{ t('settings.dhcp_state_' + dhcpState) }}</span>
+          </div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div v-if="data.dhcp.iface" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_iface') }}</dt><dd class="mono">{{ data.dhcp.iface }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_clients') }}</dt><dd class="num">{{ data.dhcp.clients }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_with_os') }}</dt><dd class="num">{{ data.dhcp.with_os }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_last') }}</dt><dd class="text-right" :title="fmtDate(data.dhcp.last_packet_at)">{{ data.dhcp.last_packet_at ? fmtRelative(data.dhcp.last_packet_at) : '—' }}</dd></div>
+            <div v-if="data.dhcp.error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.dhcp.error }}</div>
+            <div v-else-if="dhcpState === 'offline'" class="py-2.5 border-t border-line text-ink-3 text-[12.5px]">{{ t('settings.dhcp_offline_hint') }}</div>
+          </dl>
         </section>
       </template>
 
@@ -224,6 +240,51 @@
         </section>
       </template>
 
+      <!-- Router client list -->
+      <template v-if="tab === 'router'">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveRouter">
+          <Toggle v-model="s.router_enabled" :label="t('settings.router_enabled')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.router_hint') }}</p>
+          <div>
+            <label class="label" for="rk">{{ t('settings.router_kind') }}</label>
+            <select id="rk" v-model="s.router_kind" class="input max-w-[360px]" aria-describedby="rk-hint">
+              <option v-for="k in ['openwrt', 'mikrotik', 'fritzbox', 'unifi']" :key="k" :value="k">{{ t('settings.router_kind_' + k) }}</option>
+            </select>
+            <p id="rk-hint" class="hint max-w-[62ch]">{{ t('settings.router_kind_hint_' + s.router_kind) }}</p>
+          </div>
+          <div class="grid sm:grid-cols-[1fr_110px] gap-4">
+            <div><label class="label" for="rh">{{ t('settings.router_host') }}</label><input id="rh" v-model.trim="s.router_host" class="input mono" placeholder="192.168.1.1" autocomplete="off" /></div>
+            <NumField id="rp" v-model="s.router_port" :label="t('settings.router_port')" :min="0" :max="65535" />
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="label" for="ru">{{ t('settings.router_user') }}</label><input id="ru" v-model.trim="s.router_username" class="input" autocomplete="off" /></div>
+            <div>
+              <label class="label" for="rpw">{{ t('settings.router_password') }} <SecretState :ok="data.secrets.router_password" /></label>
+              <input id="rpw" v-model="routerPassword" type="password" class="input" autocomplete="new-password" />
+              <button v-if="data.secrets.router_password" type="button" class="text-[12px] text-bad mt-1 hover:underline" @click="clearSecret('router_password')">{{ t('settings.remove_secret') }}</button>
+            </div>
+            <div v-if="s.router_kind === 'unifi'"><label class="label" for="rs">{{ t('settings.router_site') }}</label><input id="rs" v-model.trim="s.router_site" class="input mono" /></div>
+            <NumField id="ri" v-model="s.router_interval_minutes" :label="t('settings.router_interval')" :min="1" :max="1440" />
+          </div>
+          <p class="text-[12.5px] text-ink-3 max-w-[62ch]">{{ t('settings.router_safety') }}</p>
+          <div class="flex gap-2">
+            <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+            <button type="button" class="btn" :disabled="busy || (!data.settings.router_host && !data.simulation)" @click="testRouter">{{ t('common.test') }}</button>
+          </div>
+        </form>
+        <section class="panel">
+          <div class="panel-h">
+            <h2 class="panel-t">{{ t('settings.router_status') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="data.router.state === 'error' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="routerTone" />{{ t('settings.router_state_' + data.router.state) }}</span>
+          </div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.router_clients') }}</dt><dd class="num">{{ data.router.clients }}</dd></div>
+            <div v-if="data.router.last_ok_at" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.router_last') }}</dt><dd :title="fmtDate(data.router.last_ok_at)">{{ fmtRelative(data.router.last_ok_at) }}</dd></div>
+            <div v-if="data.router.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.router.last_error }}</div>
+          </dl>
+        </section>
+      </template>
+
       <!-- Data -->
       <template v-if="tab === 'data'">
         <form class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
@@ -264,7 +325,7 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, AtSign, Bell, House, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
+import { Network, Radar, AtSign, Bell, House, Router as RouterIcon, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
@@ -295,7 +356,7 @@ const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center
 SecretState.props = ['ok']
 
 const sections = [
-  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell }, { id: 'ha', icon: House },
+  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell }, { id: 'ha', icon: House }, { id: 'router', icon: RouterIcon },
   { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
@@ -308,6 +369,7 @@ const msg = ref(null)
 const tgToken = ref('')
 const smtpPassword = ref('')
 const mqttPassword = ref('')
+const routerPassword = ref('')
 const chatIds = ref('')
 const pw = reactive({ current: '', next: '', confirm: '' })
 const defaultIface = computed(() => data.value?.interfaces.find((i) => i.is_default) || data.value?.interfaces[0])
@@ -318,6 +380,13 @@ const resolverState = computed(() => {
   if (!r.alive) return 'offline'
   return ['idle', 'resolving', 'disabled', 'error', 'starting'].includes(r.status) ? r.status : 'stopped'
 })
+const dhcpState = computed(() => {
+  const d = data.value?.dhcp
+  if (!d) return 'offline'
+  if (!d.alive && d.status !== 'disabled') return 'offline'
+  return d.status || 'offline'
+})
+const dhcpTone = computed(() => ({ listening: 'ok', starting: 'accent', error: 'bad', offline: 'bad' }[dhcpState.value] || 'mute'))
 const resolverTone = computed(() => ({ idle: 'ok', resolving: 'accent', starting: 'accent', error: 'bad', offline: 'bad' }[resolverState.value] || 'mute'))
 const haTone = computed(() => ({ connected: 'ok', connecting: 'accent', error: 'bad' }[data.value?.ha?.state] || 'mute'))
 
@@ -329,13 +398,29 @@ async function saveHA() {
   await saveKeys(['ha_enabled', 'ha_host', 'ha_port', 'ha_tls', 'ha_tls_verify', 'ha_username', 'ha_discovery_prefix', 'ha_publish'])
   setTimeout(refreshStatus, 1500)   // the bridge reconnects in the background
 }
+const routerTone = computed(() => ({ ok: 'ok', reading: 'accent', error: 'bad' }[data.value?.router?.state] || 'mute'))
+async function saveRouter() {
+  if (routerPassword.value) {
+    try { data.value.secrets = (await api('/settings/secrets', { method: 'PUT', body: { router_password: routerPassword.value } })).secrets; routerPassword.value = '' }
+    catch (e) { flash(false, errorText(e)); return }
+  }
+  await saveKeys(['router_enabled', 'router_kind', 'router_host', 'router_port', 'router_username', 'router_site', 'router_interval_minutes'])
+  setTimeout(refreshStatus, 3000)   // the poller reads the router in the background
+}
+async function testRouter() {
+  busy.value = true
+  try {
+    const r = await api('/router/test', { method: 'POST' })
+    flash(true, t('settings.router_test_ok', { n: r.clients, labelled: r.labelled }) + (r.sample.length ? ' · ' + r.sample.join(', ') : ''))
+  } catch (e) { flash(false, t('settings.router_test_fail') + ' ' + errorText(e)) } finally { busy.value = false }
+}
 async function testHA() {
   busy.value = true
   try { await api('/ha/test', { method: 'POST' }); flash(true, t('settings.ha_test_ok')) }
   catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
 }
 async function refreshStatus() {
-  try { const r = await api('/settings'); data.value.ha = r.ha; data.value.resolver = r.resolver } catch { /* keep */ }
+  try { const r = await api('/settings'); data.value.ha = r.ha; data.value.router = r.router; data.value.resolver = r.resolver; data.value.dhcp = r.dhcp } catch { /* keep */ }
 }
 
 const sourceAvailable = (src) => src !== 'dhcp' || (data.value?.resolver?.sources || []).includes('dhcp')

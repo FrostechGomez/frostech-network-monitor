@@ -6,6 +6,7 @@ import sqlite3
 
 from ..db import add_event
 from . import PRIORITY
+from .clean import is_generic
 
 SILENT = 2
 REFRESH_LAST_SEEN = 3600   # rewrite an unchanged name at most once an hour (SD card)
@@ -36,7 +37,8 @@ def save(conn: sqlite3.Connection, device_id: int, names: dict[str, str], ts: in
 def refresh_best(conn: sqlite3.Connection, device_id: int, ts: int) -> None:
     rows = conn.execute("SELECT source, name FROM device_names WHERE device_id=?",
                         (device_id,)).fetchall()
-    best = min(rows, key=lambda r: PRIORITY.get(r["source"], 99), default=None)
+    # A specific name ("iPhone-de-Ana" from mDNS) beats a generic one ("iPhone" from DHCP).
+    best = min(rows, key=lambda r: (is_generic(r["name"]), PRIORITY.get(r["source"], 99)), default=None)
     dev = conn.execute("SELECT hostname FROM devices WHERE id=?", (device_id,)).fetchone()
     if dev is None:
         return
@@ -92,6 +94,31 @@ def set_identity(conn: sqlite3.Connection, device_id: int, model: str | None,
     return cur.rowcount > 0
 
 
+def set_web(conn: sqlite3.Connection, device_id: int, info) -> bool:
+    """Remember what the device's admin page said (title or login realm, server)."""
+    cur = conn.execute(
+        "UPDATE devices SET web_title=?, web_server=?, web_port=? WHERE id=?"
+        " AND (web_title IS NOT ? OR web_server IS NOT ? OR web_port IS NOT ?)",
+        (info.summary(), info.server, info.port, device_id, info.summary(), info.server, info.port))
+    return cur.rowcount > 0
+
+
+def evidence(conn: sqlite3.Connection, device_id: int, dev=None):
+    """Everything FNM knows about a device, as :class:`fnm.classify.Evidence`."""
+    from ..classify import Evidence
+    if dev is None:
+        dev = conn.execute("SELECT hostname, vendor, model, manufacturer, os, web_title, web_server"
+                           " FROM devices WHERE id=?", (device_id,)).fetchone()
+    rows = conn.execute("SELECT source, type FROM device_services WHERE device_id=?",
+                        (device_id,)).fetchall()
+    return Evidence(
+        services=[r["type"] for r in rows if r["source"] == "mdns"],
+        upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
+        model=dev["model"], manufacturer=dev["manufacturer"],
+        hostname=dev["hostname"], vendor=dev["vendor"], os=dev["os"],
+        web=" · ".join(filter(None, (dev["web_title"], dev["web_server"]))) or None)
+
+
 def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | None:
     """Apply :func:`fnm.classify.classify` unless a person owns the category.
 
@@ -99,21 +126,16 @@ def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | No
     touches a category set by someone (``category_source='user'``).
     Returns the new category when it changed.
     """
-    from ..classify import Evidence, classify
+    from ..classify import classify
     dev = conn.execute(
-        "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer"
+        "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer, os,"
+        " web_title, web_server"
         " FROM devices WHERE id=?", (device_id,)).fetchone()
     if dev is None or dev["category_source"] == "user":
         return None
     if dev["category_source"] is None and dev["category"] != "unknown":
         return None
-    rows = conn.execute("SELECT source, type FROM device_services WHERE device_id=?",
-                        (device_id,)).fetchall()
-    guess = classify(Evidence(
-        services=[r["type"] for r in rows if r["source"] == "mdns"],
-        upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
-        model=dev["model"], manufacturer=dev["manufacturer"],
-        hostname=dev["hostname"], vendor=dev["vendor"]))
+    guess = classify(evidence(conn, device_id, dev))
     if guess is None or (guess.category == dev["category"] and guess.reason == dev["category_reason"]):
         return None
     conn.execute("UPDATE devices SET category=?, category_source='auto', category_reason=? WHERE id=?",

@@ -18,6 +18,7 @@ from . import __version__, arpscan, engine, simulator
 from . import settings as settings_mod
 from .config import Config, load_config
 from .db import add_event, connect, init_db, now, transaction
+from .dhcp import store as dhcp_store
 from .netutil import resolve_target
 
 log = logging.getLogger("fnm.scanner")
@@ -60,6 +61,9 @@ class Scanner:
             if self.cfg.simulation:
                 iface, cidr = simulator.SIM_IFACE, simulator.SIM_CIDR
                 result = simulator.scan(self._scan_index())
+                with transaction(self.conn):       # what fnm-dhcp would have heard
+                    for obs in simulator.dhcp_observations(result.hosts):
+                        dhcp_store.record(self.conn, obs, now())
             else:
                 iface, cidr = resolve_target(cfg["interface"], cfg["cidr"])
                 result = arpscan.run(
@@ -67,6 +71,7 @@ class Scanner:
                     retry=cfg["arp_retry"], timeout_ms=cfg["arp_timeout_ms"],
                     overall_timeout=cfg["scan_timeout_seconds"],
                 )
+                result = arpscan.with_vendors(result, self.cfg.data_dir)
             stats = engine.apply_scan(self.conn, result.hosts, duplicates=result.duplicates)
         except (arpscan.ScanError, LookupError) as exc:
             status = "timeout" if isinstance(exc, arpscan.ScanTimeout) else "error"

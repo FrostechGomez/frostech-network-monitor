@@ -180,6 +180,36 @@ def cmd_bench(args, cfg) -> int:
     return bench.main(args, cfg)
 
 
+def cmd_oui(args, cfg) -> int:
+    from . import oui
+    if args.action == "update":
+        print("downloading the IEEE registries (MA-L, MA-M, MA-S, IAB)…", flush=True)
+        try:
+            entries = oui.fetch_ieee()
+        except (OSError, oui.OuiError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        path = Path(cfg.data_dir) / oui.FILENAME
+        try:
+            gid = path.parent.stat().st_gid
+        except OSError:
+            gid = None
+        oui.write_atomic(path, oui.build(entries), gid=gid if os.geteuid() == 0 else None)
+        print(f"saved {len(entries)} prefixes to {path}; the scanner uses it from the next scan")
+        return 0
+    if args.action == "lookup":
+        for mac in args.macs:
+            print(f"{mac}\t{oui.lookup(mac, cfg.data_dir) or '-'}")
+        return 0
+    db = oui.database(cfg.data_dir)
+    if db is None:
+        print("no vendor database found", file=sys.stderr)
+        return 1
+    where = "downloaded" if db.path != oui.BUNDLED else "bundled"
+    print(f"{db.info} · {len(db)} prefixes · {where} · {db.path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="fnmctl", description="Frostech Network Monitor admin tool")
     p.add_argument("--version", action="version", version=__version__)
@@ -212,12 +242,15 @@ def main(argv: list[str] | None = None) -> int:
     bn.add_argument("--window", type=int, default=60, help="live: seconds to sample service CPU")
     bn.add_argument("--hours", type=int, default=24, help="live: scan history to summarise")
     bn.add_argument("-o", "--out", help="also write the full report as JSON")
+    ou = sub.add_parser("oui", help="MAC vendor database: status, update from the IEEE, lookup")
+    ou.add_argument("action", nargs="?", choices=("status", "update", "lookup"), default="status")
+    ou.add_argument("macs", nargs="*", help="lookup: MAC addresses")
     args = p.parse_args(argv)
     os.umask(0o007)  # DB files must stay group-writable for both services
     cfg = load_config()
     handler = {"init": cmd_init, "setup-code": cmd_setup_code, "reset-password": cmd_reset_password,
                "backup": cmd_backup, "restore": cmd_restore, "scan-once": cmd_scan_once, "bench": cmd_bench,
-               "dev": cmd_dev}[args.cmd]
+               "dev": cmd_dev, "oui": cmd_oui}[args.cmd]
     return handler(args, cfg)
 
 

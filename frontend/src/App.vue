@@ -85,7 +85,7 @@ watch(() => session.user, (u) => { if (u) refreshOverview() })
 const nav = computed(() => [
   { to: '/overview', label: 'nav.overview', icon: LayoutDashboard },
   { to: '/devices', label: 'nav.devices', icon: MonitorSmartphone },
-  { to: '/pending', label: 'nav.pending', icon: ListChecks, badge: store.overview?.summary?.pending || 0 },
+  { to: '/identify', label: 'nav.pending', icon: ListChecks, badge: store.overview?.summary?.pending || 0 },
   { to: '/activity', label: 'nav.activity', icon: Activity },
   { to: '/settings', label: 'nav.settings', icon: Settings },
 ])

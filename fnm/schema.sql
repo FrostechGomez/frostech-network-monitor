@@ -53,7 +53,11 @@ CREATE TABLE IF NOT EXISTS devices (
     manufacturer      TEXT,                   -- as the device announces itself (UPnP)
     category_source   TEXT,                   -- user|auto|NULL (auto never overrides user)
     category_reason   TEXT,                   -- why auto chose it, e.g. 'mdns:_googlecast._tcp'
-    ha_publish        INTEGER                 -- Home Assistant: NULL default, 1 always, 0 never
+    ha_publish        INTEGER,                -- Home Assistant: NULL default, 1 always, 0 never
+    os                TEXT,                   -- from DHCP (fnm-dhcp), e.g. 'Android 14', 'Windows'
+    web_title         TEXT,                   -- its admin page: <title> or login realm
+    web_server        TEXT,                   -- its admin page: Server header
+    web_port          INTEGER                 -- port that answered (80, 443 or 8080)
 );
 CREATE INDEX IF NOT EXISTS idx_devices_trust ON devices(trust);
 CREATE INDEX IF NOT EXISTS idx_devices_presence ON devices(presence);
@@ -133,7 +137,7 @@ CREATE INDEX IF NOT EXISTS idx_login_attempts ON login_attempts(ip, ts);
 -- Host names discovered by fnm-names, one row per device and source.
 CREATE TABLE IF NOT EXISTS device_names (
     device_id   INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
-    source      TEXT NOT NULL CHECK (source IN ('dhcp','mdns','netbios','dns')),
+    source      TEXT NOT NULL CHECK (source IN ('router','dhcp','mdns','netbios','dns')),
     name        TEXT NOT NULL,
     first_seen  INTEGER NOT NULL,
     last_seen   INTEGER NOT NULL,
@@ -172,3 +176,43 @@ CREATE TABLE IF NOT EXISTS device_macs (
     last_seen   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_device_macs_device ON device_macs(device_id);
+
+-- What fnm-dhcp heard from each MAC when it joined the network (passive, client
+-- messages only). Keyed by MAC, not device: the DHCP request usually arrives
+-- before the scanner has seen the device.
+CREATE TABLE IF NOT EXISTS dhcp_clients (
+    mac           TEXT PRIMARY KEY,
+    hostname      TEXT,
+    vendor_class  TEXT,                       -- option 60
+    fingerprint   TEXT,                       -- option 55, "1,3,6,15,…"
+    os            TEXT,
+    requested_ip  TEXT,
+    first_seen    INTEGER NOT NULL,
+    last_seen     INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dhcp_clients_seen ON dhcp_clients(last_seen);
+
+-- What the home router says about each client (optional, fnm.router; read only).
+CREATE TABLE IF NOT EXISTS router_clients (
+    mac           TEXT PRIMARY KEY,
+    ip            TEXT,
+    hostname      TEXT,                       -- what the device sent
+    label         TEXT,                       -- what a person called it in the router
+    interface     TEXT,                       -- wifi | wired
+    ssid          TEXT,
+    active        INTEGER,
+    first_seen    INTEGER NOT NULL,
+    last_seen     INTEGER NOT NULL
+);
+
+-- Connection history: one row per stretch of time a device answered scans.
+-- Opened when a device appears or comes back, closed with its last answer
+-- when it goes offline. While open, devices.last_seen is its end so far.
+CREATE TABLE IF NOT EXISTS connections (
+    id          INTEGER PRIMARY KEY,
+    device_id   INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER                       -- NULL while the device is connected
+);
+CREATE INDEX IF NOT EXISTS idx_connections_device ON connections(device_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_connections_open ON connections(device_id) WHERE ended_at IS NULL;

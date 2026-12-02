@@ -89,6 +89,8 @@
           </form>
         </section>
 
+        <ConnectionHistory :device-id="dev.id" :last-seen="dev.last_seen" />
+
         <section class="panel">
           <div class="panel-h"><h2 class="panel-t">{{ t('detail.timeline') }}</h2></div>
           <ul v-if="dev.events.length" class="max-h-[460px] overflow-y-auto divide-y divide-[var(--border)] border-t border-line"><EventItem v-for="e in dev.events" :key="e.id" :event="e" /></ul>
@@ -105,6 +107,8 @@
             <div v-if="dev.is_random_mac" class="notice notice-warn !text-[12.5px] my-2"><Shuffle :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('devices.random_mac_hint') }}</div>
             <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
+            <div v-if="dev.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
+            <div v-if="dev.web_port" class="dl-row"><dt>{{ t('ident.web') }}</dt><dd class="min-w-0 text-right"><a :href="webUrl" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline break-words">{{ dev.web_title || webUrl }}</a><div v-if="dev.web_server" class="text-[12px] text-ink-3 break-all">{{ dev.web_server }}</div></dd></div>
             <div v-if="dev.model" class="dl-row"><dt>{{ t('ident.model') }}</dt><dd class="break-words">{{ dev.model }}</dd></div>
             <div v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="dl-row"><dt>{{ t('ident.manufacturer') }}</dt><dd class="break-words">{{ dev.manufacturer }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.category') }}</dt><dd>{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="tag ml-1.5" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"><Sparkles :size="11" aria-hidden="true" />{{ t('ident.auto') }}</span></dd></div>
@@ -131,6 +135,26 @@
             </li>
           </ul>
           <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('ident.services_none') }}</p>
+        </section>
+
+        <section v-if="dev.router" class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('ident.router') }}</h2></div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div v-if="dev.router.label" class="dl-row"><dt>{{ t('ident.router_label') }}</dt><dd class="break-all">{{ dev.router.label }}</dd></div>
+            <div v-if="dev.router.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.router.hostname }}</dd></div>
+            <div v-if="dev.router.interface" class="dl-row"><dt>{{ t('identify.clue_connection') }}</dt><dd>{{ t('identify.conn_' + dev.router.interface) }}<span v-if="dev.router.ssid"> · {{ dev.router.ssid }}</span></dd></div>
+            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.router.last_seen)">{{ fmtRelative(dev.router.last_seen) }}</dd></div>
+          </dl>
+        </section>
+        <section v-if="dev.dhcp" class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('ident.dhcp') }}</h2></div>
+          <dl class="px-5 pb-3 text-[13px]">
+            <div v-if="dev.dhcp.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.dhcp.hostname }}</dd></div>
+            <div v-if="dev.dhcp.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd>{{ dev.dhcp.os }}</dd></div>
+            <div v-if="dev.dhcp.vendor_class" class="dl-row"><dt>{{ t('ident.dhcp_client') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.vendor_class }}</dd></div>
+            <div v-if="dev.dhcp.fingerprint" class="dl-row"><dt>{{ t('ident.dhcp_fp') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.fingerprint }}</dd></div>
+            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.dhcp.last_seen)">{{ fmtRelative(dev.dhcp.last_seen) }}</dd></div>
+          </dl>
         </section>
 
         <section class="panel">
@@ -170,6 +194,7 @@ import DuplicateNotice from '../components/DuplicateNotice.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import PresenceDot from '../components/PresenceDot.vue'
 import EventItem from '../components/EventItem.vue'
+import ConnectionHistory from '../components/ConnectionHistory.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { autoReason, deviceLabel as label, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
@@ -179,6 +204,13 @@ import { loadMeta, refreshOverview } from '../lib/store'
 const props = defineProps({ id: String })
 const router = useRouter()
 const dev = ref(null)
+const webUrl = computed(() => {
+  const d = dev.value
+  if (!d?.web_port || !d.ip) return ''
+  const https = d.web_port === 443 || d.web_port === 8443
+  const std = (https && d.web_port === 443) || (!https && d.web_port === 80)
+  return `${https ? 'https' : 'http'}://${d.ip}${std ? '' : ':' + d.web_port}/`
+})
 const error = ref(null)
 const busy = ref(false)
 const saveError = ref('')

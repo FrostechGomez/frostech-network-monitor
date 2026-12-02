@@ -10,7 +10,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 7
 
 # Statements that bring an existing database from version N-1 to N. They only
 # touch columns: new tables and indexes come from ``schema.sql`` (CREATE IF NOT
@@ -31,6 +31,50 @@ MIGRATIONS: dict[int, list[str]] = {
         "ALTER TABLE devices ADD COLUMN ha_publish INTEGER",
         # Before 0.4 only people set categories: keep them out of reach of the classifier.
         "UPDATE devices SET category_source='user' WHERE category!='unknown'",
+    ],
+    4: [
+        "ALTER TABLE devices ADD COLUMN os TEXT",
+    ],
+    5: [
+        "ALTER TABLE devices ADD COLUMN web_title TEXT",
+        "ALTER TABLE devices ADD COLUMN web_server TEXT",
+        "ALTER TABLE devices ADD COLUMN web_port INTEGER",
+    ],
+    6: [            # names from the router's client list ("router"); router_clients is in schema.sql
+        # (a database older than v2 has no device_names yet: create it so the copy works)
+        "CREATE TABLE IF NOT EXISTS device_names (device_id INTEGER NOT NULL, source TEXT NOT NULL,"
+        " name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,"
+        " PRIMARY KEY (device_id, source))",
+        "CREATE TABLE device_names_v6 ("
+        " device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,"
+        " source TEXT NOT NULL CHECK (source IN ('router','dhcp','mdns','netbios','dns')),"
+        " name TEXT NOT NULL, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL,"
+        " PRIMARY KEY (device_id, source))",
+        "INSERT INTO device_names_v6 SELECT device_id, source, name, first_seen, last_seen FROM device_names",
+        "DROP TABLE device_names",
+        "ALTER TABLE device_names_v6 RENAME TO device_names",
+    ],
+    7: [            # connection history, rebuilt from the presence events still kept
+        "CREATE TABLE IF NOT EXISTS connections (id INTEGER PRIMARY KEY,"
+        " device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,"
+        " started_at INTEGER NOT NULL, ended_at INTEGER)",
+        "INSERT INTO connections(device_id, started_at, ended_at)"
+        " SELECT s.device_id, s.ts, (SELECT COALESCE(json_extract(o.data, '$.last_seen'), o.ts)"
+        "  FROM events o WHERE o.device_id=s.device_id AND o.type='device_offline' AND o.ts>=s.ts"
+        "  ORDER BY o.ts, o.id LIMIT 1)"
+        " FROM events s JOIN devices d ON d.id=s.device_id"
+        " WHERE s.type IN ('device_new', 'device_returned', 'baseline_device') ORDER BY s.ts, s.id",
+        # offline devices whose closing event was pruned end at their last answer
+        "UPDATE connections SET ended_at=(SELECT last_seen FROM devices d WHERE d.id=connections.device_id)"
+        " WHERE ended_at IS NULL AND device_id IN (SELECT id FROM devices WHERE presence!='online')",
+        # at most one open stretch per device
+        "UPDATE connections SET ended_at=started_at WHERE ended_at IS NULL AND id NOT IN"
+        " (SELECT MAX(id) FROM connections WHERE ended_at IS NULL GROUP BY device_id)",
+        # online devices with no open stretch (their events were pruned)
+        "INSERT INTO connections(device_id, started_at)"
+        " SELECT d.id, COALESCE((SELECT MAX(c.ended_at) FROM connections c WHERE c.device_id=d.id), d.first_seen)"
+        " FROM devices d WHERE d.presence='online'"
+        " AND d.id NOT IN (SELECT device_id FROM connections WHERE ended_at IS NULL)",
     ],
 }
 

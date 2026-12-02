@@ -19,14 +19,18 @@ export function fmtRelative(ts) {
   return fmtDate(ts)
 }
 
+// Page titles that classify a device but make a poor name ("WEB SERVICE" is Dahua's).
+const weakWebTitle = (s) => !s || /^web service$/i.test(s)
+
 export function deviceName(d) {
-  return d?.name || d?.device_name || d?.hostname || d?.device_hostname || d?.vendor || d?.device_vendor || t('devices.unnamed')
+  const web = weakWebTitle(d?.web_title) ? null : d.web_title
+  return d?.name || d?.device_name || d?.hostname || d?.device_hostname || web || d?.vendor || d?.device_vendor || t('devices.unnamed')
 }
 
 /** Secondary line under a device name: whatever the title did not already show. */
 export function deviceSubtitle(d) {
   const primary = deviceName(d)
-  const parts = [d?.hostname, d?.model || d?.vendor].filter((v) => v && v !== primary)
+  const parts = [d?.hostname, d?.model || d?.web_title || d?.vendor].filter((v) => v && v !== primary)
   return parts.length ? parts.join(' · ') : t('cat.' + (d?.category || 'unknown'))
 }
 

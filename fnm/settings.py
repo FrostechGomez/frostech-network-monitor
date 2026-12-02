@@ -101,6 +101,8 @@ SPECS: dict[str, Spec] = {
     "names_refresh_hours": Spec(6, _int_range(1, 168)),
     # identification (fnm-names): services, model and automatic category
     "identify_enabled": Spec(True, _bool),
+    # passive DHCP listening (fnm-dhcp): names and OS that devices announce when they join
+    "dhcp_listen": Spec(True, _bool),
     # duplicates: merge a new private-MAC device into its only match without asking
     "merge_auto": Spec(False, _bool),
     # retention
@@ -132,6 +134,14 @@ SPECS: dict[str, Spec] = {
     "ha_username": Spec("", _short_str(128)),
     "ha_discovery_prefix": Spec("homeassistant", _topic_prefix),
     "ha_publish": Spec("approved", _choice("approved", "all", "selected")),
+    # router client list (fnm.router, read only); the password lives in secrets.json
+    "router_enabled": Spec(False, _bool),
+    "router_kind": Spec("openwrt", _choice("openwrt", "mikrotik", "fritzbox", "unifi")),
+    "router_host": Spec("", _host),
+    "router_port": Spec(0, _int_range(0, 65535)),             # 0 = the kind's default
+    "router_username": Spec("", _short_str(128)),
+    "router_site": Spec("default", _short_str(64)),
+    "router_interval_minutes": Spec(5, _int_range(1, 1440)),
 }
 
 

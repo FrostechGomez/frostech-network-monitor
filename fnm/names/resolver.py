@@ -33,7 +33,8 @@ from .. import __version__, simulator
 from .. import settings as settings_mod
 from ..config import Config, load_config
 from ..db import connect, init_db, now, transaction
-from . import dns, dnssd, mdns, netbios, ssdp, store
+from ..dhcp import store as dhcp_store
+from . import dns, dnssd, mdns, netbios, ssdp, store, web
 from .leases import LeaseFile
 
 log = logging.getLogger("fnm.names")
@@ -52,6 +53,7 @@ class Found:
     services: dict[str, dict[str, str | None]] = field(default_factory=dict)  # mdns|ssdp -> {type: name}
     model: str | None = None
     manufacturer: str | None = None
+    web: web.WebInfo | None = None
 
 
 # (mac, ip) -> Found (or just {source: name}, accepted for simple callers/tests)
@@ -78,6 +80,7 @@ def network_lookup(sources: set[str], server: str | None, identify: bool = False
                     out.services["ssdp"] = {desc["deviceType"][:120]: desc.get("friendlyName")}
                 out.model = out.model or desc.get("modelName")
                 out.manufacturer = desc.get("manufacturer")
+            out.web = web.lookup(ip)
         return out
     return run
 
@@ -90,6 +93,8 @@ def simulated_lookup(sources: set[str], identify: bool = False) -> Lookup:
             ident = simulator.identity(mac)
             out.services = {k: v for k, v in ident.items() if k in ("mdns", "ssdp")}
             out.model, out.manufacturer = ident.get("model"), ident.get("manufacturer")
+            if ident.get("web"):
+                out.web = web.WebInfo(**ident["web"])
         return out
     return run
 
@@ -105,6 +110,8 @@ class Resolver:
         self._pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="fnm-names")
         self._upnp: dict[str, str] = {}
         self._upnp_at = 0.0
+        self._dhcp_since = 0
+        self._reclassified = False
 
     # ---- state -----------------------------------------------------------
     def _state(self, **fields) -> None:
@@ -113,10 +120,8 @@ class Resolver:
         self.conn.execute(f"UPDATE resolver_state SET {cols} WHERE id=1", tuple(fields.values()))
 
     def available_sources(self) -> list[str]:
-        out = ["mdns", "netbios", "dns"]
-        if self.cfg.simulation or self.leases.configured:
-            out.insert(0, "dhcp")
-        return out
+        # "dhcp" is always usable: fnm-dhcp listens, and a lease file adds to it.
+        return ["dhcp", "mdns", "netbios", "dns"]
 
     # ---- one cycle -------------------------------------------------------
     def _apply_leases(self, ts: int) -> int:
@@ -130,6 +135,17 @@ class Resolver:
                     changed += 1
         return changed
 
+    def _apply_dhcp(self, ts: int) -> int:
+        """Copy what fnm-dhcp heard since the last cycle onto the matching devices."""
+        since, self._dhcp_since = self._dhcp_since, ts
+        changed = 0
+        with transaction(self.conn):
+            for dev_id in dhcp_store.devices_heard_since(self.conn, since):
+                if dhcp_store.apply(self.conn, dev_id, ts):
+                    store.auto_classify(self.conn, dev_id, ts)
+                    changed += 1
+        return changed
+
     def run_once(self) -> dict:
         cfg = settings_mod.get_all(self.conn)
         if not cfg["names_enabled"]:
@@ -139,6 +155,20 @@ class Resolver:
         sources = set(cfg["names_sources"])
         self._state(status="resolving", sources=json.dumps(self.available_sources()))
         resolved = self._apply_leases(ts) if "dhcp" in sources else 0
+        if "dhcp" in sources:
+            resolved += self._apply_dhcp(ts)
+        if not self._reclassified and cfg["identify_enabled"]:
+            # Once per start: rules, name ranking or the vendor database may be newer
+            # than the last run.
+            self._reclassified = True
+            with transaction(self.conn):
+                for (dev_id,) in self.conn.execute(
+                        "SELECT DISTINCT device_id FROM device_names").fetchall():
+                    store.refresh_best(self.conn, dev_id, ts)
+                for (dev_id,) in self.conn.execute(
+                        "SELECT id FROM devices WHERE category_source='auto'"
+                        " OR (category_source IS NULL AND category='unknown')").fetchall():
+                    store.auto_classify(self.conn, dev_id, ts)
 
         net_sources = sources - {"dhcp"}
         identify = bool(cfg["identify_enabled"])
@@ -168,6 +198,8 @@ class Resolver:
                             changed = store.save_services(self.conn, row["id"], source, services, ts) or changed
                         changed = store.set_identity(self.conn, row["id"], found.model,
                                                      found.manufacturer) or changed
+                        if found.web is not None and found.web.found:
+                            changed = store.set_web(self.conn, row["id"], found.web) or changed
                         store.auto_classify(self.conn, row["id"], ts)
                     if changed:
                         resolved += 1

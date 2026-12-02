@@ -21,6 +21,7 @@ def test_secret_store_permissions(tmp_path):
     s.set("telegram_bot_token", "123:abc")
     assert s.get("telegram_bot_token") == "123:abc"
     assert (tmp_path / "secrets.json").stat().st_mode & 0o777 == 0o600
-    assert s.status() == {"telegram_bot_token": True, "smtp_password": False, "mqtt_password": False}
+    assert s.status() == {"telegram_bot_token": True, "smtp_password": False, "mqtt_password": False,
+                        "router_password": False}
     s.set("telegram_bot_token", None)
     assert s.status()["telegram_bot_token"] is False

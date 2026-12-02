@@ -1,0 +1,47 @@
+[Unit]
+Description=Frostech Network Monitor - passive DHCP listener (device names and operating systems)
+Documentation=https://github.com/FrostechGomez/frostech-network-monitor
+After=network-online.target fnm-scanner.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fnm-scan
+Group=fnm
+Environment=FNM_CONFIG=/etc/fnm/fnm.toml
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/fnm/venv/bin/fnm-dhcp
+Restart=on-failure
+RestartSec=15
+UMask=0007
+Nice=5
+
+# Only listens: one AF_PACKET socket with a kernel filter for DHCP client
+# broadcasts (UDP to port 67). It never sends a packet and has no IP traffic.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_PACKET AF_NETLINK AF_UNIX AF_INET
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fnm
+InaccessiblePaths=-/var/lib/fnm/secrets.json
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=60M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

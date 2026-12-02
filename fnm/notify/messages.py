@@ -16,7 +16,7 @@ T = {
         "service_started": "▶️ Servicio iniciado",
         "test": "🧪 Notificación de prueba",
         "test_body": "Si lees esto, la integración funciona correctamente.",
-        "baseline_body": "Se registraron {n} dispositivos en el primer escaneo. Revísalos en «Pendientes de revisión».",
+        "baseline_body": "Se registraron {n} dispositivos en el primer escaneo. Revísalos en «Identificar».",
         "name": "Nombre", "ip": "IP", "mac": "MAC", "vendor": "Fabricante", "trust": "Confianza",
         "first_seen": "Primera detección", "last_seen": "Última detección", "category": "Categoría",
         "owner": "Propietario", "random_mac": "MAC privada/aleatoria", "old_ip": "IP anterior",
@@ -36,7 +36,16 @@ T = {
         "simulation": "[SIMULACIÓN · datos ficticios]",
         "possibly": "Posiblemente es", "btn_merge": "🔗 Fusionar",
         "merged_ok": "Fusionado con «{name}».", "merge_failed": "No se pudo fusionar.",
-        "model": "Modelo",
+        "model": "Modelo", "os": "Sistema",
+        "probably": "Probablemente", "why": "Por qué",
+        "conf_high": "seguro", "conf_medium": "probable", "conf_low": "pista",
+        "guess_private": "un móvil, tableta u ordenador (usa MAC privada)",
+        "guess_none": "no lo sé: no anuncia nombre ni servicios",
+        "by_model": "por el modelo «{value}»", "by_mdns": "porque anuncia {value}",
+        "by_upnp": "por su tipo UPnP ({value})", "by_hostname": "por el nombre «{value}»",
+        "by_vendor": "por el fabricante «{value}»", "by_os": "porque su sistema es {value}",
+        "by_web": "por su página web «{value}»", "by_user": "categoría elegida por ti",
+        "find_hint": "Si no sabes cuál es, usa «Buscar desconectando» en Identificar.",
     },
     "en": {
         "device_new": "🆕 New device detected",
@@ -48,7 +57,7 @@ T = {
         "service_started": "▶️ Service started",
         "test": "🧪 Test notification",
         "test_body": "If you can read this, the integration works.",
-        "baseline_body": "{n} devices were registered in the first scan. Review them under “Pending review”.",
+        "baseline_body": "{n} devices were registered in the first scan. Review them under “Identify”.",
         "name": "Name", "ip": "IP", "mac": "MAC", "vendor": "Vendor", "trust": "Trust",
         "first_seen": "First seen", "last_seen": "Last seen", "category": "Category",
         "owner": "Owner", "random_mac": "Private/random MAC", "old_ip": "Old IP",
@@ -68,8 +77,43 @@ T = {
         "simulation": "[SIMULATION · fictitious data]",
         "possibly": "Possibly", "btn_merge": "🔗 Merge",
         "merged_ok": "Merged into “{name}”.", "merge_failed": "Could not merge.",
-        "model": "Model",
+        "model": "Model", "os": "System",
+        "probably": "Probably", "why": "Why",
+        "conf_high": "sure", "conf_medium": "likely", "conf_low": "hint",
+        "guess_private": "a phone, tablet or laptop (it uses a private MAC)",
+        "guess_none": "not sure: it announces no name or services",
+        "by_model": "from its model “{value}”", "by_mdns": "because it announces {value}",
+        "by_upnp": "from its UPnP type ({value})", "by_hostname": "from its name “{value}”",
+        "by_vendor": "from its vendor “{value}”", "by_os": "because it runs {value}",
+        "by_web": "from its web page “{value}”", "by_user": "category chosen by you",
+        "find_hint": "Not sure which one it is? Use “Find by unplugging” under Identify.",
     },
+}
+
+
+CATEGORIES = {
+    "es": {"router": "router", "access_point": "punto de acceso", "switch": "switch", "server": "servidor",
+           "nas": "NAS", "computer": "ordenador", "laptop": "portátil", "phone": "teléfono",
+           "tablet": "tableta", "tv": "televisión", "media": "reproductor multimedia", "console": "consola",
+           "printer": "impresora", "camera": "cámara", "iot": "dispositivo IoT", "smart_home": "domótica",
+           "speaker": "altavoz", "wearable": "wearable", "vm": "máquina virtual", "other": "otro"},
+    "en": {"router": "router", "access_point": "access point", "switch": "switch", "server": "server",
+           "nas": "NAS", "computer": "computer", "laptop": "laptop", "phone": "phone",
+           "tablet": "tablet", "tv": "TV", "media": "media player", "console": "console",
+           "printer": "printer", "camera": "camera", "iot": "IoT device", "smart_home": "smart home",
+           "speaker": "speaker", "wearable": "wearable", "vm": "virtual machine", "other": "other"},
+}
+
+# Friendly names for the services that classify devices (product names: not translated).
+SERVICES = {
+    "_ipp._tcp": "IPP", "_ipps._tcp": "IPPS", "_printer._tcp": "LPD", "_pdl-datastream._tcp": "RAW 9100",
+    "_uscan._tcp": "eSCL", "_scanner._tcp": "Scanner", "_googlecast._tcp": "Google Cast",
+    "_amzn-wplay._tcp": "Fire TV", "_mediaremotetv._tcp": "Apple TV Remote", "_airplay._tcp": "AirPlay",
+    "_sonos._tcp": "Sonos", "_spotify-connect._tcp": "Spotify Connect", "_raop._tcp": "AirPlay Audio",
+    "_axis-video._tcp": "Axis Video", "_onvif._tcp": "ONVIF", "_hap._tcp": "HomeKit", "_hue._tcp": "Philips Hue",
+    "_shelly._tcp": "Shelly", "_matter._tcp": "Matter", "_matterc._udp": "Matter", "_esphomelib._tcp": "ESPHome",
+    "_arduino._tcp": "Arduino", "_adisk._tcp": "Time Machine", "_zimaos._tcp": "ZimaOS",
+    "_home-assistant._tcp": "Home Assistant", "_apple-mobdev2._tcp": "Apple Sync", "_workstation._tcp": "Workstation",
 }
 
 
@@ -87,7 +131,39 @@ def fmt_ts(ts: int | None) -> str:
 def device_label(dev: dict | None, lang: str) -> str:
     if not dev:
         return t(lang, "unknown")
-    return dev.get("name") or dev.get("hostname") or dev.get("vendor") or dev.get("mac") or t(lang, "unknown")
+    web = dev.get("web_title")
+    if web and web.lower() == "web service":      # Dahua's title: the vendor says more
+        web = None
+    return (dev.get("name") or dev.get("hostname") or web or dev.get("vendor")
+            or dev.get("mac") or t(lang, "unknown"))
+
+
+def guess_rows(guess: dict | None, lang: str, shown_vendor: str | None = None) -> list[tuple[str, str]]:
+    """«Probablemente: teléfono · Apple (seguro)» and «Por qué: …» for a new device.
+
+    The brand is left out when the alert already shows it as the vendor.
+    """
+    if not guess:
+        return []
+    cats = CATEGORIES.get(lang, CATEGORIES["en"])
+    if guess.get("category") and guess["category"] != "unknown":
+        what = cats.get(guess["category"], guess["category"])
+        if guess.get("brand") and guess["brand"] != shown_vendor:
+            what += f" · {guess['brand']}"
+        conf = guess.get("confidence")
+        if conf in ("high", "medium", "low"):
+            what += f" ({t(lang, 'conf_' + conf)})"
+        kind, value = guess.get("kind"), guess.get("value") or ""
+        if kind == "mdns":
+            value = SERVICES.get(value, value)
+        elif kind == "upnp":
+            value = value.split(":")[-2] if value.count(":") >= 2 else value
+        why = t(lang, "by_" + kind, value=value) if kind and ("by_" + kind) in T["en"] else ""
+        return [(t(lang, "probably"), what)] + ([(t(lang, "why"), why)] if why else [])
+    if guess.get("kind") == "private_mac":
+        return [(t(lang, "probably"), t(lang, "guess_private")), ("", t(lang, "find_hint"))]
+    what = f"{guess['brand']} · " if guess.get("brand") and guess["brand"] != shown_vendor else ""
+    return [(t(lang, "probably"), what + t(lang, "guess_none")), ("", t(lang, "find_hint"))]
 
 
 def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple[str, str]]]:
@@ -115,8 +191,12 @@ def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple
         ]
         if device.get("model"):
             rows.insert(4, (t(lang, "model"), device["model"]))
+        if device.get("os"):
+            rows.insert(4, (t(lang, "os"), device["os"]))
         if device.get("is_random_mac"):
             rows.append((t(lang, "random_mac"), "✓"))
+    if type_ == "device_new" and event.get("guess"):
+        rows[1:1] = guess_rows(event["guess"], lang, device.get("vendor") if device else None)      # right after the name
     if event.get("possibly"):
         rows.append((t(lang, "possibly"), device_label(event["possibly"], lang)))
     if type_ == "ip_changed":

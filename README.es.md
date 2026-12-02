@@ -8,11 +8,11 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 - 🗂️ Inventario: nombre, categoría, propietario, icono, notas, historial de IP y de eventos
 - 🛡️ Clasificación administrativa: Pendiente · Aprobado · Sospechoso
 - 📈 Dashboard con métricas reales, gráficas, modo claro/oscuro, español/inglés
-- 🏷️ Identificación automática: nombres de host, servicios anunciados (mDNS/UPnP), modelo y categoría; fusión de los duplicados que crean las MAC privadas
+- 🏷️ Identificación automática: nombres de host, escucha de DHCP, página web, servicios anunciados (mDNS/UPnP), modelo y categoría; pantalla «Identificar» con «Buscar desconectando»; nombres desde el router (OpenWrt, MikroTik, Fritz!Box, UniFi); fusión de los duplicados que crean las MAC privadas
 - 🏠 Integración opcional con Home Assistant por MQTT (rastreadores de presencia y sensores)
 - 🔔 Notificaciones opcionales por Telegram (con botones: aprobar, sospechoso, renombrar, detalles, ignorar) y correo SMTP
 - 🔒 Login obligatorio, sin contraseña por defecto, escáner aislado con privilegios mínimos
-- 🪶 Pensado para Raspberry Pi 3B (1 GB). Sin Docker, sin Node.js en la Pi, sin CDNs
+- 🪶 Pensado para Raspberry Pi 3B (1 GB): sin Node.js en la Pi ni CDNs. También como contenedor Docker para NAS y servidores Linux ([guía](docs/11-docker.md))
 
 > **FNM no es un IDS, firewall ni NAC.** No bloquea ni expulsa dispositivos. Clasificar un dispositivo como “sospechoso” es una anotación, no un control de acceso. Lee [las limitaciones](docs/09-limitaciones.md).
 
@@ -48,14 +48,24 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 ### Primeros pasos
 1. En **Ajustes → Red y escaneo** confirma la interfaz (normalmente automática).
 2. El primer escaneo crea una **línea base**: registra todo lo que hay sin enviarte una alerta por cada dispositivo.
-3. Ve a **Pendientes** y aprueba lo que reconozcas.
+3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
+
+### Con Docker (NAS o servidor Linux)
+```bash
+git clone https://github.com/FrostechGomez/frostech-network-monitor.git && cd frostech-network-monitor
+docker compose up -d --build
+docker compose exec fnm fnmctl setup-code
+```
+Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía de Docker](docs/11-docker.md).
 
 ## Actualizar
 ```bash
 cd frostech-network-monitor && sudo ./update.sh
 ```
 Hace un respaldo automático y conserva la configuración y los datos.
+
+FNM incluye su propia base de fabricantes del IEEE, que se renueva con cada versión. Para actualizarla antes: `sudo fnmctl oui update`.
 
 ## Respaldo y restauración
 ```bash
@@ -73,7 +83,7 @@ sudo ./uninstall.sh --purge    # borra también inventario y configuración
 ## Comandos útiles
 | Comando | Para qué |
 |---|---|
-| `sudo systemctl status fnm-web fnm-scanner fnm-names` | Estado de los servicios |
+| `sudo systemctl status fnm-web fnm-scanner fnm-names fnm-dhcp` | Estado de los servicios |
 | `sudo journalctl -u fnm-names -f` | Registro del servicio de nombres de host |
 | `sudo journalctl -u fnm-scanner -f` | Registro del escáner en vivo |
 | `sudo fnmctl reset-password admin` | Restablecer la contraseña |
@@ -90,7 +100,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).

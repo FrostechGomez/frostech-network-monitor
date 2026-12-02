@@ -18,7 +18,8 @@ UMask=0007
 Nice=5
 
 # No capabilities at all: mDNS/DNS-SD/NetBIOS/DNS lookups are ordinary unicast UDP,
-# SSDP is one multicast datagram and UPnP descriptions are plain HTTP to the LAN.
+# SSDP is one multicast datagram, and UPnP descriptions and the device's own admin
+# page (one GET / to port 80, 443 or 8080) are plain HTTP(S) to the LAN.
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=

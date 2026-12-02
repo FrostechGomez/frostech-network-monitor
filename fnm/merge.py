@@ -19,12 +19,11 @@ from typing import Any
 
 from .db import add_event, now, transaction
 from .names import store
+from .names.clean import GENERIC_NAMES
 
 SILENT = 2
 # Default host names shared by many unrelated devices: never evidence of identity.
-GENERIC = {"iphone", "ipad", "android", "localhost", "galaxy", "pixel", "espressif", "esp",
-           "unknown", "host", "device", "mac", "macbook", "macbook-pro", "macbook-air",
-           "imac", "windows", "desktop", "laptop", "android-phone", "watch"}
+GENERIC = GENERIC_NAMES
 
 
 def _usable(hostname: str | None) -> bool:
@@ -97,6 +96,10 @@ def merge(conn: sqlite3.Connection, target_id: int, source_id: int, actor: str,
             " last_seen=MAX(device_services.last_seen, excluded.last_seen),"
             " name=COALESCE(device_services.name, excluded.name)", (target_id, source_id))
         conn.execute("UPDATE device_macs SET device_id=? WHERE device_id=?", (target_id, source_id))
+        # Connection history: both histories, and only the newer device's stretch stays open.
+        conn.execute("UPDATE connections SET ended_at=MAX(started_at, ?) WHERE device_id=? AND ended_at IS NULL",
+                     ((src if newer is tgt else tgt)["last_seen"], (source_id if newer is tgt else target_id)))
+        conn.execute("UPDATE connections SET device_id=? WHERE device_id=?", (target_id, source_id))
         conn.execute("DELETE FROM devices WHERE id=?", (source_id,))
         conn.execute("INSERT OR REPLACE INTO device_macs(mac, device_id, first_seen, last_seen)"
                      " VALUES (?, ?, ?, ?)",

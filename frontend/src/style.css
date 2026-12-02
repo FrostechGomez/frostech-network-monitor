@@ -154,6 +154,14 @@ a { text-underline-offset: 3px; }
   .table-x tbody tr.row-link { @apply cursor-pointer; }
   .table-x tbody tr.row-link:hover td { background: var(--surface-2); }
 
+  /* «Identificar»: how sure FNM is, and one clue per chip. */
+  .conf { @apply inline-flex items-center h-5 px-1.5 mr-1.5 rounded text-[11.5px] font-medium align-[1px]; }
+  .conf-high { @apply bg-ok-soft text-ok; }
+  .conf-medium { background: var(--accent-soft); color: var(--accent); }
+  .conf-low { @apply bg-warn-soft text-warn; }
+  .conf-none { @apply bg-surface-3 text-ink-3; }
+  .clue { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-line bg-surface-2 text-[12px] max-w-full; }
+
   .notice { @apply flex items-start gap-2.5 rounded-lg px-3.5 py-2.5 text-[13px]; }
   .notice-warn { @apply bg-warn-soft text-warn; }
   .notice-bad { @apply bg-bad-soft text-bad; }
