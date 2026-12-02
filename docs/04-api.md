@@ -24,6 +24,11 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/devices/{id}/duplicates` | ✓ | Dispositivos que parecen el mismo (mismo nombre de host, nunca en línea a la vez). Cada uno con `into` (el que se conserva) y `source` |
 | POST | `/devices/{id}/merge` | ✓ | `{source_id}`: fusiona `source_id` en `{id}` (que se conserva). Irreversible. 404 si alguno no existe, 422 `same_device` |
 | GET | `/duplicates` | ✓ | Sugerencias de fusión para los dispositivos pendientes: `{items: [{device_id, candidates}]}` |
+| GET | `/identify` | ✓ | Pantalla «Identificar»: dispositivos pendientes con `clues` (cada pista: `kind` name/model/web/service/manufacturer/vendor/os/private_mac, `source`, `value`) y `guess` (`category`, `kind`, `value`, `brand`, `confidence` high/medium/low/none), los más seguros primero |
+| POST | `/identify/watch` | ✓ | «Buscar desconectando»: recuerda qué dispositivos respondieron al último escaneo. `409 no_scan_yet` si aún no hay ninguno |
+| GET | `/identify/watch` | ✓ | `{active, started_at, watched, scans, gone: [… missed], appeared: […]}`; `gone` son los recordados que no respondieron al último escaneo (`missed`: cuántos seguidos), `appeared` los que respondieron y no estaban. Caduca a los 15 min (`expired`) |
+| POST | `/identify/watch/scan` | ✓ | Pide un escaneo ya si no hay otro esperando (`{queued}`). `409 no_watch` sin búsqueda activa |
+| DELETE | `/identify/watch` | ✓ | Termina la búsqueda |
 | POST | `/devices/bulk/trust` | ✓ | `ids[], trust` |
 | DELETE | `/devices/{id}` | ✓ | Elimina del inventario (queda evento de auditoría) |
 | GET | `/meta` | ✓ | Categorías, valores válidos |

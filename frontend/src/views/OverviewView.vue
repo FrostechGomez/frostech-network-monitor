@@ -59,7 +59,7 @@
             </router-link>
           </li>
         </ul>
-        <router-link v-if="s.pending" to="/pending" class="btn btn-sm mt-4 w-full sm:w-auto"><ListChecks :size="15" aria-hidden="true" />{{ t('overview.review') }}</router-link>
+        <router-link v-if="s.pending" to="/identify" class="btn btn-sm mt-4 w-full sm:w-auto"><ListChecks :size="15" aria-hidden="true" />{{ t('overview.review') }}</router-link>
       </div>
     </section>
 
@@ -179,7 +179,7 @@ const scannerState = computed(() => (!ov.value?.scanner?.alive ? 'offline' : ov.
 const scannerTone = computed(() => ({ idle: 'ok', scanning: 'accent', error: 'bad', offline: 'bad' }[scannerState.value] || 'mute'))
 const trustRows = computed(() => [
   { key: 'approved', count: s.value.approved, icon: ShieldCheck, cls: 'text-ok', to: { path: '/devices', query: { trust: 'approved' } } },
-  { key: 'pending', count: s.value.pending, icon: ShieldQuestion, cls: 'text-warn', to: '/pending' },
+  { key: 'pending', count: s.value.pending, icon: ShieldQuestion, cls: 'text-warn', to: '/identify' },
   { key: 'suspicious', count: s.value.suspicious, icon: ShieldAlert, cls: 'text-bad', to: { path: '/devices', query: { trust: 'suspicious' } } },
 ])
 const lastOnline = computed(() => [...(activity.value?.online || [])].reverse().find((v) => v !== null))

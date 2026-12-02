@@ -48,7 +48,7 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 ### Primeros pasos
 1. En **Ajustes → Red y escaneo** confirma la interfaz (normalmente automática).
 2. El primer escaneo crea una **línea base**: registra todo lo que hay sin enviarte una alerta por cada dispositivo.
-3. Ve a **Pendientes** y aprueba lo que reconozcas.
+3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
 
 ## Actualizar

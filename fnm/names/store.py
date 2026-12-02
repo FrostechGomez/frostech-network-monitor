@@ -103,6 +103,22 @@ def set_web(conn: sqlite3.Connection, device_id: int, info) -> bool:
     return cur.rowcount > 0
 
 
+def evidence(conn: sqlite3.Connection, device_id: int, dev=None):
+    """Everything FNM knows about a device, as :class:`fnm.classify.Evidence`."""
+    from ..classify import Evidence
+    if dev is None:
+        dev = conn.execute("SELECT hostname, vendor, model, manufacturer, os, web_title, web_server"
+                           " FROM devices WHERE id=?", (device_id,)).fetchone()
+    rows = conn.execute("SELECT source, type FROM device_services WHERE device_id=?",
+                        (device_id,)).fetchall()
+    return Evidence(
+        services=[r["type"] for r in rows if r["source"] == "mdns"],
+        upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
+        model=dev["model"], manufacturer=dev["manufacturer"],
+        hostname=dev["hostname"], vendor=dev["vendor"], os=dev["os"],
+        web=" · ".join(filter(None, (dev["web_title"], dev["web_server"]))) or None)
+
+
 def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | None:
     """Apply :func:`fnm.classify.classify` unless a person owns the category.
 
@@ -110,7 +126,7 @@ def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | No
     touches a category set by someone (``category_source='user'``).
     Returns the new category when it changed.
     """
-    from ..classify import Evidence, classify
+    from ..classify import classify
     dev = conn.execute(
         "SELECT category, category_source, category_reason, hostname, vendor, model, manufacturer, os,"
         " web_title, web_server"
@@ -119,14 +135,7 @@ def auto_classify(conn: sqlite3.Connection, device_id: int, ts: int) -> str | No
         return None
     if dev["category_source"] is None and dev["category"] != "unknown":
         return None
-    rows = conn.execute("SELECT source, type FROM device_services WHERE device_id=?",
-                        (device_id,)).fetchall()
-    guess = classify(Evidence(
-        services=[r["type"] for r in rows if r["source"] == "mdns"],
-        upnp_type=next((r["type"] for r in rows if r["source"] == "ssdp"), None),
-        model=dev["model"], manufacturer=dev["manufacturer"],
-        hostname=dev["hostname"], vendor=dev["vendor"], os=dev["os"],
-        web=" · ".join(filter(None, (dev["web_title"], dev["web_server"]))) or None))
+    guess = classify(evidence(conn, device_id, dev))
     if guess is None or (guess.category == dev["category"] and guess.reason == dev["category_reason"]):
         return None
     conn.execute("UPDATE devices SET category=?, category_source='auto', category_reason=? WHERE id=?",

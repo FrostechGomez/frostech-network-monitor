@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from .. import __version__
 from .. import changes as changes_mod
 from .. import devices as dev_ops
+from .. import identify as identify_mod
 from .. import merge as merge_ops
 from .. import security
 from .. import settings as settings_mod
@@ -456,6 +457,53 @@ def device_duplicates(device_id: int, user: dict = Depends(current_user),
     return {"items": merge_ops.suggest(conn, device_id)}
 
 
+# --------------------------------------------------------------------------- identify
+@router.get("/identify")
+def identify_pending(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Pending devices with every clue and FNM's guess, the surest first."""
+    return {"items": identify_mod.pending(conn)}
+
+
+def _queue_scan(conn: sqlite3.Connection, username: str) -> bool:
+    """Queue a manual scan unless one is already waiting. True if this call queued it."""
+    with transaction(conn):
+        if conn.execute("SELECT 1 FROM scan_requests WHERE picked_at IS NULL").fetchone():
+            return False
+        conn.execute("INSERT INTO scan_requests(requested_at, requested_by) VALUES (?, ?)",
+                     (now(), username))
+    return True
+
+
+@router.post("/identify/watch")
+def identify_watch_start(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Remember who answered the last scan; then unplug a device and see which one went."""
+    try:
+        with transaction(conn):
+            state = identify_mod.start_watch(conn, user["username"])
+    except LookupError as exc:
+        raise HTTPException(409, str(exc))
+    return state
+
+
+@router.get("/identify/watch")
+def identify_watch(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    return identify_mod.watch_status(conn)
+
+
+@router.post("/identify/watch/scan", status_code=202)
+def identify_watch_scan(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Scan again now (while the finder is open, so the answer comes in seconds)."""
+    if not identify_mod.watch_status(conn).get("active"):
+        raise HTTPException(409, "no_watch")
+    return {"queued": _queue_scan(conn, user["username"])}
+
+
+@router.delete("/identify/watch")
+def identify_watch_stop(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    identify_mod.stop_watch(conn)
+    return {"ok": True}
+
+
 class MergeIn(BaseModel):
     source_id: int
 
@@ -568,12 +616,8 @@ def list_scans(limit: int = Query(50, ge=1, le=500), user: dict = Depends(curren
 
 @router.post("/scans", status_code=202)
 def request_scan(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
-    with transaction(conn):
-        pending = conn.execute("SELECT id FROM scan_requests WHERE picked_at IS NULL").fetchone()
-        if pending is None:
-            conn.execute("INSERT INTO scan_requests(requested_at, requested_by) VALUES (?, ?)",
-                         (now(), user["username"]))
-    return {"queued": True, "already_pending": pending is not None}
+    queued = _queue_scan(conn, user["username"])
+    return {"queued": True, "already_pending": not queued}
 
 
 # --------------------------------------------------------------------------- settings
