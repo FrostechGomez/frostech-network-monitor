@@ -64,7 +64,9 @@ Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía
 sudo fnm-update            # instala la última versión publicada, si es más nueva
 sudo fnm-update --check    # solo dice si hay una nueva
 ```
-Descarga la versión de GitHub, comprueba que es de verdad esa versión de FNM, hace un respaldo y conserva la configuración y los datos. Para volver a una anterior: `sudo fnm-update --version v0.5.0`. Para instalar el código de una carpeta (por ejemplo, una rama en pruebas): `sudo ./update.sh` dentro de ella.
+Descarga la versión de GitHub, comprueba que es de verdad esa versión de FNM, hace un respaldo y conserva la configuración y los datos. Para volver a una anterior: `sudo fnm-update --version v0.6.0`.
+
+¿Tienes la 0.5.0 o una anterior? `fnm-update` llegó en la 0.6.0, así que esa vez actualiza dentro de la carpeta de FNM con `git pull && sudo ./update.sh`. Para instalar el código de una carpeta (por ejemplo, una rama en pruebas): `sudo ./update.sh` dentro de ella.
 
 FNM incluye su propia base de fabricantes del IEEE, que se renueva con cada versión. Para actualizarla antes: `sudo fnmctl oui update`.
 
