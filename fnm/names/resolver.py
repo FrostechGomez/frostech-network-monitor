@@ -33,6 +33,7 @@ from .. import __version__, simulator
 from .. import settings as settings_mod
 from ..config import Config, load_config
 from ..db import connect, init_db, now, transaction
+from ..dhcp import store as dhcp_store
 from . import dns, dnssd, mdns, netbios, ssdp, store
 from .leases import LeaseFile
 
@@ -105,6 +106,7 @@ class Resolver:
         self._pool = ThreadPoolExecutor(max_workers=WORKERS, thread_name_prefix="fnm-names")
         self._upnp: dict[str, str] = {}
         self._upnp_at = 0.0
+        self._dhcp_since = 0
 
     # ---- state -----------------------------------------------------------
     def _state(self, **fields) -> None:
@@ -113,10 +115,8 @@ class Resolver:
         self.conn.execute(f"UPDATE resolver_state SET {cols} WHERE id=1", tuple(fields.values()))
 
     def available_sources(self) -> list[str]:
-        out = ["mdns", "netbios", "dns"]
-        if self.cfg.simulation or self.leases.configured:
-            out.insert(0, "dhcp")
-        return out
+        # "dhcp" is always usable: fnm-dhcp listens, and a lease file adds to it.
+        return ["dhcp", "mdns", "netbios", "dns"]
 
     # ---- one cycle -------------------------------------------------------
     def _apply_leases(self, ts: int) -> int:
@@ -130,6 +130,17 @@ class Resolver:
                     changed += 1
         return changed
 
+    def _apply_dhcp(self, ts: int) -> int:
+        """Copy what fnm-dhcp heard since the last cycle onto the matching devices."""
+        since, self._dhcp_since = self._dhcp_since, ts
+        changed = 0
+        with transaction(self.conn):
+            for dev_id in dhcp_store.devices_heard_since(self.conn, since):
+                if dhcp_store.apply(self.conn, dev_id, ts):
+                    store.auto_classify(self.conn, dev_id, ts)
+                    changed += 1
+        return changed
+
     def run_once(self) -> dict:
         cfg = settings_mod.get_all(self.conn)
         if not cfg["names_enabled"]:
@@ -139,6 +150,8 @@ class Resolver:
         sources = set(cfg["names_sources"])
         self._state(status="resolving", sources=json.dumps(self.available_sources()))
         resolved = self._apply_leases(ts) if "dhcp" in sources else 0
+        if "dhcp" in sources:
+            resolved += self._apply_dhcp(ts)
 
         net_sources = sources - {"dhcp"}
         identify = bool(cfg["identify_enabled"])

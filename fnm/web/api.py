@@ -21,6 +21,8 @@ from .. import merge as merge_ops
 from .. import security
 from .. import settings as settings_mod
 from ..db import add_event, now, transaction
+from ..dhcp import listener as dhcp_listener
+from ..dhcp import store as dhcp_store
 from ..netutil import list_interfaces
 from ..ha.mqtt import MQTTError
 from ..notify.smtp import EmailError
@@ -204,6 +206,15 @@ def scanner_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return s
 
 
+def dhcp_status(conn: sqlite3.Connection) -> dict[str, Any]:
+    s = dhcp_listener.get_state(conn)
+    s["alive"] = bool(s.get("heartbeat_at")) and now() - s["heartbeat_at"] < 180 \
+        and s.get("status") not in ("stopped", None)
+    s["clients"] = conn.execute("SELECT COUNT(*) FROM dhcp_clients").fetchone()[0]
+    s["with_os"] = conn.execute("SELECT COUNT(*) FROM devices WHERE os IS NOT NULL").fetchone()[0]
+    return s
+
+
 def resolver_status(conn: sqlite3.Connection) -> dict[str, Any]:
     s = dict(conn.execute("SELECT * FROM resolver_state WHERE id=1").fetchone())
     s["alive"] = bool(s["heartbeat_at"]) and now() - s["heartbeat_at"] < 180 and s["status"] != "stopped"
@@ -373,7 +384,7 @@ def list_devices(
     return {"total": len(rows), "items": rows[offset:offset + limit]}
 
 
-CSV_FIELDS = ["id", "name", "hostname", "hostname_source", "ip", "mac", "vendor", "manufacturer", "model",
+CSV_FIELDS = ["id", "name", "hostname", "hostname_source", "ip", "mac", "vendor", "manufacturer", "model", "os",
               "category", "category_source", "owner", "icon", "notes", "trust",
               "presence", "is_random_mac", "first_seen", "last_seen"]
 
@@ -419,6 +430,7 @@ def get_device(device_id: int, user: dict = Depends(current_user), conn: sqlite3
         "SELECT source, type, name, last_seen FROM device_services WHERE device_id=?"
         " ORDER BY source, type", (device_id,))]
     dev["macs"] = merge_ops.other_macs(conn, device_id)
+    dev["dhcp"] = dhcp_store.for_device(conn, device_id)
     dev["duplicates"] = merge_ops.suggest(conn, device_id)
     dev["events"] = event_rows(conn, "WHERE e.device_id=?", (device_id,), limit=100)
     return dev
@@ -574,6 +586,7 @@ def get_settings(request: Request, user: dict = Depends(current_user), conn: sql
         "interfaces": [i.__dict__ for i in list_interfaces()],
         "notifier_errors": c.notifier.last_error,
         "resolver": resolver_status(conn),
+        "dhcp": dhcp_status(conn),
         "ha": c.ha.status(),
         "simulation": c.cfg.simulation,
         "version": __version__,

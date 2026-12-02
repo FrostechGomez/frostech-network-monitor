@@ -33,7 +33,7 @@ from typing import Any
 
 from . import __version__
 
-SERVICES = ("fnm-scanner", "fnm-web", "fnm-names")
+SERVICES = ("fnm-scanner", "fnm-web", "fnm-names", "fnm-dhcp")
 DEFAULT_SIZES = (50, 250, 1000)
 
 

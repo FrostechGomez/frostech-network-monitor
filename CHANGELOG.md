@@ -7,6 +7,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Base de fabricantes propia, generada a partir de los registros del IEEE (MA-L, MA-M, MA-S e IAB, 58 513 prefijos) e incluida en el paquete. El escáner la usa en lugar del fichero de `arp-scan`, que en Raspberry Pi OS es de 2024 y no reconocía muchos aparatos recientes. Los fabricantes de los dispositivos ya registrados se corrigen en el siguiente escaneo.
 - `fnmctl oui` (estado), `fnmctl oui update` (descarga los registros del IEEE en el directorio de datos; se aplica sin reiniciar) y `fnmctl oui lookup MAC…`. `scripts/update_oui.py` regenera la base incluida antes de cada versión.
 - Reglas de categoría por fabricante: Fiberhome → router; Govee (Intellirocks) y Midea → domótica.
+- Escucha pasiva de DHCP: nuevo servicio `fnm-dhcp` (usuario `fnm-scan`, solo `CAP_NET_RAW`, sin tráfico IP, nunca envía nada) que oye la petición que cada dispositivo difunde al conectarse y guarda el nombre que anuncia y su sistema (Android con versión, Windows, Apple, Linux, PlayStation, Nintendo), también con MAC privada. El nombre se aplica al crear el dispositivo, así que el aviso de dispositivo nuevo ya dice qué es y muestra el sistema. Ficha con «Sistema» y «Pistas de DHCP»; Ajustes › Identificación con el interruptor «Escuchar DHCP» (`dhcp_listen`, activado) y el estado del servicio. El sistema también sirve para la categoría automática (Android → móvil, Windows → ordenador, consolas), como la pista más débil.
+- Esquema v4: `devices.os` y tabla `dhcp_clients`.
 
 ## [0.4.0] - 2026-12-02
 Incluye también el hito 0.3 (nombres de host, «Desde tu última visita», `fnmctl bench`), que no se publicó como versión propia. Probada en una Raspberry Pi 5 con una red real.

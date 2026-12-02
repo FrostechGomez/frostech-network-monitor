@@ -36,7 +36,7 @@ T = {
         "simulation": "[SIMULACIÓN · datos ficticios]",
         "possibly": "Posiblemente es", "btn_merge": "🔗 Fusionar",
         "merged_ok": "Fusionado con «{name}».", "merge_failed": "No se pudo fusionar.",
-        "model": "Modelo",
+        "model": "Modelo", "os": "Sistema",
     },
     "en": {
         "device_new": "🆕 New device detected",
@@ -68,7 +68,7 @@ T = {
         "simulation": "[SIMULATION · fictitious data]",
         "possibly": "Possibly", "btn_merge": "🔗 Merge",
         "merged_ok": "Merged into “{name}”.", "merge_failed": "Could not merge.",
-        "model": "Model",
+        "model": "Model", "os": "System",
     },
 }
 
@@ -115,6 +115,8 @@ def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple
         ]
         if device.get("model"):
             rows.insert(4, (t(lang, "model"), device["model"]))
+        if device.get("os"):
+            rows.insert(4, (t(lang, "os"), device["os"]))
         if device.get("is_random_mac"):
             rows.append((t(lang, "random_mac"), "✓"))
     if event.get("possibly"):

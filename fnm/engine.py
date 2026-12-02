@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from . import settings as settings_mod
 from .arpscan import Host
 from .db import add_event, now as _now, transaction
+from .dhcp import store as dhcp_store
+from .names import store as names_store
 from .netutil import is_random_mac
 
 # Events that are recorded but never produce a notification by themselves.
@@ -103,6 +105,10 @@ def apply_scan(
                     (dev_id, h.ip, ts, ts),
                 )
                 stats.new += 1
+                # fnm-dhcp usually heard the device join before this scan: name it now,
+                # so the "new device" alert already says what it is.
+                if dhcp_store.apply(conn, dev_id, ts):
+                    names_store.auto_classify(conn, dev_id, ts)
                 if baseline:
                     add_event(conn, "baseline_device", device_id=dev_id, actor="scanner",
                               data={"ip": h.ip, "mac": h.mac}, notified=SILENT, ts=ts)

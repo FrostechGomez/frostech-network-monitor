@@ -38,9 +38,10 @@ sudo ./uninstall.sh [--purge]
 ```
 
 ## Architecture
-Three systemd services sharing a SQLite database (WAL):
+Four systemd services sharing a SQLite database (WAL):
 - **fnm-scanner** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking allowed (`IPAddressDeny=any`), cannot read secrets. Runs `arp-scan`, presence logic, retention.
 - **fnm-names** — user `fnm-scan`, zero capabilities, IP limited to private ranges/link-local/loopback/multicast. Discovers host names over mDNS, NetBIOS, reverse DNS and (if the Pi is your DHCP server) the lease file, plus the services a device announces (DNS-SD) and what it says it is (SSDP/UPnP), to fill in model and category automatically. Never delays a scan.
+- **fnm-dhcp** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking. Listens (never sends) for the DHCP broadcast each device makes when it joins, to learn the name it gives itself and its kind of system (Android, Windows, Apple…), even with a private MAC.
 - **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports) and, if you turn it on, Home Assistant over MQTT (discovery, a presence `device_tracker` per approved device).
 
 See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [security model](docs/05-seguridad.md) and [performance methodology](docs/10-rendimiento.md) (docs in Spanish). Measure your own Pi with `sudo fnmctl bench`. FNM ships its own IEEE vendor database; refresh it any time with `sudo fnmctl oui update`.

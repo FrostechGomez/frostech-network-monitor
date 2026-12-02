@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS devices (
     manufacturer      TEXT,                   -- as the device announces itself (UPnP)
     category_source   TEXT,                   -- user|auto|NULL (auto never overrides user)
     category_reason   TEXT,                   -- why auto chose it, e.g. 'mdns:_googlecast._tcp'
-    ha_publish        INTEGER                 -- Home Assistant: NULL default, 1 always, 0 never
+    ha_publish        INTEGER,                -- Home Assistant: NULL default, 1 always, 0 never
+    os                TEXT                    -- from DHCP (fnm-dhcp), e.g. 'Android 14', 'Windows'
 );
 CREATE INDEX IF NOT EXISTS idx_devices_trust ON devices(trust);
 CREATE INDEX IF NOT EXISTS idx_devices_presence ON devices(presence);
@@ -172,3 +173,18 @@ CREATE TABLE IF NOT EXISTS device_macs (
     last_seen   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_device_macs_device ON device_macs(device_id);
+
+-- What fnm-dhcp heard from each MAC when it joined the network (passive, client
+-- messages only). Keyed by MAC, not device: the DHCP request usually arrives
+-- before the scanner has seen the device.
+CREATE TABLE IF NOT EXISTS dhcp_clients (
+    mac           TEXT PRIMARY KEY,
+    hostname      TEXT,
+    vendor_class  TEXT,                       -- option 60
+    fingerprint   TEXT,                       -- option 55, "1,3,6,15,…"
+    os            TEXT,
+    requested_ip  TEXT,
+    first_seen    INTEGER NOT NULL,
+    last_seen     INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dhcp_clients_seen ON dhcp_clients(last_seen);

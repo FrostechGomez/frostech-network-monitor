@@ -105,6 +105,7 @@
             <div v-if="dev.is_random_mac" class="notice notice-warn !text-[12.5px] my-2"><Shuffle :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('devices.random_mac_hint') }}</div>
             <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
+            <div v-if="dev.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
             <div v-if="dev.model" class="dl-row"><dt>{{ t('ident.model') }}</dt><dd class="break-words">{{ dev.model }}</dd></div>
             <div v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="dl-row"><dt>{{ t('ident.manufacturer') }}</dt><dd class="break-words">{{ dev.manufacturer }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.category') }}</dt><dd>{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="tag ml-1.5" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"><Sparkles :size="11" aria-hidden="true" />{{ t('ident.auto') }}</span></dd></div>
@@ -131,6 +132,17 @@
             </li>
           </ul>
           <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('ident.services_none') }}</p>
+        </section>
+
+        <section v-if="dev.dhcp" class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('ident.dhcp') }}</h2></div>
+          <dl class="px-5 pb-3 text-[13px]">
+            <div v-if="dev.dhcp.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.dhcp.hostname }}</dd></div>
+            <div v-if="dev.dhcp.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd>{{ dev.dhcp.os }}</dd></div>
+            <div v-if="dev.dhcp.vendor_class" class="dl-row"><dt>{{ t('ident.dhcp_client') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.vendor_class }}</dd></div>
+            <div v-if="dev.dhcp.fingerprint" class="dl-row"><dt>{{ t('ident.dhcp_fp') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.fingerprint }}</dd></div>
+            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.dhcp.last_seen)">{{ fmtRelative(dev.dhcp.last_seen) }}</dd></div>
+          </dl>
         </section>
 
         <section class="panel">

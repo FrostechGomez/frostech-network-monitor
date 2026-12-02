@@ -23,6 +23,7 @@ fnmctl = "fnm.cli:main"
 fnm-web = "fnm.web.app:main"
 fnm-scanner = "fnm.scanner:main"
 fnm-names = "fnm.names.resolver:main"
+fnm-dhcp = "fnm.dhcp.listener:main"
 
 [tool.setuptools.packages.find]
 include = ["fnm*"]

@@ -101,6 +101,8 @@ SPECS: dict[str, Spec] = {
     "names_refresh_hours": Spec(6, _int_range(1, 168)),
     # identification (fnm-names): services, model and automatic category
     "identify_enabled": Spec(True, _bool),
+    # passive DHCP listening (fnm-dhcp): names and OS that devices announce when they join
+    "dhcp_listen": Spec(True, _bool),
     # duplicates: merge a new private-MAC device into its only match without asking
     "merge_auto": Spec(False, _bool),
     # retention

@@ -28,6 +28,7 @@ class Evidence:
     manufacturer: str | None = None                     # as announced (UPnP)
     hostname: str | None = None
     vendor: str | None = None                           # OUI
+    os: str | None = None                               # from DHCP (fnm-dhcp)
 
 
 def _rx(pattern: str) -> re.Pattern[str]:
@@ -120,6 +121,16 @@ VENDOR_RULES: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+# Operating system heard over DHCP. Weakest evidence: an Android TV box also says
+# "android-dhcp", so anything above (services, name, vendor) wins. Apple and
+# Linux say nothing about the kind of device.
+OS_RULES: list[tuple[re.Pattern[str], str]] = [
+    (_rx(r"^android"), "phone"),
+    (_rx(r"^windows"), "computer"),
+    (_rx(r"^playstation|^nintendo"), "console"),
+]
+
+
 # Evidence that many kinds of device share (a Mac, a console and a TV all offer
 # Spotify Connect or AirPlay): a host name pattern, when there is one, wins.
 WEAK_MDNS = {"_airplay._tcp", "_raop._tcp", "_spotify-connect._tcp", "_apple-mobdev2._tcp",
@@ -170,4 +181,6 @@ def classify(ev: Evidence) -> Guess | None:
         return Guess(cat, f"hostname:{ev.hostname}")
     if (cat := _first(VENDOR_RULES, ev.vendor)) or (cat := _first(VENDOR_RULES, ev.manufacturer)):
         return Guess(cat, f"vendor:{ev.vendor if _first(VENDOR_RULES, ev.vendor) else ev.manufacturer}")
+    if (cat := _first(OS_RULES, ev.os)):
+        return Guess(cat, f"os:{ev.os}")
     return None

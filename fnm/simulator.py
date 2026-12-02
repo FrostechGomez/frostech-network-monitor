@@ -117,6 +117,32 @@ _IDENTITY = {
 }
 
 
+# Fictitious DHCP client messages (what fnm-dhcp would hear): (option 60, option 55).
+_DHCP_CLIENT = {
+    "00:00:5e:00:53:13": ("MSFT 5.0", "1,3,6,15,31,33,43,44,46,47,119,121,249,252"),
+    "00:00:5e:00:53:14": (None, "1,121,3,6,15,108,114,119,252,95,44,46"),
+    "da:00:5e:00:53:21": ("android-dhcp-14", "1,3,6,15,26,28,51,58,59,43,114,108"),
+    "de:00:5e:00:53:22": ("android-dhcp-13", "1,3,6,15,26,28,51,58,59,43,114"),
+    "da:00:5e:00:53:23": (None, "1,121,3,6,15,108,114,119,252,95,44,46"),
+    "de:00:5e:00:53:24": (None, "1,121,3,6,15,108,114,119,252,95,44,46"),
+    "00:00:5e:00:53:30": (None, "1,121,3,6,15,108,114,119,252,95,44,46"),
+    "ce:00:5e:00:53:41": ("android-dhcp-12", "1,3,6,15,26,28,51,58,59,43"),
+    "00:00:5e:00:53:40": ("udhcp 1.36.1", "1,3,6,12,15,28,42"),
+}
+
+
+def dhcp_observations(hosts) -> list:
+    """Simulated DHCP requests from the hosts of a scan (fictitious)."""
+    from .dhcp.packet import Observation
+    out = []
+    for h in hosts:
+        if h.mac in _DHCP_CLIENT or "dhcp" in _NAMES.get(h.mac, {}):
+            vendor, fp = _DHCP_CLIENT.get(h.mac, (None, None))
+            out.append(Observation(mac=h.mac, msg_type="request", hostname=_NAMES.get(h.mac, {}).get("dhcp"),
+                                   vendor_class=vendor, fingerprint=fp, requested_ip=h.ip))
+    return out
+
+
 def identity(mac: str) -> dict:
     """Simulated DNS-SD services / UPnP description for ``mac`` (fictitious)."""
     return {k: (dict(v) if isinstance(v, dict) else v) for k, v in _IDENTITY.get(mac, {}).items()}
