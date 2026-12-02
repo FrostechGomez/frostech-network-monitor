@@ -37,6 +37,9 @@ docker compose exec fnm fnmctl setup-code
 ```
 Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's bridge), so not Docker Desktop on macOS/Windows except in simulation mode. Only `NET_RAW` is granted; data lives in `./fnm-data`. See the [Docker guide](docs/11-docker.md).
 
+### HTTPS
+The web UI is plain HTTP on your LAN by default. To encrypt it, put Caddy (or another reverse proxy) in front with HTTPS, using its own CA or your domain with Let's Encrypt, without opening router ports: see [docs/14-https.md](docs/14-https.md) (Spanish).
+
 ## Update · Backup · Uninstall
 ```bash
 sudo fnm-update                          # latest release; checks its signature, backs up first, keeps config and data

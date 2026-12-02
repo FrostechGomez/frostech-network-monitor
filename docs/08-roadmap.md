@@ -22,7 +22,7 @@ FNM es un **registro de los dispositivos de tu red**: te avisa cuando aparece un
 | 0.6.0 · Funciona en cualquier sitio | **Imagen Docker** multiarquitectura (amd64 y arm64) con `docker-compose.yml`, para NAS (Synology, QNAP, ZimaOS…), Unraid, Proxmox o cualquier servidor Linux además de la Pi: red del host, solo `NET_RAW`, datos en un volumen; **historial de conexión** por dispositivo; **respaldo diario** con copia en un NAS por una clave de solo lectura; **`fnm-update`**: actualizar a la última versión publicada con un comando; **estado de los respaldos** en la web | ✅ Publicada (la imagen Docker y el historial salieron en la 0.5.0) · validada en Raspberry Pi 5: respaldo diario, copia en un NAS con ZimaOS y estado de los respaldos; la Pi pasó de la 0.5.0 a la 0.6.0 con `sudo fnm-update`. Faltan probar la imagen Docker en un NAS con la red del host y hacerla pública en GHCR |
 | Si hace falta | **Resumen diario** y **horarios silenciosos**, solo si los avisos de dispositivos nuevos llegan a ser demasiados | Pendiente de uso real |
 | Investigación | Varias interfaces/VLAN (una Pi con subinterfaces 802.1Q); IPv6 vía NDP (pasivo) | Investigación |
-| 1.0 | **Releases firmadas**, y `fnm-update` que solo instala las que tienen una firma válida; paquete `.deb` e imagen de microSD lista para grabar; guía de proxy HTTPS | Releases firmadas en desarrollo (llegan con la 0.7.0) |
+| 1.0 | **Releases firmadas**, y `fnm-update` que solo instala las que tienen una firma válida; paquete `.deb` e imagen de microSD lista para grabar; guía de proxy HTTPS | Releases firmadas y guía de HTTPS en desarrollo (llegan con la 0.7.0) |
 
 ## Fuera del alcance
 FNM registra y avisa; no administra la red. Por eso quedan fuera:

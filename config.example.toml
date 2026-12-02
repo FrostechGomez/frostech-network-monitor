@@ -12,7 +12,8 @@ port = 8080
 # Set to true only if you serve FNM over HTTPS (e.g. behind a reverse proxy).
 cookie_secure = false
 session_hours = 12
-# IPs of reverse proxies whose X-Forwarded-For header may be trusted.
+# Reverse proxies (IPs or networks) whose X-Forwarded-For header may be trusted,
+# e.g. ["127.0.0.1"] for Caddy on the same Pi. See docs/14-https.md.
 trusted_proxies = []
 
 [scanner]

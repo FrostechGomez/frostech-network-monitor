@@ -61,9 +61,11 @@ Los ajustes del día a día (red, escaneo, avisos, Home Assistant, router) se ca
 | `FNM_HOST` | `0.0.0.0` | Dirección en la que escucha la web |
 | `FNM_SIMULATION` | `false` | Datos ficticios, sin escanear |
 | `FNM_DATA_DIR` | `/data` | Carpeta de datos dentro del contenedor |
+| `FNM_COOKIE_SECURE` | `false` | `true` si se entra por HTTPS a través de un proxy inverso ([guía de HTTPS](14-https.md)) |
+| `FNM_TRUSTED_PROXIES` | — | IPs o redes de los proxies inversos cuyo `X-Forwarded-For` se cree, separadas por comas |
 | `TZ` | UTC | Zona horaria de las horas en los avisos |
 
-Para el resto (proxies de confianza, cookie segura, fichero de leases DHCP) monta un `fnm.toml` en `/config/fnm.toml`, con el mismo formato que `config.example.toml`.
+Para el resto (por ejemplo, el fichero de leases DHCP) monta un `fnm.toml` en `/config/fnm.toml`, con el mismo formato que `config.example.toml`.
 
 ## Seguridad
 

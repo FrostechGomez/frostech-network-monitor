@@ -47,13 +47,43 @@ def db(request: Request) -> sqlite3.Connection:
     return request.app.state.ctx.conn()
 
 
+def _ip(value: str):
+    try:
+        return ipaddress.ip_address(value.strip())
+    except ValueError:
+        return None
+
+
+def _trusted(ip, proxies: tuple[str, ...]) -> bool:
+    for p in proxies:
+        try:
+            if ip in ipaddress.ip_network(p, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def client_ip(request: Request) -> str:
-    c = request.app.state.ctx
+    """The address of whoever is on the other side, for rate limits and sessions.
+
+    Behind a trusted reverse proxy it comes from X-Forwarded-For, read from the
+    right: each proxy appends the address it saw, so the first one from the end
+    that is not a trusted proxy is the client. Entries further left were written
+    by the client itself and could say anything.
+    """
+    proxies = request.app.state.ctx.cfg.trusted_proxies
     ip = request.client.host if request.client else "unknown"
-    if ip in c.cfg.trusted_proxies:
-        fwd = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        if fwd:
-            ip = fwd
+    peer = _ip(ip)
+    if peer is not None and _trusted(peer, proxies):
+        hops = [h for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+        for hop in reversed(hops):
+            addr = _ip(hop)
+            if addr is None:
+                break                   # garbage: keep the last address we could trust
+            ip = str(addr)
+            if not _trusted(addr, proxies):
+                break
     return ip[:64]
 
 

@@ -59,6 +59,9 @@ docker compose exec fnm fnmctl setup-code
 ```
 Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía de Docker](docs/11-docker.md).
 
+## HTTPS
+Por defecto la web va por HTTP dentro de tu red. Para cifrarla, pon delante Caddy (u otro proxy inverso) con HTTPS: lo explica la [guía de HTTPS](docs/14-https.md), con certificado propio o con tu dominio y Let's Encrypt, sin abrir puertos en el router.
+
 ## Actualizar
 ```bash
 sudo fnm-update            # instala la última versión publicada, si es más nueva
@@ -104,7 +107,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md) · [HTTPS](docs/14-https.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).
