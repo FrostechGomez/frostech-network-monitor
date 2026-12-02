@@ -3,6 +3,9 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Added
+- **Releases firmadas.** Cada release lleva `fnm-X.Y.Z.manifest`, con el SHA-256 de todos sus archivos, firmado con la clave de firma de FNM (OpenSSH, Ed25519), que no está en GitHub. `sudo fnm-update` comprueba la firma con las claves instaladas en `/usr/local/lib/fnm/release-signers` y que los archivos descargados son exactamente los firmados. Si no, no instala nada. Las releases sin firma (anteriores a la 0.7.0) solo se instalan con `--allow-unsigned`. `scripts/sign-release.sh` firma una release y adjunta el manifiesto. Guía en `docs/13-releases.md`.
+- El instalador instala `openssh-client` (para `ssh-keygen`), el comprobador de releases y la lista de claves de firma.
 
 ## [0.6.0] - 2026-12-02
 Respaldos que no dependen de acordarse y actualizar con un comando. Completa el hito 0.6, cuya imagen Docker y historial de conexión ya salieron en la 0.5.0. Probada en una Raspberry Pi 5 con una red real y un NAS con ZimaOS que copia los respaldos; la imagen Docker en un NAS aún no se ha probado con equipos reales.

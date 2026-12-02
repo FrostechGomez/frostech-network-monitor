@@ -13,3 +13,6 @@ fnm-backup-*.tar.gz
 .DS_Store
 .claude/
 fnm-data/
+
+# Signed release manifests (scripts/sign-release.sh)
+/dist/

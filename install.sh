@@ -45,10 +45,10 @@ case "$ARCH" in
   armv7l|armv6l) warn "32-bit OS detected. FNM targets Raspberry Pi OS 64-bit; installation may be slow or fail." ;;
 esac
 
-step "Installing system packages (python3, venv, arp-scan, iproute2)"
+step "Installing system packages (python3, venv, arp-scan, iproute2, ssh-keygen)"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq python3 python3-venv python3-pip arp-scan iproute2 >/dev/null
+apt-get install -y -qq python3 python3-venv python3-pip arp-scan iproute2 openssh-client >/dev/null
 PYV="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)' || die "Python >= 3.11 required (found $PYV). Use Raspberry Pi OS Bookworm or newer."
 ARPSCAN="$(command -v arp-scan || echo /usr/sbin/arp-scan)"
@@ -96,6 +96,9 @@ install -m 0755 "$SRC_DIR/deploy/fnm-backup-access.sh" /usr/local/sbin/fnm-backu
 install -m 0755 "$SRC_DIR/deploy/fnm-update.sh" /usr/local/sbin/fnm-update
 install -d -m 0755 /usr/local/lib/fnm
 install -m 0755 "$SRC_DIR/deploy/fnm-backup-pull.sh" /usr/local/lib/fnm/backup-pull
+# What fnm-update uses to check the next release: the code and the release key.
+install -m 0644 "$SRC_DIR/deploy/fnm-release.py" /usr/local/lib/fnm/release.py
+install -m 0644 "$SRC_DIR/deploy/release-signers" /usr/local/lib/fnm/release-signers
 /usr/local/sbin/fnm-backup-access refresh   # keys allowed by an older version
 # Daily backups: written by fnm, readable by the fnm-backup group only.
 install -d -m 2750 -o fnm -g fnm-backup "$BACKUP_DIR"
