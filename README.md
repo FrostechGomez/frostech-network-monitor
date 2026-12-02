@@ -39,13 +39,15 @@ Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's b
 
 ## Update · Backup · Uninstall
 ```bash
-sudo fnm-update                          # latest release; backs up first, keeps config and data
+sudo fnm-update                          # latest release; checks its signature, backs up first, keeps config and data
 sudo fnm-update --check                  # only say whether there is a newer one
 sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
 sudo fnmctl restore path/to/backup.tar.gz
 sudo ./uninstall.sh [--purge]
 ```
 Coming from 0.5.0 or older? `fnm-update` arrived in 0.6.0, so that one time run `git pull && sudo ./update.sh` inside the FNM folder.
+
+Releases are signed with FNM's release key and `fnm-update` refuses any file that differs from the signed ones: see [docs/13-releases.md](docs/13-releases.md) (Spanish). Releases before 0.7.0 are unsigned and need `--allow-unsigned`.
 
 A backup is also made every day at 03:15 in `/var/backups/fnm` (the 14 newest are kept). A NAS can copy them every night with a read-only SSH key: see [docs/12-respaldos.md](docs/12-respaldos.md) (Spanish).
 

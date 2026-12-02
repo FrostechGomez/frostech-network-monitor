@@ -64,7 +64,7 @@ Necesita Linux y red del host. Detalles, seguridad y actualización en la [guía
 sudo fnm-update            # instala la última versión publicada, si es más nueva
 sudo fnm-update --check    # solo dice si hay una nueva
 ```
-Descarga la versión de GitHub, comprueba que es de verdad esa versión de FNM, hace un respaldo y conserva la configuración y los datos. Para volver a una anterior: `sudo fnm-update --version v0.6.0`.
+Descarga la versión de GitHub, comprueba que está firmada con la clave de FNM y que cada archivo es el firmado ([releases firmadas](docs/13-releases.md)), hace un respaldo y conserva la configuración y los datos. Para volver a una anterior: `sudo fnm-update --version vX.Y.Z`; las anteriores a la 0.7.0 no están firmadas y piden además `--allow-unsigned`.
 
 ¿Tienes la 0.5.0 o una anterior? `fnm-update` llegó en la 0.6.0, así que esa vez actualiza dentro de la carpeta de FNM con `git pull && sudo ./update.sh`. Para instalar el código de una carpeta (por ejemplo, una rama en pruebas): `sudo ./update.sh` dentro de ella.
 
@@ -104,7 +104,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).

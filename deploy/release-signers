@@ -1,0 +1,7 @@
+# FNM's release signing key(s), in OpenSSH allowed_signers format.
+# Installed as /usr/local/lib/fnm/release-signers; fnm-update only installs a
+# release whose manifest is signed by a key listed here (see docs/13-releases.md).
+#
+# To change the key, list the new one here in a release signed with the old one;
+# from then on, fnm-update accepts the new one. Remove the old one in a later release.
+fnm-release namespaces="fnm-release" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA8dYsrt8vntfT3qjGG/XmCbo8rJgDTsqn1TRMPssG0F fnm-release
