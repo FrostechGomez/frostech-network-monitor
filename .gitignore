@@ -12,3 +12,4 @@ setup-code
 fnm-backup-*.tar.gz
 .DS_Store
 .claude/
+fnm-data/

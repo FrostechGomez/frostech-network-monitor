@@ -1,0 +1,85 @@
+# FNM con Docker
+
+Además de la instalación en Raspberry Pi con systemd, FNM se puede ejecutar como un contenedor en cualquier máquina Linux de tu red: un NAS (Synology, QNAP, ZimaOS, Unraid), un servidor con Proxmox o un mini PC. La imagen es la misma para `amd64` y `arm64`.
+
+## Requisitos
+
+- **Linux con Docker** (Docker Engine 20.10 o posterior, con el plugin `docker compose`).
+- La máquina debe estar **conectada por cable a la red que quieres vigilar**, igual que la Pi.
+- **Red del host** (`network_mode: host`). El escaneo ARP y la escucha de DHCP usan difusiones de la red local, y esas difusiones no atraviesan la red puente de Docker. Por eso FNM **no funciona en Docker Desktop para Mac o Windows**: ahí el contenedor vive en una máquina virtual sin acceso a tu red. Sí funciona el modo simulación.
+
+## Instalación
+
+1. Descarga FNM y entra en la carpeta:
+   ```bash
+   git clone https://github.com/FrostechGomez/frostech-network-monitor.git
+   cd frostech-network-monitor
+   ```
+2. Revisa `docker-compose.yml`: tu zona horaria (`TZ`) y el puerto (`FNM_PORT`, 8080 por defecto).
+3. Construye y arranca:
+   ```bash
+   docker compose up -d --build
+   ```
+4. Muestra el código de configuración de un solo uso:
+   ```bash
+   docker compose exec fnm fnmctl setup-code
+   ```
+5. Abre `http://IP-de-la-máquina:8080` y crea tu usuario con ese código.
+
+Cuando se publique la imagen de una versión en `ghcr.io/frostechgomez/frostech-network-monitor`, bastará con `docker compose pull && docker compose up -d`, sin `--build`.
+
+## Actualizar
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Los datos están en `./fnm-data` y se conservan. La base de datos se migra sola al arrancar.
+
+## Comandos útiles
+
+| Comando | Para qué |
+|---|---|
+| `docker compose logs -f` | Registro de los cuatro servicios |
+| `docker compose exec fnm fnmctl backup` | Respaldo en `./fnm-data/backups` |
+| `docker compose exec fnm fnmctl reset-password USUARIO` | Restablecer una contraseña |
+| `docker compose exec fnm fnmctl oui update` | Actualizar la base de fabricantes del IEEE |
+| `docker compose down` | Parar FNM (los datos se conservan) |
+
+## Probarlo sin red real
+
+Descomenta `FNM_SIMULATION: "true"` en `docker-compose.yml`. Todos los dispositivos y datos serán ficticios y la interfaz lo indicará siempre. En Docker Desktop (Mac o Windows) quita `network_mode: host` y añade `ports: ["8080:8080"]`.
+
+## Configuración
+
+Los ajustes del día a día (red, escaneo, avisos, Home Assistant, router) se cambian en la web, igual que en la Pi. Lo que se fija al arrancar va en variables de entorno:
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `FNM_PORT` | `8080` | Puerto de la web |
+| `FNM_HOST` | `0.0.0.0` | Dirección en la que escucha la web |
+| `FNM_SIMULATION` | `false` | Datos ficticios, sin escanear |
+| `FNM_DATA_DIR` | `/data` | Carpeta de datos dentro del contenedor |
+| `TZ` | UTC | Zona horaria de las horas en los avisos |
+
+Para el resto (proxies de confianza, cookie segura, fichero de leases DHCP) monta un `fnm.toml` en `/config/fnm.toml`, con el mismo formato que `config.example.toml`.
+
+## Seguridad
+
+- El contenedor tiene **solo `NET_RAW`**, que necesitan el escáner y la escucha de DHCP. El resto de capacidades se eliminan (`cap_drop: ALL`).
+- `no-new-privileges`, sistema de archivos **de solo lectura** salvo `/data` y `/tmp` en memoria.
+- En la Pi cada servicio tiene su propio usuario: la web no puede escanear y el escáner no puede leer los secretos. En el contenedor los cuatro procesos comparten usuario y capacidades. El aislamiento entre ellos es menor, pero el contenedor en conjunto sigue sin poder hacer más que escanear y escuchar la red.
+- Como en la Pi: **no abras el puerto 8080 en tu router**. FNM está pensado solo para tu red local.
+
+## Cómo funciona por dentro
+
+La imagen arranca `fnm-container`, un pequeño supervisor (`fnm/container.py`) que:
+- primero migra la base de datos;
+- arranca `fnm-web`, `fnm-scanner`, `fnm-names` y `fnm-dhcp`;
+- reinicia el que se caiga, con una espera que va creciendo;
+- los para a todos con `docker stop`.
+
+La comprobación de salud del contenedor llama a `/api/health`.
+
+La imagen se compila para `amd64` y `arm64` en GitHub Actions (`.github/workflows/docker.yml`). Las ramas y los pull requests solo la compilan. Se publica únicamente cuando se crea una etiqueta de versión (`v*`).

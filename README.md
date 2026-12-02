@@ -12,7 +12,7 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 - 📈 Dashboard with real metrics, charts, light/dark mode, Spanish/English
 - 🔔 Optional Telegram (interactive buttons: approve, suspicious, rename, details, ignore) and SMTP e-mail notifications
 - 🔒 Mandatory login, no default password, isolated least-privilege scanner
-- 🪶 Built for a Raspberry Pi 3B (1 GB). No Docker, no Node.js on the Pi, no CDNs
+- 🪶 Built for a Raspberry Pi 3B (1 GB): no Node.js on the Pi, no CDNs. Also runs as a Docker container on NAS boxes and Linux servers ([guide](docs/11-docker.md), Spanish)
 
 > **FNM is not an IDS, firewall or NAC.** It never blocks or kicks devices. Marking a device “suspicious” is a note, not access control. Read [the limitations](docs/09-limitaciones.md).
 
@@ -28,6 +28,14 @@ git clone https://github.com/FrostechGomez/frostech-network-monitor.git
 cd frostech-network-monitor && sudo ./install.sh
 ```
 Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
+
+### With Docker (NAS or Linux server)
+```bash
+git clone https://github.com/FrostechGomez/frostech-network-monitor.git && cd frostech-network-monitor
+docker compose up -d --build
+docker compose exec fnm fnmctl setup-code
+```
+Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's bridge), so not Docker Desktop on macOS/Windows except in simulation mode. Only `NET_RAW` is granted; data lives in `./fnm-data`. See the [Docker guide](docs/11-docker.md).
 
 ## Update · Backup · Uninstall
 ```bash
