@@ -10,7 +10,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 # Statements that bring an existing database from version N-1 to N. They only
 # touch columns: new tables and indexes come from ``schema.sql`` (CREATE IF NOT
@@ -53,6 +53,28 @@ MIGRATIONS: dict[int, list[str]] = {
         "INSERT INTO device_names_v6 SELECT device_id, source, name, first_seen, last_seen FROM device_names",
         "DROP TABLE device_names",
         "ALTER TABLE device_names_v6 RENAME TO device_names",
+    ],
+    7: [            # connection history, rebuilt from the presence events still kept
+        "CREATE TABLE IF NOT EXISTS connections (id INTEGER PRIMARY KEY,"
+        " device_id INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,"
+        " started_at INTEGER NOT NULL, ended_at INTEGER)",
+        "INSERT INTO connections(device_id, started_at, ended_at)"
+        " SELECT s.device_id, s.ts, (SELECT COALESCE(json_extract(o.data, '$.last_seen'), o.ts)"
+        "  FROM events o WHERE o.device_id=s.device_id AND o.type='device_offline' AND o.ts>=s.ts"
+        "  ORDER BY o.ts, o.id LIMIT 1)"
+        " FROM events s JOIN devices d ON d.id=s.device_id"
+        " WHERE s.type IN ('device_new', 'device_returned', 'baseline_device') ORDER BY s.ts, s.id",
+        # offline devices whose closing event was pruned end at their last answer
+        "UPDATE connections SET ended_at=(SELECT last_seen FROM devices d WHERE d.id=connections.device_id)"
+        " WHERE ended_at IS NULL AND device_id IN (SELECT id FROM devices WHERE presence!='online')",
+        # at most one open stretch per device
+        "UPDATE connections SET ended_at=started_at WHERE ended_at IS NULL AND id NOT IN"
+        " (SELECT MAX(id) FROM connections WHERE ended_at IS NULL GROUP BY device_id)",
+        # online devices with no open stretch (their events were pruned)
+        "INSERT INTO connections(device_id, started_at)"
+        " SELECT d.id, COALESCE((SELECT MAX(c.ended_at) FROM connections c WHERE c.device_id=d.id), d.first_seen)"
+        " FROM devices d WHERE d.presence='online'"
+        " AND d.id NOT IN (SELECT device_id FROM connections WHERE ended_at IS NULL)",
     ],
 }
 

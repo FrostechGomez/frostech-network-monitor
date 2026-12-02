@@ -92,6 +92,14 @@ const messages = {
       gone_hint: 'El que buscas suele ser el que más escaneos lleva sin responder. Los móviles en reposo a veces fallan uno.',
       this_one: 'Es este', expired: 'La búsqueda terminó sola tras 15 minutos.',
     },
+    conn: {
+      title: 'Historial de conexiones', range: 'Periodo', days: '{n} días', now: 'ahora',
+      online_since: 'Conectado desde {when}', offline_since: 'Desconectado · visto por última vez {when}',
+      share: 'en la red el {pct} % del tiempo, {n} conexiones', none: 'No hay conexiones en este periodo.',
+      chart_label: 'Horas en las que estuvo conectado cada uno de los últimos {n} días',
+      lt_minute: '< 1 min', dur_m: '{m} min', dur_hm: '{h} h {m} min', dur_dh: '{d} d {h} h',
+      resolution: 'Las horas tienen la precisión del intervalo de escaneo. Un dispositivo cuenta como desconectado cuando deja de responder durante el tiempo fijado en Ajustes › Presencia.',
+    },
     pending: {
       title: 'Pendientes de revisión', subtitle: 'Dispositivos que todavía no has clasificado.', empty: 'Todo revisado. No hay dispositivos pendientes.',
       approve_all: 'Aprobar todos', confirm_all: '¿Aprobar los {n} dispositivos pendientes?', rename: 'Nombre (opcional)',
@@ -275,6 +283,14 @@ const messages = {
       gone: 'Stopped answering', appeared: 'Appeared', missed: 'no answer in {n} of {total} scans',
       gone_hint: 'The one you are looking for is usually the one that missed the most scans. Sleeping phones sometimes miss one.',
       this_one: 'This is it', expired: 'The search stopped on its own after 15 minutes.',
+    },
+    conn: {
+      title: 'Connection history', range: 'Period', days: '{n} days', now: 'now',
+      online_since: 'Connected since {when}', offline_since: 'Disconnected · last seen {when}',
+      share: 'on the network {pct}% of the time, {n} connections', none: 'No connections in this period.',
+      chart_label: 'Hours it was connected on each of the last {n} days',
+      lt_minute: '< 1 min', dur_m: '{m} min', dur_hm: '{h} h {m} min', dur_dh: '{d} d {h} h',
+      resolution: 'Times are as precise as the scan interval. A device counts as disconnected once it stops answering for the time set under Settings › Presence.',
     },
     pending: {
       title: 'Pending review', subtitle: 'Devices you have not classified yet.', empty: 'All caught up. Nothing pending review.',

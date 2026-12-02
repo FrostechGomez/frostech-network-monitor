@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from .. import __version__
 from .. import changes as changes_mod
+from .. import connections as connections_mod
 from .. import devices as dev_ops
 from .. import identify as identify_mod
 from .. import merge as merge_ops
@@ -439,6 +440,16 @@ def get_device(device_id: int, user: dict = Depends(current_user), conn: sqlite3
     dev["duplicates"] = merge_ops.suggest(conn, device_id)
     dev["events"] = event_rows(conn, "WHERE e.device_id=?", (device_id,), limit=100)
     return dev
+
+
+@router.get("/devices/{device_id}/connections")
+def device_connections(device_id: int, days: int = Query(30, ge=1, le=3650),
+                       user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """When the device was on the network over the last ``days`` days."""
+    out = connections_mod.history(conn, device_id, days)
+    if out is None:
+        raise HTTPException(404, "device_not_found")
+    return out
 
 
 @router.get("/duplicates")

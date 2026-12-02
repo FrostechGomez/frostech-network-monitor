@@ -204,3 +204,15 @@ CREATE TABLE IF NOT EXISTS router_clients (
     first_seen    INTEGER NOT NULL,
     last_seen     INTEGER NOT NULL
 );
+
+-- Connection history: one row per stretch of time a device answered scans.
+-- Opened when a device appears or comes back, closed with its last answer
+-- when it goes offline. While open, devices.last_seen is its end so far.
+CREATE TABLE IF NOT EXISTS connections (
+    id          INTEGER PRIMARY KEY,
+    device_id   INTEGER NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+    started_at  INTEGER NOT NULL,
+    ended_at    INTEGER                       -- NULL while the device is connected
+);
+CREATE INDEX IF NOT EXISTS idx_connections_device ON connections(device_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_connections_open ON connections(device_id) WHERE ended_at IS NULL;

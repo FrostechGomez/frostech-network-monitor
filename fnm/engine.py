@@ -104,6 +104,7 @@ def apply_scan(
                     "INSERT INTO ip_history(device_id, ip, first_seen, last_seen) VALUES (?, ?, ?, ?)",
                     (dev_id, h.ip, ts, ts),
                 )
+                conn.execute("INSERT INTO connections(device_id, started_at) VALUES (?, ?)", (dev_id, ts))
                 stats.new += 1
                 # fnm-dhcp usually heard the device join before this scan: name it now,
                 # so the "new device" alert already says what it is.
@@ -145,6 +146,8 @@ def apply_scan(
             )
             if vendor != row["vendor"]:
                 names_store.auto_classify(conn, dev_id, ts)
+            if row["presence"] != "online":
+                open_connection(conn, dev_id, ts)
 
         # Devices not seen in this scan.
         offline_after = cfg["offline_after_minutes"] * 60
@@ -161,6 +164,7 @@ def apply_scan(
                     (missed, r["id"]),
                 )
                 stats.offline += 1
+                close_connection(conn, int(r["id"]), int(r["last_seen"]))
                 add_event(conn, "device_offline", device_id=r["id"], actor="scanner",
                           data={"ip": r["ip"], "last_seen": r["last_seen"]}, ts=ts,
                           notified=presence_notify_flag(int(r["id"]), "device_offline"))
@@ -178,6 +182,19 @@ def apply_scan(
     return stats
 
 
+def open_connection(conn: sqlite3.Connection, device_id: int, ts: int) -> None:
+    """Start a connection stretch unless one is already open."""
+    conn.execute("INSERT INTO connections(device_id, started_at) SELECT ?, ?"
+                 " WHERE NOT EXISTS (SELECT 1 FROM connections WHERE device_id=? AND ended_at IS NULL)",
+                 (device_id, ts, device_id))
+
+
+def close_connection(conn: sqlite3.Connection, device_id: int, last_seen: int) -> None:
+    """End the open stretch at the device's last answer (not when FNM noticed)."""
+    conn.execute("UPDATE connections SET ended_at=MAX(started_at, ?) WHERE device_id=? AND ended_at IS NULL",
+                 (last_seen, device_id))
+
+
 def prune(conn: sqlite3.Connection, ts: int | None = None) -> dict[str, int]:
     ts = ts if ts is not None else _now()
     cfg = settings_mod.get_all(conn)
@@ -188,6 +205,7 @@ def prune(conn: sqlite3.Connection, ts: int | None = None) -> dict[str, int]:
         sc = conn.execute(
             "DELETE FROM scan_runs WHERE started_at < ?", (ts - cfg["scans_retention_days"] * 86400,)
         ).rowcount
+        conn.execute("DELETE FROM connections WHERE ended_at < ?", (ts - cfg["events_retention_days"] * 86400,))
         conn.execute("DELETE FROM scan_requests WHERE requested_at < ?", (ts - 86400,))
         conn.execute("DELETE FROM sessions WHERE expires_at < ?", (ts,))
         conn.execute("DELETE FROM login_attempts WHERE ts < ?", (ts - 86400,))

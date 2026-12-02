@@ -89,6 +89,8 @@
           </form>
         </section>
 
+        <ConnectionHistory :device-id="dev.id" :last-seen="dev.last_seen" />
+
         <section class="panel">
           <div class="panel-h"><h2 class="panel-t">{{ t('detail.timeline') }}</h2></div>
           <ul v-if="dev.events.length" class="max-h-[460px] overflow-y-auto divide-y divide-[var(--border)] border-t border-line"><EventItem v-for="e in dev.events" :key="e.id" :event="e" /></ul>
@@ -192,6 +194,7 @@ import DuplicateNotice from '../components/DuplicateNotice.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import PresenceDot from '../components/PresenceDot.vue'
 import EventItem from '../components/EventItem.vue'
+import ConnectionHistory from '../components/ConnectionHistory.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { autoReason, deviceLabel as label, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
