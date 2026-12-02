@@ -213,6 +213,15 @@ def test_ssdp_fetch(http_srv):
     (Evidence(vendor="Espressif Inc."), "iot", "vendor"),
     (Evidence(vendor="Hangzhou Hikvision Digital Technology"), "camera", "vendor"),
     (Evidence(vendor="Synology Incorporated"), "nas", "vendor"),
+    # Seen on a real network (0.4 test on the Pi):
+    (Evidence(services=["_spotify-connect._tcp"], hostname="PS5-BD5062"), "console", "hostname"),
+    (Evidence(services=["_spotify-connect._tcp"], vendor="Amazon Technologies Inc."), "speaker", "mdns"),
+    (Evidence(services=["_airplay._tcp", "_raop._tcp"], model="Mac16,12",
+              hostname="MacBook-Air-de-Ana"), "laptop", "hostname"),
+    (Evidence(model="Mac16,12"), "computer", "model"),
+    (Evidence(services=["_smb._tcp", "_zimaos._tcp", "_ssh._tcp"], model="ZimaCube"), "nas", "mdns"),
+    (Evidence(services=["_home-assistant._tcp"], hostname="ZIMABOARD2"), "server", "mdns"),
+    (Evidence(services=["_airplay._tcp"], model="65QM64L"), "media", "mdns"),
 ])
 def test_classify_rules(ev, category, kind):
     g = classify(ev)

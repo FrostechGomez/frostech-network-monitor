@@ -38,7 +38,8 @@ MODEL_RULES: list[tuple[re.Pattern[str], str]] = [
     (_rx(r"^appletv|apple tv"), "media"),
     (_rx(r"^audioaccessory|homepod"), "speaker"),
     (_rx(r"^macbook"), "laptop"),
-    (_rx(r"^(imac|macmini|macpro|mac\d+,\d+|mac studio)"), "computer"),
+    (_rx(r"^(imac|macmini|macpro|mac studio)"), "computer"),
+    (_rx(r"^mac\d+,\d+$"), "computer"),          # generic id of recent Macs: name may say MacBook
     (_rx(r"^iphone"), "phone"),
     (_rx(r"^ipad"), "tablet"),
     (_rx(r"^watch\d"), "wearable"),
@@ -61,7 +62,8 @@ MDNS_RULES: list[tuple[str, str]] = [
     ("_hap._tcp", "smart_home"), ("_hue._tcp", "smart_home"), ("_shelly._tcp", "smart_home"),
     ("_matter._tcp", "smart_home"), ("_matterc._udp", "smart_home"),
     ("_esphomelib._tcp", "iot"), ("_arduino._tcp", "iot"),
-    ("_adisk._tcp", "nas"),
+    ("_adisk._tcp", "nas"), ("_zimaos._tcp", "nas"),
+    ("_home-assistant._tcp", "server"),
     ("_apple-mobdev2._tcp", "phone"),
     ("_workstation._tcp", "computer"),
 ]
@@ -117,6 +119,13 @@ VENDOR_RULES: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+# Evidence that many kinds of device share (a Mac, a console and a TV all offer
+# Spotify Connect or AirPlay): a host name pattern, when there is one, wins.
+WEAK_MDNS = {"_airplay._tcp", "_raop._tcp", "_spotify-connect._tcp", "_apple-mobdev2._tcp",
+             "_workstation._tcp"}
+WEAK_MODEL = re.compile(r"^mac\d+,\d+$", re.I)
+
+
 @dataclass(frozen=True)
 class Guess:
     category: str
@@ -139,17 +148,16 @@ def _short_upnp(t: str) -> str:
 
 
 def classify(ev: Evidence) -> Guess | None:
+    byname = _first(HOSTNAME_RULES, ev.hostname)
     if (cat := _first(MODEL_RULES, ev.model)):
+        if byname and WEAK_MODEL.match(ev.model or ""):
+            return Guess(byname, f"hostname:{ev.hostname}")
         return Guess(cat, f"model:{ev.model}")
     present = set(ev.services)
     for stype, cat in MDNS_RULES:
         if stype in present:
-            # A Mac also announces AirPlay; a model rule above already caught it
-            # when the TXT record said so, otherwise prefer what the name says.
-            if stype in ("_airplay._tcp", "_raop._tcp", "_apple-mobdev2._tcp", "_workstation._tcp"):
-                byname = _first(HOSTNAME_RULES, ev.hostname)
-                if byname:
-                    return Guess(byname, f"hostname:{ev.hostname}")
+            if byname and stype in WEAK_MDNS:
+                return Guess(byname, f"hostname:{ev.hostname}")
             return Guess(cat, f"mdns:{stype}")
     if ev.upnp_type and (cat := _first(UPNP_RULES, ev.upnp_type)):
         if cat == "media":
