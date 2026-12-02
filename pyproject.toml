@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frostech-network-monitor"
-version = "0.4.0"
+version = "0.5.0"
 description = "Self-hosted LAN device discovery, inventory and alerts for Raspberry Pi"
 readme = "README.md"
 license = "MIT"
