@@ -38,6 +38,10 @@ _DEVICES = [
 ]
 
 
+ROTATING_MACS = ("da:00:5e:00:53:23", "de:00:5e:00:53:24")
+ROTATE_AT = 200   # ~4 days into the 7-day seeded history
+
+
 def _roll(*parts: object) -> float:
     h = hashlib.sha256("|".join(map(str, parts)).encode()).digest()
     return int.from_bytes(h[:4], "big") / 0xFFFFFFFF
@@ -57,4 +61,62 @@ def scan(scan_index: int) -> ScanResult:
         if octet == 30 and (scan_index // 12) % 2 == 1:   # tablet gets a new DHCP lease
             last = 130
         hosts.append(Host(ip=f"192.0.2.{last}", mac=mac, vendor=vendor))
+    # A phone that switches to a new private MAC once (same DHCP name), like
+    # iOS/Android "rotating" addresses: FNM should suggest merging the two.
+    rotating = ROTATING_MACS[scan_index >= ROTATE_AT]
+    if _roll(rotating, scan_index // 5) <= 0.8:
+        hosts.append(Host(ip="192.0.2.23", mac=rotating, vendor=None))
     return ScanResult(hosts=hosts, duplicates=[], raw_lines=len(hosts))
+
+
+# Fictitious host names per source. Some devices have none, like real ones.
+_NAMES = {
+    "00:00:5e:00:53:01": {"dns": "sim-router", "mdns": "sim-router"},
+    "00:00:5e:00:53:02": {"mdns": "sim-pi", "dhcp": "sim-pi", "dns": "sim-pi"},
+    "00:00:5e:00:53:10": {"mdns": "SIM-NAS", "netbios": "SIM-NAS", "dhcp": "sim-nas"},
+    "00:00:5e:00:53:11": {"mdns": "Sim-Living-Room-TV"},
+    "00:00:5e:00:53:12": {"mdns": "SIM-Printer-1F", "dhcp": "SIMPRN01"},
+    "00:00:5e:00:53:13": {"netbios": "SIM-DESKTOP", "dhcp": "sim-desktop", "dns": "sim-desktop"},
+    "00:00:5e:00:53:14": {"mdns": "Sim-Laptop", "dhcp": "sim-laptop"},
+    "00:00:5e:00:53:17": {"dhcp": "sim-cam-entrance"},
+    "00:00:5e:00:53:19": {"mdns": "Sim-Kitchen-Speaker"},
+    "da:00:5e:00:53:21": {"dhcp": "sim-phone-a"},
+    "da:00:5e:00:53:23": {"dhcp": "sim-phone-b", "mdns": "Sim-Phone-B"},
+    "de:00:5e:00:53:24": {"dhcp": "sim-phone-b", "mdns": "Sim-Phone-B"},
+    "00:00:5e:00:53:30": {"mdns": "Sim-Tablet", "dhcp": "sim-tablet"},
+}
+
+
+def names(mac: str) -> dict[str, str]:
+    """Simulated mDNS/NetBIOS/DNS answers for ``mac`` (fictitious)."""
+    return dict(_NAMES.get(mac, {}))
+
+
+def dhcp_names() -> dict[str, str]:
+    """Simulated DHCP lease file: ``{mac: hostname}`` (fictitious)."""
+    return {mac: n["dhcp"] for mac, n in _NAMES.items() if "dhcp" in n}
+
+
+# Fictitious services / UPnP descriptions per device (what fnm-names would hear).
+_IDENTITY = {
+    "00:00:5e:00:53:01": {"ssdp": {"urn:schemas-upnp-org:device:InternetGatewayDevice:2": "[SIM] Router"},
+                          "manufacturer": "[SIM] Router Vendor", "model": "SIM-RT1"},
+    "00:00:5e:00:53:10": {"mdns": {"_smb._tcp": "SIM-NAS", "_adisk._tcp": "SIM-NAS", "_http._tcp": None}},
+    "00:00:5e:00:53:11": {"mdns": {"_googlecast._tcp": "Sim Living Room TV"},
+                          "ssdp": {"urn:dial-multiscreen-org:device:dial:1": "Sim Living Room TV"},
+                          "manufacturer": "[SIM] Smart TV Corp", "model": "SIM TV 55"},
+    "00:00:5e:00:53:12": {"mdns": {"_ipp._tcp": "SIM Printer 1F", "_uscan._tcp": None},
+                          "model": "SIM LaserJet 100"},
+    "00:00:5e:00:53:14": {"mdns": {"_airplay._tcp": "Sim Laptop", "_companion-link._tcp": None},
+                          "model": "MacBookAir10,1"},
+    "00:00:5e:00:53:17": {"ssdp": {"urn:schemas-upnp-org:device:DigitalSecurityCamera:1": "Sim Entrance"},
+                          "manufacturer": "[SIM] IP Camera Co", "model": "SIM-CAM-2"},
+    "00:00:5e:00:53:19": {"mdns": {"_spotify-connect._tcp": None, "_raop._tcp": "Sim Kitchen"}},
+    "00:00:5e:00:53:15": {"mdns": {"_hap._tcp": "Sim Plug A"}},
+    "00:00:5e:00:53:16": {"mdns": {"_hap._tcp": "Sim Plug B"}},
+}
+
+
+def identity(mac: str) -> dict:
+    """Simulated DNS-SD services / UPnP description for ``mac`` (fictitious)."""
+    return {k: (dict(v) if isinstance(v, dict) else v) for k, v in _IDENTITY.get(mac, {}).items()}

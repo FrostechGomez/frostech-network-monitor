@@ -1,0 +1,53 @@
+[Unit]
+Description=Frostech Network Monitor - host names and identification (mDNS, DNS-SD, SSDP, NetBIOS, DNS, DHCP leases)
+Documentation=https://github.com/FrostechGomez/frostech-network-monitor
+After=network-online.target fnm-scanner.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fnm-scan
+Group=fnm
+Environment=FNM_CONFIG=/etc/fnm/fnm.toml
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/fnm/venv/bin/fnm-names
+Restart=on-failure
+RestartSec=15
+UMask=0007
+# Runs apart from the ARP scanner so a slow or silent device can never delay a scan.
+Nice=5
+
+# No capabilities at all: mDNS/DNS-SD/NetBIOS/DNS lookups are ordinary unicast UDP,
+# SSDP is one multicast datagram and UPnP descriptions are plain HTTP to the LAN.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+# Only the local network: private ranges, CGNAT, link-local, loopback and
+# multicast (one SSDP M-SEARCH to 239.255.255.250 per cycle). Never the internet.
+# If your LAN uses public addresses,
+# add them with: sudo systemctl edit fnm-names  ->  IPAddressAllow=<your CIDR>
+IPAddressDeny=any
+IPAddressAllow=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10
+RestrictAddressFamilies=AF_INET AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fnm
+InaccessiblePaths=-/var/lib/fnm/secrets.json
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+MemoryMax=80M
+TasksMax=16
+
+[Install]
+WantedBy=multi-user.target

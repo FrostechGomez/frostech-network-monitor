@@ -15,11 +15,14 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import __version__
+from .. import changes as changes_mod
 from .. import devices as dev_ops
+from .. import merge as merge_ops
 from .. import security
 from .. import settings as settings_mod
 from ..db import add_event, now, transaction
 from ..netutil import list_interfaces
+from ..ha.mqtt import MQTTError
 from ..notify.smtp import EmailError
 from ..notify.telegram import TelegramError
 
@@ -54,6 +57,7 @@ def current_user(request: Request, conn: sqlite3.Connection = Depends(db)) -> di
     if request.method not in SAFE_METHODS:
         if not security.csrf_valid(session, request.headers.get("x-csrf-token")):
             raise HTTPException(403, "csrf_failed")
+    changes_mod.touch(conn, session["user_id"])
     return {"id": session["user_id"], "username": session["username"]}
 
 
@@ -200,10 +204,29 @@ def scanner_status(conn: sqlite3.Connection) -> dict[str, Any]:
     return s
 
 
+def resolver_status(conn: sqlite3.Connection) -> dict[str, Any]:
+    s = dict(conn.execute("SELECT * FROM resolver_state WHERE id=1").fetchone())
+    s["alive"] = bool(s["heartbeat_at"]) and now() - s["heartbeat_at"] < 180 and s["status"] != "stopped"
+    try:
+        s["sources"] = json.loads(s["sources"] or "[]")
+    except ValueError:
+        s["sources"] = []
+    s["named_devices"] = conn.execute(
+        "SELECT COUNT(*) FROM devices WHERE hostname IS NOT NULL").fetchone()[0]
+    return s
+
+
+@router.post("/names/refresh", status_code=202)
+def refresh_names(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Ask fnm-names to look every device up again on its next cycle."""
+    conn.execute("UPDATE devices SET names_checked_at=NULL")
+    return {"queued": True}
+
+
 def event_rows(conn: sqlite3.Connection, where: str = "", params: tuple = (), limit: int = 50) -> list[dict]:
     rows = conn.execute(
         "SELECT e.id, e.ts, e.type, e.severity, e.device_id, e.actor, e.data,"
-        " d.name AS device_name, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor"
+        " d.name AS device_name, d.hostname AS device_hostname, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor"
         f" FROM events e LEFT JOIN devices d ON d.id=e.device_id {where}"
         " ORDER BY e.id DESC LIMIT ?",
         (*params, limit),
@@ -245,6 +268,18 @@ def overview(user: dict = Depends(current_user), conn: sqlite3.Connection = Depe
     }
 
 
+@router.get("/changes")
+def get_changes(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    row = conn.execute("SELECT visit_since FROM users WHERE id=?", (user["id"],)).fetchone()
+    since = row["visit_since"] if row and row["visit_since"] is not None else now()
+    return changes_mod.since_last_visit(conn, since, own_actor=actor(user))
+
+
+@router.post("/changes/ack")
+def acknowledge_changes(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    return {"since": changes_mod.acknowledge(conn, user["id"])}
+
+
 RANGES = {"24h": (86400, 1800), "7d": (7 * 86400, 3 * 3600), "30d": (30 * 86400, 12 * 3600)}
 
 
@@ -279,7 +314,7 @@ def activity(period: Literal["24h", "7d", "30d"] = Query("24h", alias="range"), 
 
 
 # --------------------------------------------------------------------------- devices
-SORTABLE = {"name", "ip", "mac", "vendor", "category", "owner", "first_seen", "last_seen",
+SORTABLE = {"name", "hostname", "model", "ip", "mac", "vendor", "category", "owner", "first_seen", "last_seen",
             "presence", "trust"}
 
 
@@ -295,8 +330,10 @@ def _query_devices(conn, q, trust, presence, category, random_mac, sort, order) 
     if q:
         like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         where.append("(name LIKE ? ESCAPE '\\' OR ip LIKE ? ESCAPE '\\' OR mac LIKE ? ESCAPE '\\'"
-                     " OR vendor LIKE ? ESCAPE '\\' OR owner LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\')")
-        params += [like] * 6
+                     " OR vendor LIKE ? ESCAPE '\\' OR owner LIKE ? ESCAPE '\\' OR notes LIKE ? ESCAPE '\\'"
+                     " OR hostname LIKE ? ESCAPE '\\' OR model LIKE ? ESCAPE '\\'"
+                     " OR id IN (SELECT device_id FROM device_macs WHERE mac LIKE ? ESCAPE '\\'))")
+        params += [like] * 9
     if trust:
         where.append("trust=?"); params.append(trust)
     if presence:
@@ -336,7 +373,8 @@ def list_devices(
     return {"total": len(rows), "items": rows[offset:offset + limit]}
 
 
-CSV_FIELDS = ["id", "name", "ip", "mac", "vendor", "category", "owner", "icon", "notes", "trust",
+CSV_FIELDS = ["id", "name", "hostname", "hostname_source", "ip", "mac", "vendor", "manufacturer", "model",
+              "category", "category_source", "owner", "icon", "notes", "trust",
               "presence", "is_random_mac", "first_seen", "last_seen"]
 
 
@@ -373,8 +411,51 @@ def get_device(device_id: int, user: dict = Depends(current_user), conn: sqlite3
     dev["ip_history"] = [dict(r) for r in conn.execute(
         "SELECT ip, first_seen, last_seen FROM ip_history WHERE device_id=? ORDER BY last_seen DESC LIMIT 50",
         (device_id,))]
+    dev["hostnames"] = [dict(r) for r in conn.execute(
+        "SELECT source, name, first_seen, last_seen FROM device_names WHERE device_id=?"
+        " ORDER BY CASE source WHEN 'dhcp' THEN 0 WHEN 'mdns' THEN 1 WHEN 'netbios' THEN 2 ELSE 3 END",
+        (device_id,))]
+    dev["services"] = [dict(r) for r in conn.execute(
+        "SELECT source, type, name, last_seen FROM device_services WHERE device_id=?"
+        " ORDER BY source, type", (device_id,))]
+    dev["macs"] = merge_ops.other_macs(conn, device_id)
+    dev["duplicates"] = merge_ops.suggest(conn, device_id)
     dev["events"] = event_rows(conn, "WHERE e.device_id=?", (device_id,), limit=100)
     return dev
+
+
+@router.get("/duplicates")
+def list_duplicates(user: dict = Depends(current_user), conn: sqlite3.Connection = Depends(db)):
+    """Merge suggestions for devices still pending review."""
+    items = []
+    for r in conn.execute("SELECT id FROM devices WHERE trust='pending' AND hostname IS NOT NULL"
+                          " ORDER BY first_seen DESC LIMIT 200"):
+        cands = merge_ops.suggest(conn, r["id"])
+        if cands:
+            items.append({"device_id": r["id"], "candidates": cands})
+    return {"items": items}
+
+
+@router.get("/devices/{device_id}/duplicates")
+def device_duplicates(device_id: int, user: dict = Depends(current_user),
+                      conn: sqlite3.Connection = Depends(db)):
+    if dev_ops.get(conn, device_id) is None:
+        raise HTTPException(404, "device_not_found")
+    return {"items": merge_ops.suggest(conn, device_id)}
+
+
+class MergeIn(BaseModel):
+    source_id: int
+
+
+@router.post("/devices/{device_id}/merge")
+def merge_device(device_id: int, body: MergeIn, user: dict = Depends(current_user),
+                 conn: sqlite3.Connection = Depends(db)):
+    """Merge ``source_id`` into ``device_id`` (which is kept). Cannot be undone."""
+    try:
+        return merge_ops.merge(conn, device_id, body.source_id, actor(user))
+    except merge_ops.MergeError as exc:
+        raise HTTPException(404 if str(exc) == "device_not_found" else 422, str(exc))
 
 
 class DeviceUpdate(BaseModel):
@@ -385,6 +466,7 @@ class DeviceUpdate(BaseModel):
     notes: str | None = Field(None, max_length=2000)
     notify: Literal["default", "all", "none"] | None = None
     trust: Literal["pending", "approved", "suspicious"] | None = None
+    ha_publish: Literal["default", "yes", "no"] | None = None
 
 
 @router.patch("/devices/{device_id}")
@@ -392,10 +474,14 @@ def update_device(device_id: int, body: DeviceUpdate, user: dict = Depends(curre
                   conn: sqlite3.Connection = Depends(db)):
     changes = body.model_dump(exclude_unset=True)
     trust = changes.pop("trust", None)
+    ha = changes.pop("ha_publish", None)
     try:
         dev = dev_ops.update(conn, device_id, changes, actor(user)) if changes else dev_ops.get(conn, device_id)
         if dev is not None and trust:
             dev = dev_ops.set_trust(conn, device_id, trust, actor(user))
+        if dev is not None and ha:
+            dev = dev_ops.set_ha_publish(conn, device_id, {"default": None, "yes": 1, "no": 0}[ha],
+                                         actor(user))
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     if dev is None:
@@ -487,6 +573,8 @@ def get_settings(request: Request, user: dict = Depends(current_user), conn: sql
         "secrets": c.secrets.status(),
         "interfaces": [i.__dict__ for i in list_interfaces()],
         "notifier_errors": c.notifier.last_error,
+        "resolver": resolver_status(conn),
+        "ha": c.ha.status(),
         "simulation": c.cfg.simulation,
         "version": __version__,
     }
@@ -504,12 +592,15 @@ def put_settings(changes: dict[str, Any], request: Request, user: dict = Depends
                           data={"keys": sorted(applied)}, notified=2)
     except settings_mod.SettingsError as exc:
         raise HTTPException(422, str(exc))
+    if any(k.startswith("ha_") for k in applied):
+        ctx(request).ha.wake()
     return {"settings": settings_mod.get_all(conn), "changed": sorted(applied)}
 
 
 class SecretsIn(BaseModel):
     telegram_bot_token: str | None = Field(None, max_length=200, pattern=r"^$|^[0-9]{5,15}:[A-Za-z0-9_-]{20,80}$")
     smtp_password: str | None = Field(None, max_length=256)
+    mqtt_password: str | None = Field(None, max_length=256)
 
 
 @router.put("/settings/secrets")
@@ -520,7 +611,18 @@ def put_secrets(body: SecretsIn, request: Request, user: dict = Depends(current_
         c.secrets.set(key, value or None)
         add_event(conn, "secret_changed", actor=actor(user),
                   data={"key": key, "configured": bool(value)}, notified=2)
+    c.ha.wake()
     return {"secrets": c.secrets.status()}
+
+
+@router.post("/ha/test")
+def test_home_assistant(request: Request, user: dict = Depends(current_user)):
+    """Connect to the MQTT broker once with the saved settings."""
+    try:
+        ctx(request).ha.test()
+    except (MQTTError, OSError) as exc:
+        raise HTTPException(502, str(exc) or exc.__class__.__name__)
+    return {"ok": True}
 
 
 @router.post("/notifications/test/{channel}")

@@ -7,6 +7,8 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 - 🔍 IPv4 discovery with `arp-scan`, scheduled and on demand
 - 🗂️ Inventory: name, category, owner, icon, notes, IP and event history
 - 🛡️ Administrative classification: Pending · Approved · Suspicious
+- 🏷️ Automatic identification: host names, announced services (mDNS/UPnP), model and category; merge the duplicates that private MACs create
+- 🏠 Optional Home Assistant integration over MQTT (presence trackers and sensors)
 - 📈 Dashboard with real metrics, charts, light/dark mode, Spanish/English
 - 🔔 Optional Telegram (interactive buttons: approve, suspicious, rename, details, ignore) and SMTP e-mail notifications
 - 🔒 Mandatory login, no default password, isolated least-privilege scanner
@@ -36,11 +38,12 @@ sudo ./uninstall.sh [--purge]
 ```
 
 ## Architecture
-Two systemd services sharing a SQLite database (WAL):
+Three systemd services sharing a SQLite database (WAL):
 - **fnm-scanner** — user `fnm-scan`, only `CAP_NET_RAW`, no IP networking allowed (`IPAddressDeny=any`), cannot read secrets. Runs `arp-scan`, presence logic, retention.
-- **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports).
+- **fnm-names** — user `fnm-scan`, zero capabilities, IP limited to private ranges/link-local/loopback/multicast. Discovers host names over mDNS, NetBIOS, reverse DNS and (if the Pi is your DHCP server) the lease file, plus the services a device announces (DNS-SD) and what it says it is (SSDP/UPnP), to fill in model and category automatically. Never delays a scan.
+- **fnm-web** — user `fnm`, zero capabilities. FastAPI + prebuilt Vue UI, notifications, Telegram long polling (no inbound ports) and, if you turn it on, Home Assistant over MQTT (discovery, a presence `device_tracker` per approved device).
 
-See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md) and [security model](docs/05-seguridad.md) (docs in Spanish).
+See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [security model](docs/05-seguridad.md) and [performance methodology](docs/10-rendimiento.md) (docs in Spanish). Measure your own Pi with `sudo fnmctl bench`.
 
 ## Development
 ```bash

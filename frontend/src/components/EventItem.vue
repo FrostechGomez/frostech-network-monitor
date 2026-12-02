@@ -15,7 +15,7 @@
 </template>
 <script setup>
 import { computed } from 'vue'
-import { Plus, WifiOff, Wifi, ArrowLeftRight, Shield, Pencil, TriangleAlert, Activity, Trash2, LogIn, Settings2, Flag } from 'lucide-vue-next'
+import { Plus, WifiOff, Wifi, ArrowLeftRight, Shield, Pencil, TriangleAlert, Activity, Trash2, LogIn, Settings2, Flag, AtSign, GitMerge, Sparkles } from 'lucide-vue-next'
 import { t } from '../lib/i18n'
 import { deviceName, fmtDate, fmtRelative } from '../lib/format'
 const props = defineProps({ event: Object })
@@ -28,7 +28,8 @@ const tone = computed(() => {
     device_new: [S.acc, Plus], device_offline: [S.mute, WifiOff], device_returned: [S.ok, Wifi], ip_changed: [S.warn, ArrowLeftRight],
     trust_changed: [S.acc, Shield], device_updated: [S.mute, Pencil], scan_error: [S.bad, TriangleAlert], device_deleted: [S.mute, Trash2],
     login: [S.mute, LogIn], login_failed: [S.bad, LogIn], settings_changed: [S.mute, Settings2], baseline_completed: [S.ok, Flag],
-    duplicate_reply: [S.warn, TriangleAlert],
+    duplicate_reply: [S.warn, TriangleAlert], hostname_changed: [S.mute, AtSign],
+    device_merged: [S.acc, GitMerge], device_classified: [S.mute, Sparkles],
   }[props.event.type] || [S.mute, Activity]
   return { ...m[0], icon: m[1] }
 })
@@ -36,6 +37,7 @@ const detail = computed(() => {
   const e = props.event, d = e.data || {}
   switch (e.type) {
     case 'ip_changed': return `${d.old_ip} → ${d.new_ip}`
+    case 'hostname_changed': return `${d.from} → ${d.to}` + (d.source ? ` (${t('names.' + d.source)})` : '')
     case 'trust_changed': return `${t('trust.' + d.from)} → ${t('trust.' + d.to)}`
     case 'device_new': return [d.ip, d.mac].filter(Boolean).join(' · ')
     case 'scan_error': return d.error
@@ -46,6 +48,8 @@ const detail = computed(() => {
     case 'device_offline': case 'device_returned': return d.ip
     case 'service_started': case 'service_stopped': return [d.component, d.version, d.simulation ? 'simulation' : ''].filter(Boolean).join(' · ')
     case 'duplicate_reply': return `${d.ip} · ${d.mac}`
+    case 'device_merged': return [d.source?.name || d.source?.hostname, d.source?.mac].filter(Boolean).join(' · ')
+    case 'device_classified': return `${t('cat.' + d.from)} → ${t('cat.' + d.to)}`
     default: return e.actor && e.actor !== 'scanner' && e.actor !== 'system' ? e.actor : ''
   }
 })

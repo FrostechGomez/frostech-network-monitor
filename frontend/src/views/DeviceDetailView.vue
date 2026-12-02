@@ -15,6 +15,7 @@
           <span class="mono">{{ dev.ip }}</span>
           <span class="mono text-ink-3">{{ dev.mac }}</span>
           <span v-if="dev.is_random_mac" class="tag" :title="t('devices.random_mac_hint')"><Shuffle :size="12" aria-hidden="true" />{{ t('devices.random_mac') }}</span>
+          <span v-if="dev.model" class="text-ink-3">{{ dev.model }}</span>
         </div>
       </div>
       <div class="flex flex-col gap-1.5 md:items-end">
@@ -30,20 +31,29 @@
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
       <div class="flex flex-col gap-6 min-w-0">
+        <p v-if="mergeMsg" class="notice" :class="mergeMsg.ok ? 'notice-ok' : 'notice-bad'" role="status">{{ mergeMsg.text }}</p>
+        <DuplicateNotice v-for="c in dev.duplicates" :key="c.id" :device="dev" :candidate="c" @merged="onMerged" @error="(m) => (mergeMsg = { ok: false, text: m })" />
         <!-- Edit form -->
         <section class="panel">
           <div class="panel-h"><h2 class="panel-t">{{ t('detail.edit') }}</h2><span v-if="savedAt" class="text-[12.5px] text-ok inline-flex items-center gap-1" role="status"><Check :size="14" aria-hidden="true" />{{ t('common.saved') }}</span></div>
           <form class="px-5 pb-5 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="save">
-            <div><label class="label" for="n">{{ t('devices.name') }}</label><input id="n" v-model="form.name" maxlength="64" class="input" :placeholder="dev.vendor || ''" /></div>
+            <div><label class="label" for="n">{{ t('devices.name') }}</label><input id="n" v-model="form.name" maxlength="64" class="input" :placeholder="dev.hostname || dev.vendor || ''" /></div>
             <div><label class="label" for="o">{{ t('devices.owner') }}</label><input id="o" v-model="form.owner" maxlength="64" class="input" /></div>
             <div>
               <label class="label" for="c">{{ t('devices.category') }}</label>
-              <select id="c" v-model="form.category" class="input"><option v-for="c in categories" :key="c" :value="c">{{ t('cat.' + c) }}</option></select>
+              <select id="c" v-model="form.category" class="input" :aria-describedby="isAuto ? 'c-auto' : undefined"><option v-for="c in categories" :key="c" :value="c">{{ t('cat.' + c) }}</option></select>
+              <p v-if="isAuto" id="c-auto" class="hint flex items-start gap-1.5"><Sparkles :size="13" class="shrink-0 mt-[2px] text-accent" aria-hidden="true" />{{ t('ident.auto_hint', { reason: autoReason(dev.category_reason) }) }}</p>
             </div>
             <div>
               <label class="label" for="nt">{{ t('detail.notify') }}</label>
               <select id="nt" v-model="form.notify" class="input">
                 <option value="default">{{ t('detail.notify_default') }}</option><option value="all">{{ t('detail.notify_all') }}</option><option value="none">{{ t('detail.notify_none') }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="ha">{{ t('detail.ha_publish') }}</label>
+              <select id="ha" v-model="form.ha_publish" class="input">
+                <option value="default">{{ t('detail.ha_default') }}</option><option value="yes">{{ t('detail.ha_yes') }}</option><option value="no">{{ t('detail.ha_no') }}</option>
               </select>
             </div>
             <div class="sm:col-span-2">
@@ -56,9 +66,25 @@
             </div>
             <div class="sm:col-span-2"><label class="label" for="nn">{{ t('devices.notes') }}</label><textarea id="nn" v-model="form.notes" rows="3" maxlength="2000" class="input"></textarea></div>
             <p v-if="saveError" class="sm:col-span-2 notice notice-bad" role="alert">{{ saveError }}</p>
-            <div class="sm:col-span-2 flex items-center gap-2 pt-1">
+            <div class="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
               <button class="btn btn-primary" :disabled="busy || !dirty">{{ t('common.save') }}</button>
-              <button type="button" class="btn btn-ghost !text-bad ml-auto" @click="remove"><Trash2 :size="14" aria-hidden="true" />{{ t('common.delete') }}</button>
+              <button type="button" class="btn btn-ghost ml-auto" :aria-expanded="mergeOpen" @click="openMerge"><GitMerge :size="14" aria-hidden="true" />{{ t('dup.merge_into') }}</button>
+              <button type="button" class="btn btn-ghost !text-bad" @click="remove"><Trash2 :size="14" aria-hidden="true" />{{ t('common.delete') }}</button>
+            </div>
+          </form>
+          <form v-if="mergeOpen" class="px-5 py-4 border-t border-line flex flex-col gap-3" @submit.prevent="mergeInto">
+            <p class="text-[12.5px] text-ink-2 max-w-[62ch]">{{ t('dup.manual_hint') }}</p>
+            <div class="flex flex-col sm:flex-row gap-2 sm:items-end">
+              <div class="flex-1 min-w-0">
+                <label class="label" for="mt">{{ t('dup.merge_pick') }}</label>
+                <select id="mt" v-model="mergeTarget" class="input">
+                  <option v-for="o in mergeOptions" :key="o.id" :value="o.id">{{ deviceName(o) }} · {{ o.ip || o.mac }}</option>
+                </select>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn btn-primary" :disabled="!mergeTarget || busy">{{ t('dup.merge_go') }}</button>
+                <button type="button" class="btn" @click="mergeOpen = false">{{ t('dup.cancel') }}</button>
+              </div>
             </div>
           </form>
         </section>
@@ -77,12 +103,48 @@
           <dl class="px-5 pb-3 text-[13px]">
             <div class="dl-row"><dt>{{ t('devices.mac') }}</dt><dd class="mono">{{ dev.mac }}</dd></div>
             <div v-if="dev.is_random_mac" class="notice notice-warn !text-[12.5px] my-2"><Shuffle :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('devices.random_mac_hint') }}</div>
+            <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
+            <div v-if="dev.model" class="dl-row"><dt>{{ t('ident.model') }}</dt><dd class="break-words">{{ dev.model }}</dd></div>
+            <div v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="dl-row"><dt>{{ t('ident.manufacturer') }}</dt><dd class="break-words">{{ dev.manufacturer }}</dd></div>
+            <div class="dl-row"><dt>{{ t('devices.category') }}</dt><dd>{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="tag ml-1.5" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"><Sparkles :size="11" aria-hidden="true" />{{ t('ident.auto') }}</span></dd></div>
             <div class="dl-row"><dt>{{ t('devices.ip') }}</dt><dd class="mono">{{ dev.ip }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.first_seen') }}</dt><dd>{{ fmtDate(dev.first_seen) }}</dd></div>
             <div class="dl-row"><dt>{{ t('devices.last_seen') }}</dt><dd><span :title="fmtDate(dev.last_seen)">{{ fmtRelative(dev.last_seen) }}</span></dd></div>
             <div class="dl-row"><dt>ID</dt><dd class="mono">#{{ dev.id }}</dd></div>
+            <div v-if="dev.macs?.length" class="py-2.5 border-t border-line">
+              <dt class="text-ink-3 mb-1">{{ t('ident.other_macs') }}</dt>
+              <dd v-for="m in dev.macs" :key="m.mac" class="flex items-baseline justify-between gap-3"><span class="mono">{{ m.mac }}</span><span class="text-[12px] text-ink-3" :title="fmtDate(m.last_seen)">{{ fmtRelative(m.last_seen) }}</span></dd>
+            </div>
           </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('ident.services') }}</h2></div>
+          <ul v-if="dev.services?.length" class="px-5 pb-4 text-[13px]">
+            <li v-for="sv in dev.services" :key="sv.source + sv.type" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="font-medium break-words">{{ serviceLabel(sv) }}</span>
+                <span class="tag shrink-0">{{ t('ident.src_' + sv.source) }}</span>
+              </div>
+              <div class="text-[12px] text-ink-3 mt-0.5 break-all"><span v-if="sv.name">{{ sv.name }} · </span><span class="mono">{{ sv.type }}</span></div>
+            </li>
+          </ul>
+          <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('ident.services_none') }}</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-h"><h2 class="panel-t">{{ t('detail.names') }}</h2></div>
+          <ul v-if="dev.hostnames?.length" class="px-5 pb-4 text-[13px]">
+            <li v-for="h in dev.hostnames" :key="h.source" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="break-all" :class="h.name === dev.hostname ? 'font-medium' : ''">{{ h.name }}</span>
+                <span class="tag shrink-0">{{ t('names.' + h.source) }}</span>
+              </div>
+              <div class="text-[12px] text-ink-3 mt-0.5" :title="fmtDate(h.last_seen)">{{ t('detail.names_seen', { when: fmtRelative(h.last_seen) }) }}</div>
+            </li>
+          </ul>
+          <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('detail.names_none') }}</p>
         </section>
 
         <section class="panel">
@@ -100,16 +162,17 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Trash2, Info, Shuffle, ShieldCheck, ShieldAlert, ShieldQuestion, Check } from 'lucide-vue-next'
+import { ArrowLeft, Trash2, Info, Shuffle, ShieldCheck, ShieldAlert, ShieldQuestion, Check, Sparkles, GitMerge } from 'lucide-vue-next'
 import StateBlock from '../components/StateBlock.vue'
+import DuplicateNotice from '../components/DuplicateNotice.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import PresenceDot from '../components/PresenceDot.vue'
 import EventItem from '../components/EventItem.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
-import { deviceName, errorText, fmtDate, fmtRelative } from '../lib/format'
+import { autoReason, deviceLabel as label, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
 import { CATEGORY_ICONS } from '../lib/icons'
 import { loadMeta, refreshOverview } from '../lib/store'
 
@@ -122,24 +185,57 @@ const saveError = ref('')
 const savedAt = ref(0)
 const categories = ref(Object.keys(CATEGORY_ICONS))
 loadMeta().then((m) => (categories.value = m.categories)).catch(() => {})
-const FIELDS = ['name', 'owner', 'category', 'icon', 'notes', 'notify']
+const FIELDS = ['name', 'owner', 'category', 'icon', 'notes', 'notify', 'ha_publish']
+const HA = { null: 'default', 1: 'yes', 0: 'no' }
 const form = reactive({})
 const trustIcon = { pending: ShieldQuestion, approved: ShieldCheck, suspicious: ShieldAlert }
 const trustActive = { pending: '!text-warn', approved: '!text-ok', suspicious: '!text-bad' }
 
-function fill(d) { for (const k of FIELDS) form[k] = d[k] ?? '' }
-const dirty = computed(() => dev.value && FIELDS.some((k) => (dev.value[k] ?? '') !== form[k]))
+// ha_publish is null/1/0 in the API's device and default/yes/no in the form.
+const current = (d, k) => (k === 'ha_publish' ? HA[d.ha_publish ?? null] : d[k] ?? '')
+function fill(d) { for (const k of FIELDS) form[k] = current(d, k) }
+const dirty = computed(() => dev.value && FIELDS.some((k) => current(dev.value, k) !== form[k]))
+const isAuto = computed(() => dev.value?.category_source === 'auto' && dev.value.category !== 'unknown')
+
+const mergeMsg = ref(null)
+const mergeOpen = ref(false)
+const mergeOptions = ref([])
+const mergeTarget = ref(null)
+async function openMerge() {
+  mergeOpen.value = !mergeOpen.value
+  if (!mergeOpen.value) return
+  const r = await api('/devices', { query: { sort: 'name', order: 'asc', limit: 1000 } })
+  mergeOptions.value = r.items.filter((d) => d.id !== dev.value.id)
+  mergeTarget.value = dev.value.duplicates?.[0]?.id ?? null
+}
+async function mergeInto() {
+  const target = mergeOptions.value.find((d) => d.id === mergeTarget.value)
+  if (!target || !confirm(t('dup.confirm', { source: label(dev.value), target: label(target) }))) return
+  busy.value = true
+  try {
+    await api(`/devices/${target.id}/merge`, { method: 'POST', body: { source_id: dev.value.id } })
+    onMerged(target.id)
+  } catch (e) { mergeMsg.value = { ok: false, text: errorText(e) } } finally { busy.value = false }
+}
+function onMerged(targetId) {
+  mergeOpen.value = false
+  mergeMsg.value = { ok: true, text: t('dup.merged') }
+  refreshOverview()
+  if (String(targetId) !== String(props.id)) router.replace(`/devices/${targetId}`)
+  else load()
+}
 
 async function load() {
   try { dev.value = await api(`/devices/${props.id}`); fill(dev.value); error.value = null } catch (e) { error.value = e }
 }
 load()
+watch(() => props.id, () => { dev.value = null; load() })   // after a merge into another device
 
 async function save() {
   busy.value = true; saveError.value = ''
   try {
     const body = {}
-    for (const k of FIELDS) if ((dev.value[k] ?? '') !== form[k]) body[k] = form[k]
+    for (const k of FIELDS) if (current(dev.value, k) !== form[k]) body[k] = form[k]
     await api(`/devices/${props.id}`, { method: 'PATCH', body })
     await load()
     savedAt.value = Date.now(); setTimeout(() => (savedAt.value = 0), 2500)

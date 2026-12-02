@@ -14,11 +14,16 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/auth/me` | cookie | `{username, csrf_token}` |
 | POST | `/auth/password` | ✓ | `current_password, new_password`. Cierra las demás sesiones |
 | GET | `/overview` | ✓ | Resumen, categorías, estado del escáner, último escaneo, eventos recientes |
+| GET | `/changes` | ✓ | Cambios desde la última visita del usuario: `new`, `gone`, `ip_changed`, `reclassified` (cada uno `{count, items}`), `since`, `truncated`. Una visita nueva empieza tras 30 min sin actividad; se omiten las ediciones del propio usuario desde la web |
+| POST | `/changes/ack` | ✓ | «Marcar como revisado»: mueve el inicio de la visita a ahora |
 | GET | `/stats/activity?range=24h\|7d\|30d` | ✓ | Series por intervalo: promedio de dispositivos detectados y conteo de eventos |
-| GET | `/devices` | ✓ | Filtros: `q, trust, presence, category, random_mac, sort, order, limit, offset` |
-| GET | `/devices/export?format=csv\|json` | ✓ | Exportación completa (CSV protegido contra inyección de fórmulas) |
-| GET | `/devices/{id}` | ✓ | Dispositivo + `ip_history` + `events` |
-| PATCH | `/devices/{id}` | ✓ | `name, category, owner, icon, notes, notify, trust` (parcial) |
+| GET | `/devices` | ✓ | Filtros: `q, trust, presence, category, random_mac, sort, order, limit, offset`. `q` también busca en `hostname`, `model` y las MAC fusionadas; `sort` admite `hostname` y `model` |
+| GET | `/devices/export?format=csv\|json` | ✓ | Exportación completa (CSV protegido contra inyección de fórmulas). Incluye `hostname`, `hostname_source`, `manufacturer`, `model` y `category_source` |
+| GET | `/devices/{id}` | ✓ | Dispositivo + `ip_history` + `events`; `hostnames` (nombres por fuente); `services` (`source` mdns/ssdp, `type`, `name`); `macs` (MAC fusionadas); `duplicates` (sugerencias de fusión) |
+| PATCH | `/devices/{id}` | ✓ | `name, category, owner, icon, notes, notify, trust, ha_publish` (parcial). `ha_publish` ∈ `default`/`yes`/`no`. Cambiar `category` la marca como elegida por una persona (`category_source=user`) |
+| GET | `/devices/{id}/duplicates` | ✓ | Dispositivos que parecen el mismo (mismo nombre de host, nunca en línea a la vez). Cada uno con `into` (el que se conserva) y `source` |
+| POST | `/devices/{id}/merge` | ✓ | `{source_id}`: fusiona `source_id` en `{id}` (que se conserva). Irreversible. 404 si alguno no existe, 422 `same_device` |
+| GET | `/duplicates` | ✓ | Sugerencias de fusión para los dispositivos pendientes: `{items: [{device_id, candidates}]}` |
 | POST | `/devices/bulk/trust` | ✓ | `ids[], trust` |
 | DELETE | `/devices/{id}` | ✓ | Elimina del inventario (queda evento de auditoría) |
 | GET | `/meta` | ✓ | Categorías, valores válidos |
@@ -26,9 +31,11 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | GET | `/scanner` | ✓ | Estado del motor (`alive` = heartbeat < 3 min) |
 | GET | `/scans` | ✓ | Historial de escaneos |
 | POST | `/scans` | ✓ | Solicita un escaneo manual (202). Idempotente mientras haya uno pendiente |
-| GET | `/settings` | ✓ | Ajustes, `secrets` (solo booleanos), interfaces detectadas, últimos errores de notificación |
+| GET | `/settings` | ✓ | Ajustes, `secrets` (solo booleanos), interfaces detectadas, últimos errores de notificación, `resolver` (estado de `fnm-names`: `status`, `alive`, `sources`, `named_devices`, `last_run_at`, `last_error`), `ha` (`state` disabled/connecting/connected/error, `last_error`, `connected_at`, `published`) |
+| POST | `/names/refresh` | ✓ | 202: `fnm-names` vuelve a consultar todos los dispositivos en su próximo ciclo |
 | PUT | `/settings` | ✓ | Cambios parciales validados (422 si una clave/valor no es válido) |
-| PUT | `/settings/secrets` | ✓ | `telegram_bot_token`, `smtp_password` (cadena vacía = eliminar). Nunca se devuelven |
+| PUT | `/settings/secrets` | ✓ | `telegram_bot_token`, `smtp_password`, `mqtt_password` (cadena vacía = eliminar). Nunca se devuelven |
+| POST | `/ha/test` | ✓ | Conecta y desconecta del broker MQTT con los ajustes guardados (502 con el error si falla) |
 | POST | `/notifications/test/{telegram\|email}` | ✓ | Envía una prueba (502 con el error si falla) |
 | POST | `/baseline/reset` | ✓ | El siguiente escaneo vuelve a crear línea base sin alertas individuales |
 

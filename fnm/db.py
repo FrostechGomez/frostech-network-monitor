@@ -10,7 +10,33 @@ from importlib import resources
 from pathlib import Path
 from typing import Any, Iterator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
+
+# Statements that bring an existing database from version N-1 to N. They only
+# touch columns: new tables and indexes come from ``schema.sql`` (CREATE IF NOT
+# EXISTS), which always describes the latest version and runs after them.
+MIGRATIONS: dict[int, list[str]] = {
+    2: [
+        "ALTER TABLE users ADD COLUMN last_active_at INTEGER",
+        "ALTER TABLE users ADD COLUMN visit_since INTEGER",
+        "ALTER TABLE devices ADD COLUMN hostname TEXT",
+        "ALTER TABLE devices ADD COLUMN hostname_source TEXT",
+        "ALTER TABLE devices ADD COLUMN names_checked_at INTEGER",
+    ],
+    3: [
+        "ALTER TABLE devices ADD COLUMN model TEXT",
+        "ALTER TABLE devices ADD COLUMN manufacturer TEXT",
+        "ALTER TABLE devices ADD COLUMN category_source TEXT",
+        "ALTER TABLE devices ADD COLUMN category_reason TEXT",
+        "ALTER TABLE devices ADD COLUMN ha_publish INTEGER",
+        # Before 0.4 only people set categories: keep them out of reach of the classifier.
+        "UPDATE devices SET category_source='user' WHERE category!='unknown'",
+    ],
+}
+
+
+class MigrationError(RuntimeError):
+    pass
 
 
 def now() -> int:
@@ -28,12 +54,44 @@ def connect(path: Path | str) -> sqlite3.Connection:
     return conn
 
 
-def init_db(conn: sqlite3.Connection) -> None:
-    row = conn.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'"
+def schema_version(conn: sqlite3.Connection) -> int | None:
+    """Version stored in ``meta``; ``None`` for an empty database."""
+    has_meta = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'"
     ).fetchone()
-    if row is None:
+    if has_meta is None:
+        return None
+    row = conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+    return int(row["value"]) if row else 1
+
+
+def _migrate(conn: sqlite3.Connection, current: int) -> None:
+    if current > SCHEMA_VERSION:
+        raise MigrationError(
+            f"database schema v{current} is newer than this FNM (v{SCHEMA_VERSION})")
+    if current == SCHEMA_VERSION:
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        # Re-read inside the lock: the other service may have migrated meanwhile.
+        current = schema_version(conn) or SCHEMA_VERSION
+        for version in range(current + 1, SCHEMA_VERSION + 1):
+            for stmt in MIGRATIONS.get(version, []):
+                conn.execute(stmt)
+        conn.execute(
+            "UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    conn.execute("COMMIT")
+
+
+def init_db(conn: sqlite3.Connection) -> None:
+    current = schema_version(conn)
+    if current is None:
         conn.execute("PRAGMA auto_vacuum=INCREMENTAL")
+    else:
+        _migrate(conn, current)
     schema = resources.files("fnm").joinpath("schema.sql").read_text(encoding="utf-8")
     conn.executescript(schema)
     conn.execute(
@@ -42,6 +100,9 @@ def init_db(conn: sqlite3.Connection) -> None:
     )
     conn.execute(
         "INSERT OR IGNORE INTO scanner_state(id, status) VALUES (1, 'stopped')"
+    )
+    conn.execute(
+        "INSERT OR IGNORE INTO resolver_state(id, status) VALUES (1, 'stopped')"
     )
 
 

@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from .. import __version__
 from ..config import Config, load_config
 from ..db import add_event, connect, init_db
+from ..ha.bridge import HomeAssistant
 from ..notify.dispatcher import Notifier
 from ..secrets_store import SecretStore
 from . import api
@@ -38,6 +39,7 @@ class Ctx:
         self._local = threading.local()
         self.secrets = SecretStore(cfg.secrets_path)
         self.notifier = Notifier(self.conn, self.secrets, simulation=cfg.simulation)
+        self.ha = HomeAssistant(self.conn, self.secrets, simulation=cfg.simulation)
 
     def conn(self):
         c = getattr(self._local, "conn", None)
@@ -74,8 +76,10 @@ def create_app(cfg: Config | None = None, *, start_background: bool = True) -> F
                   data={"component": "web", "version": __version__}, notified=2)
         if start_background:
             ctx.notifier.start()
+            ctx.ha.start()
         yield
         ctx.notifier.stop()
+        ctx.ha.stop()
         add_event(ctx.conn(), "service_stopped", actor="system",
                   data={"component": "web"}, notified=2)
 

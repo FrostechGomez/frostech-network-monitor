@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frostech-network-monitor"
-version = "0.2.0"
+version = "0.4.0"
 description = "Self-hosted LAN device discovery, inventory and alerts for Raspberry Pi"
 readme = "README.md"
 license = "MIT"
@@ -22,6 +22,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 fnmctl = "fnm.cli:main"
 fnm-web = "fnm.web.app:main"
 fnm-scanner = "fnm.scanner:main"
+fnm-names = "fnm.names.resolver:main"
 
 [tool.setuptools.packages.find]
 include = ["fnm*"]

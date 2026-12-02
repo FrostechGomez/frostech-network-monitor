@@ -67,10 +67,33 @@ def update(conn: sqlite3.Connection, device_id: int, changes: dict[str, Any], ac
             sets = ", ".join(f"{k}=?" for k in diff)  # keys come from the EDITABLE whitelist
             conn.execute(f"UPDATE devices SET {sets}, updated_at=? WHERE id=?",
                          (*[clean[k] for k in diff], now(), device_id))
+            if "category" in diff:
+                # A person chose it: automatic classification stays away from now on,
+                # unless they put it back to "unknown".
+                source = None if clean["category"] == "unknown" else "user"
+                conn.execute("UPDATE devices SET category_source=?, category_reason=NULL WHERE id=?",
+                             (source, device_id))
+                dev["category_source"], dev["category_reason"] = source, None
             add_event(conn, "device_updated", device_id=device_id, actor=actor,
                       data={"changes": {k: v for k, v in diff.items() if k != "notes"},
                             "notes_changed": "notes" in diff}, notified=2)
             dev.update(clean)
+    return dev
+
+
+def set_ha_publish(conn: sqlite3.Connection, device_id: int, value: int | None, actor: str) -> dict | None:
+    """Home Assistant override: ``None`` follows the global rule, 1 always, 0 never."""
+    with transaction(conn):
+        dev = get(conn, device_id)
+        if dev is None:
+            return None
+        if dev["ha_publish"] != value:
+            conn.execute("UPDATE devices SET ha_publish=?, updated_at=? WHERE id=?",
+                         (value, now(), device_id))
+            add_event(conn, "device_updated", device_id=device_id, actor=actor, notified=2,
+                      data={"changes": {"ha_publish": {"from": dev["ha_publish"], "to": value}},
+                            "notes_changed": False})
+            dev["ha_publish"] = value
     return dev
 
 

@@ -8,6 +8,8 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 - 🗂️ Inventario: nombre, categoría, propietario, icono, notas, historial de IP y de eventos
 - 🛡️ Clasificación administrativa: Pendiente · Aprobado · Sospechoso
 - 📈 Dashboard con métricas reales, gráficas, modo claro/oscuro, español/inglés
+- 🏷️ Identificación automática: nombres de host, servicios anunciados (mDNS/UPnP), modelo y categoría; fusión de los duplicados que crean las MAC privadas
+- 🏠 Integración opcional con Home Assistant por MQTT (rastreadores de presencia y sensores)
 - 🔔 Notificaciones opcionales por Telegram (con botones: aprobar, sospechoso, renombrar, detalles, ignorar) y correo SMTP
 - 🔒 Login obligatorio, sin contraseña por defecto, escáner aislado con privilegios mínimos
 - 🪶 Pensado para Raspberry Pi 3B (1 GB). Sin Docker, sin Node.js en la Pi, sin CDNs
@@ -71,7 +73,8 @@ sudo ./uninstall.sh --purge    # borra también inventario y configuración
 ## Comandos útiles
 | Comando | Para qué |
 |---|---|
-| `sudo systemctl status fnm-web fnm-scanner` | Estado de los servicios |
+| `sudo systemctl status fnm-web fnm-scanner fnm-names` | Estado de los servicios |
+| `sudo journalctl -u fnm-names -f` | Registro del servicio de nombres de host |
 | `sudo journalctl -u fnm-scanner -f` | Registro del escáner en vivo |
 | `sudo fnmctl reset-password admin` | Restablecer la contraseña |
 | `sudo nano /etc/fnm/fnm.toml` | Puerto, simulación (requiere reiniciar servicios) |
@@ -87,7 +90,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).

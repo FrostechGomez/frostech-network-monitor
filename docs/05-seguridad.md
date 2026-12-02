@@ -11,7 +11,7 @@
 | Dispositivo/usuario malicioso en la LAN | Acceso HTTP al puerto 8080, puede falsificar MAC/IP | Autenticación obligatoria, limitación de intentos, sesiones seguras, CSRF, código de configuración inicial |
 | Atacante en internet | Ninguno por defecto | FNM no abre puertos en el router, no usa UPnP, Telegram por *long polling* (sin webhook) |
 | Usuario de Telegram no autorizado | Puede escribir al bot | Lista blanca de chat/user IDs; solo responde a `/start` con su propio ID |
-| Datos devueltos por la red (nombres de fabricante, etc.) | Texto arbitrario | Escapado en Vue (sin `v-html`), HTML-escape en Telegram, protección de fórmulas en CSV |
+| Datos devueltos por la red (nombres de fabricante, servicios mDNS, XML UPnP, etc.) | Texto arbitrario, XML hostil | Escapado en Vue (sin `v-html`), HTML-escape en Telegram, protección de fórmulas en CSV |
 
 ## Controles
 - **Autenticación:** `scrypt` (N=2¹⁵, r=8, p=1, sal 16 B), comparación en tiempo constante, verificación ficticia cuando el usuario no existe (evita enumeración por tiempo). Política mínima: 10 caracteres, sin contener el usuario.
@@ -23,6 +23,9 @@
 - **XSS:** CSP `default-src 'self'; script-src 'self'` (sin inline), sin `v-html`; `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`.
 - **Separación de privilegios:**
   - `fnm-scanner` (usuario `fnm-scan`): solo `CAP_NET_RAW`, `IPAddressDeny=any` (no puede hablar IP con nadie), no puede leer `secrets.json`.
+  - `fnm-names` (usuario `fnm-scan`): **ninguna** capacidad; `IPAddressAllow` limitado a `localhost`, `link-local` y rangos privados (10/8, 172.16/12, 192.168/16, 100.64/10): no puede salir a internet. Solo envía consultas unicast (mDNS al 5353, NetBIOS al 137, PTR al DNS de `/etc/resolv.conf`) con un segundo de tiempo máximo. La ruta del fichero de leases DHCP viene de `/etc/fnm/fnm.toml` (root:fnm 0640), **no** de la web, para que un administrador web no pueda hacer leer archivos arbitrarios. Los nombres recibidos se limpian (caracteres de control, longitud ≤ 64) y la UI los muestra como texto (sin `v-html`); en CSV pasan por la misma protección contra fórmulas.
+  - `fnm-names` · identificación (0.4): además de lo anterior, consultas DNS-SD unicast al 5353 y como mucho un `M-SEARCH` SSDP cada 10 min al grupo 239.255.255.250 (`IPAddressAllow=multicast`). El XML de descripción UPnP solo se pide a la misma IP privada que respondió (la URL `LOCATION` que apunte a otro sitio se descarta), por HTTP, sin seguir redirecciones, con 2 s y 64 KB como máximo, y se rechaza cualquier documento con `<!DOCTYPE`/`<!ENTITY` (sin XXE ni «billion laughs»). Los textos se limpian (imprimibles, ≤ 80 caracteres).
+  - `fnm-web` · Home Assistant (0.4, desactivado por defecto): conexión saliente solo al broker MQTT configurado; la contraseña va en `secrets.json` (nunca en la BD ni en la API) y TLS verifica el certificado salvo que se desactive explícitamente. El cliente es de solo publicación: FNM no se suscribe a ningún tema, así que nada de lo que llegue por MQTT puede cambiar el inventario.
   - `fnm-web` (usuario `fnm`): **ninguna** capacidad, `ProtectSystem=strict`, solo escribe en `/var/lib/fnm`.
   - Ambos: `NoNewPrivileges`, `PrivateTmp`, `ProtectHome`, límites de memoria.
 - **Secretos:** `secrets.json` 0600 fuera de la BD y del repositorio; la API solo devuelve `configured: true/false`; los errores de Telegram se sanitizan para eliminar el token; los respaldos **no** incluyen secretos salvo `--include-secrets`.
@@ -33,4 +36,5 @@
 - Un único rol (administrador). Multiusuario/roles: futuro.
 - La suplantación de MAC no se puede detectar de forma fiable con ARP: un intruso puede clonar la MAC de un dispositivo aprobado. FNM solo registra señales (respuestas duplicadas, cambios de IP).
 - FNM no es un IDS/NAC: clasificar un dispositivo como “sospechoso” no lo bloquea.
+- Los nombres de host los anuncia cada dispositivo: cualquiera puede llamarse «impresora-oficina». Son una ayuda para identificar, no una prueba de identidad.
 - La BD no está cifrada en reposo: quien tenga acceso físico a la microSD puede leer el inventario (no las contraseñas, que están hasheadas; sí el token de Telegram en `secrets.json`).

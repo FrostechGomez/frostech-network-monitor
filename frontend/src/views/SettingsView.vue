@@ -49,6 +49,53 @@
         <div class="sm:col-span-2 pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
       </form>
 
+      <!-- Host names -->
+      <template v-if="tab === 'names'">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['names_enabled', 'names_sources', 'names_refresh_hours'])">
+          <h2 class="panel-t -mb-1">{{ t('settings.names_title') }}</h2>
+          <Toggle v-model="s.names_enabled" :label="t('settings.names_enabled')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.names_hint') }}</p>
+          <div>
+            <span class="label" id="name-sources">{{ t('settings.names_sources') }}</span>
+            <div class="flex flex-col" role="group" aria-labelledby="name-sources">
+              <label v-for="src in ['dhcp', 'mdns', 'netbios', 'dns']" :key="src" class="flex items-start gap-2.5 py-2 text-[13.5px] cursor-pointer"
+                :class="s.names_enabled && sourceAvailable(src) ? 'text-ink-2 hover:text-ink' : 'text-ink-3 cursor-not-allowed'">
+                <input type="checkbox" :value="src" v-model="s.names_sources" :disabled="!s.names_enabled || !sourceAvailable(src)" class="h-4 w-4 mt-[2px] accent-[var(--accent)]" />
+                <span>
+                  <span class="font-medium">{{ t('names.' + src) }}</span>
+                  <span class="block text-[12.5px] text-ink-3">{{ t('settings.names_src_' + src) }}<template v-if="!sourceAvailable(src)"> {{ t('settings.names_dhcp_missing') }}</template></span>
+                </span>
+              </label>
+            </div>
+          </div>
+          <div class="max-w-[260px]"><NumField id="nr" v-model="s.names_refresh_hours" :label="t('settings.names_refresh')" :min="1" :max="168" /></div>
+          <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+        </form>
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['identify_enabled', 'merge_auto'])">
+          <h2 class="panel-t -mb-1">{{ t('settings.identify_title') }}</h2>
+          <Toggle v-model="s.identify_enabled" :label="t('settings.identify_enabled')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.identify_hint') }}</p>
+          <h2 class="panel-t -mb-1 pt-2 border-t border-line">{{ t('settings.merge_title') }}</h2>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.merge_hint') }}</p>
+          <Toggle v-model="s.merge_auto" :label="t('settings.merge_auto')" />
+          <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
+        </form>
+        <section class="panel">
+          <div class="panel-h">
+            <h2 class="panel-t">{{ t('settings.names_service') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="resolverTone === 'bad' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="resolverTone" />{{ t('settings.names_state_' + resolverState) }}</span>
+          </div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_named') }}</dt><dd class="num">{{ data.resolver.named_devices }}</dd></div>
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_last_run') }}</dt><dd class="text-right" :title="fmtDate(data.resolver.last_run_at)">{{ fmtRelative(data.resolver.last_run_at) }}<span v-if="data.resolver.last_run_ms != null" class="text-ink-3 num"> · {{ data.resolver.last_run_ms }} ms</span></dd></div>
+            <div v-if="data.resolver.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.resolver.last_error }}</div>
+          </dl>
+          <div class="px-5 py-3 border-t border-line">
+            <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames"><RotateCcw :size="14" aria-hidden="true" />{{ t('settings.names_refresh_now') }}</button>
+          </div>
+        </section>
+      </template>
+
       <!-- Notifications -->
       <template v-if="tab === 'notifications'">
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['notify_events', 'notify_offline_for', 'language'])">
@@ -129,6 +176,54 @@
         </form>
       </template>
 
+      <!-- Home Assistant -->
+      <template v-if="tab === 'ha'">
+        <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveHA">
+          <Toggle v-model="s.ha_enabled" :label="t('settings.ha_enabled')" />
+          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.ha_hint') }}</p>
+          <div class="grid sm:grid-cols-[1fr_110px] gap-4">
+            <div><label class="label" for="hh">{{ t('settings.ha_host') }}</label><input id="hh" v-model.trim="s.ha_host" class="input mono" placeholder="homeassistant.local" autocomplete="off" /></div>
+            <NumField id="hp" v-model="s.ha_port" :label="t('settings.ha_port')" :min="1" :max="65535" />
+          </div>
+          <div class="flex flex-wrap gap-x-6 gap-y-3">
+            <Toggle v-model="s.ha_tls" :label="t('settings.ha_tls')" />
+            <Toggle v-if="s.ha_tls" v-model="s.ha_tls_verify" :label="t('settings.ha_tls_verify')" />
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div><label class="label" for="hu">{{ t('settings.ha_user') }}</label><input id="hu" v-model.trim="s.ha_username" class="input" autocomplete="off" /></div>
+            <div>
+              <label class="label" for="hpw">{{ t('settings.ha_password') }} <SecretState :ok="data.secrets.mqtt_password" /></label>
+              <input id="hpw" v-model="mqttPassword" type="password" class="input" autocomplete="new-password" />
+              <button v-if="data.secrets.mqtt_password" type="button" class="text-[12px] text-bad mt-1 hover:underline" @click="clearSecret('mqtt_password')">{{ t('settings.remove_secret') }}</button>
+            </div>
+            <div><label class="label" for="hx">{{ t('settings.ha_prefix') }}</label><input id="hx" v-model.trim="s.ha_discovery_prefix" class="input mono" /></div>
+            <div>
+              <label class="label" for="hw">{{ t('settings.ha_publish') }}</label>
+              <select id="hw" v-model="s.ha_publish" class="input" aria-describedby="hw-hint">
+                <option v-for="o in ['approved', 'all', 'selected']" :key="o" :value="o">{{ t('settings.ha_publish_' + o) }}</option>
+              </select>
+              <p id="hw-hint" class="hint">{{ t('settings.ha_publish_hint') }}</p>
+            </div>
+          </div>
+          <p class="text-[12.5px] text-ink-3 max-w-[62ch]">{{ t('settings.ha_disable_note') }}</p>
+          <div class="flex gap-2">
+            <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
+            <button type="button" class="btn" :disabled="busy || !data.settings.ha_host" @click="testHA">{{ t('common.test') }}</button>
+          </div>
+        </form>
+        <section class="panel">
+          <div class="panel-h">
+            <h2 class="panel-t">{{ t('settings.ha_status') }}</h2>
+            <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="data.ha.state === 'error' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="haTone" />{{ t('settings.ha_state_' + data.ha.state) }}</span>
+          </div>
+          <dl class="px-5 pb-2 text-[13px]">
+            <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.ha_published') }}</dt><dd class="num">{{ data.ha.published }}</dd></div>
+            <div v-if="data.ha.connected_at" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.ha_since') }}</dt><dd :title="fmtDate(data.ha.connected_at)">{{ fmtRelative(data.ha.connected_at) }}</dd></div>
+            <div v-if="data.ha.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.ha.last_error }}</div>
+          </dl>
+        </section>
+      </template>
+
       <!-- Data -->
       <template v-if="tab === 'data'">
         <form class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['events_retention_days', 'scans_retention_days'])">
@@ -169,13 +264,14 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, Bell, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
+import { Network, Radar, AtSign, Bell, House, Database, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
+import StatusGlyph from '../components/StatusGlyph.vue'
 import { api, session } from '../lib/api'
 import { t } from '../lib/i18n'
-import { errorText } from '../lib/format'
+import { errorText, fmtDate, fmtRelative } from '../lib/format'
 
 const NumField = (props, { emit }) => h('div', [
   h('label', { class: 'label', for: props.id }, props.label),
@@ -199,7 +295,7 @@ const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center
 SecretState.props = ['ok']
 
 const sections = [
-  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'notifications', icon: Bell },
+  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell }, { id: 'ha', icon: House },
   { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
@@ -211,9 +307,43 @@ const busy = ref(false)
 const msg = ref(null)
 const tgToken = ref('')
 const smtpPassword = ref('')
+const mqttPassword = ref('')
 const chatIds = ref('')
 const pw = reactive({ current: '', next: '', confirm: '' })
 const defaultIface = computed(() => data.value?.interfaces.find((i) => i.is_default) || data.value?.interfaces[0])
+
+const resolverState = computed(() => {
+  const r = data.value?.resolver
+  if (!r) return 'stopped'
+  if (!r.alive) return 'offline'
+  return ['idle', 'resolving', 'disabled', 'error', 'starting'].includes(r.status) ? r.status : 'stopped'
+})
+const resolverTone = computed(() => ({ idle: 'ok', resolving: 'accent', starting: 'accent', error: 'bad', offline: 'bad' }[resolverState.value] || 'mute'))
+const haTone = computed(() => ({ connected: 'ok', connecting: 'accent', error: 'bad' }[data.value?.ha?.state] || 'mute'))
+
+async function saveHA() {
+  if (mqttPassword.value) {
+    try { data.value.secrets = (await api('/settings/secrets', { method: 'PUT', body: { mqtt_password: mqttPassword.value } })).secrets; mqttPassword.value = '' }
+    catch (e) { flash(false, errorText(e)); return }
+  }
+  await saveKeys(['ha_enabled', 'ha_host', 'ha_port', 'ha_tls', 'ha_tls_verify', 'ha_username', 'ha_discovery_prefix', 'ha_publish'])
+  setTimeout(refreshStatus, 1500)   // the bridge reconnects in the background
+}
+async function testHA() {
+  busy.value = true
+  try { await api('/ha/test', { method: 'POST' }); flash(true, t('settings.ha_test_ok')) }
+  catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
+async function refreshStatus() {
+  try { const r = await api('/settings'); data.value.ha = r.ha; data.value.resolver = r.resolver } catch { /* keep */ }
+}
+
+const sourceAvailable = (src) => src !== 'dhcp' || (data.value?.resolver?.sources || []).includes('dhcp')
+
+async function refreshNames() {
+  busy.value = true
+  try { await api('/names/refresh', { method: 'POST' }); flash(true, t('settings.names_queued')) } catch (e) { flash(false, errorText(e)) } finally { busy.value = false }
+}
 
 function flash(ok, text) { msg.value = { ok, text }; setTimeout(() => (msg.value = null), 4000) }
 

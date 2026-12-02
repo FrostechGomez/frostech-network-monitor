@@ -24,6 +24,7 @@ class Config:
     session_hours: int = 12
     arp_scan_path: str = "/usr/sbin/arp-scan"
     trusted_proxies: tuple[str, ...] = field(default_factory=tuple)
+    names_dhcp_leases: str = ""     # DHCP lease file read by fnm-names ("" = none)
 
     @property
     def db_path(self) -> Path:
@@ -55,6 +56,7 @@ def load_config(path: Path | None = None) -> Config:
     server = raw.get("server", {})
     scanner = raw.get("scanner", {})
     storage = raw.get("storage", {})
+    names = raw.get("names", {})
 
     kwargs = {
         "data_dir": Path(storage.get("data_dir", Config.data_dir)),
@@ -65,6 +67,7 @@ def load_config(path: Path | None = None) -> Config:
         "trusted_proxies": tuple(server.get("trusted_proxies", [])),
         "simulation": bool(scanner.get("simulation", False)),
         "arp_scan_path": str(scanner.get("arp_scan_path", Config.arp_scan_path)),
+        "names_dhcp_leases": str(names.get("dhcp_leases", "")),
     }
     env = os.environ
     if "FNM_DATA_DIR" in env:

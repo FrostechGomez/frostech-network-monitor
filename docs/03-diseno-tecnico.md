@@ -11,6 +11,7 @@
                  │   · notificador (lee eventos no notificados)                       │
                  │   · bot Telegram (long polling)  ── HTTPS ──▶ api.telegram.org     │
                  │   · SMTP ─────────────────────────────────────▶ servidor correo    │
+                 │   · Home Assistant (opcional) ── MQTT ──▶ broker del usuario        │
                  │        │  lee/escribe           ▲ secrets.json (0600, solo fnm)     │
                  │        ▼                        │                                   │
                  │   /var/lib/fnm/fnm.db (SQLite WAL, grupo fnm, 0660)                 │
@@ -20,10 +21,25 @@
                  │   · bucle de escaneo + bloqueo de archivo                           │
                  │   · ejecuta arp-scan (lista de argumentos, sin shell)               │
                  │   · motor de presencia / eventos / retención                        │
+                 │                                                                     │
+                 │   fnm-names (usuario fnm-scan, SIN capacidades)                     │
+                 │   · lee dispositivos online, escribe device_names / hostname       │
+                 │   · mDNS / DNS-SD / NetBIOS / PTR unicast ──▶ solo LAN              │
+                 │   · 1 M-SEARCH SSDP + XML UPnP del que respondió ──▶ solo LAN       │
+                 │   · categoría automática, modelo, servicios (device_services)     │
+                 │   · fichero de leases DHCP local (ruta en fnm.toml)                 │
                  └─────────────────────────────────────────────────────────────────────┘
 ```
 
 **Por qué dos procesos:** el único componente con privilegios de red (CAP_NET_RAW) no habla con internet, no expone puertos y no puede leer los secretos. El servidor web, expuesto en la LAN, no tiene ningún privilegio especial.
+
+**Por qué un tercer proceso para los nombres (0.3):** las consultas mDNS/NetBIOS/DNS necesitan tráfico IP hacia la LAN, que `fnm-scanner` tiene prohibido (`IPAddressDeny=any`), y la web expuesta no debería sondear la red. `fnm-names` no tiene ninguna capacidad, solo puede hablar con rangos privados, link-local y loopback, y nunca abre una transacción mientras espera a la red: el escaneo ARP no lo espera jamás (prueba `test_scan_is_never_blocked_by_slow_lookups`).
+
+**Identificación (0.4):** en el mismo ciclo, `fnm-names` pregunta a cada dispositivo qué servicios anuncia (DNS-SD por unicast al 5353: `_services._dns-sd._udp.local` y, para hasta dos tipos conocidos, el TXT con el modelo) y, como mucho cada 10 min, envía un `M-SEARCH` SSDP; de quien responde descarga el XML de descripción UPnP (solo de esa IP, sin redirecciones, ≤ 64 KB, 2 s, sin DTD/entidades). `fnm/classify.py` aplica reglas puras por orden de especificidad (modelo > servicio mDNS > tipo UPnP > nombre de host > fabricante OUI) y deja un motivo (`mdns:_ipp._tcp`). Solo rellena dispositivos en «Sin categoría» o que clasificó él mismo (`category_source='auto'`); editar la categoría la marca como `user` y lo automático ya no la toca. Se desactiva con `identify_enabled`.
+
+**Dispositivos duplicados (0.4):** un dispositivo puede tener varias MAC (`device_macs`); `engine.apply_scan` busca primero `devices.mac` y luego esa tabla, y si un mismo dispositivo responde con dos de sus MAC en un escaneo cuenta una sola vez. `fnm/merge.py` sugiere fusiones entre dispositivos con el mismo nombre de host (no genérico como `iPhone`), al menos uno con MAC privada, cuyos intervalos de presencia no se solapan. La fusión conserva el destino (normalmente el más antiguo), mueve eventos, IP, nombres y servicios, pasa la MAC del origen a `device_macs` y deja un evento `device_merged`; no se puede deshacer. El aviso de un dispositivo nuevo con MAC privada espera hasta 90 s (o hasta que `fnm-names` lo consulte) para poder decir «posiblemente es X» con un botón «Fusionar» en Telegram; con `merge_auto` y una sola coincidencia se fusiona sin avisar.
+
+**Home Assistant (0.4):** un hilo de `fnm-web` (`fnm/ha/bridge.py`) publica por MQTT 3.1.1 con un cliente propio mínimo de solo publicación (`fnm/ha/mqtt.py`, stdlib, TLS con verificación por defecto). Autodescubrimiento: un `device_tracker` por dispositivo publicado (`home`/`not_home`, atributos IP/MAC/host/confianza) y sensores (en línea, total, pendientes, sospechosos, último nuevo), todo retenido, con *last will* `fnm/status=offline`. Sigue los eventos de la tabla `events` y republica solo lo que cambia. Por defecto publica los aprobados (`ha_publish`), con excepción por dispositivo (`devices.ha_publish`). Las entidades anunciadas se guardan en `meta` para poder borrarlas (config retenida vacía) al desactivarlo, incluso tras un reinicio.
 
 **Comunicación:** solo a través de SQLite. La web inserta en `scan_requests`; el escáner la consulta cada 3 s (lectura barata, sin escritura). El escáner publica su estado en `scanner_state`.
 
@@ -38,6 +54,11 @@
 | `simulator.py` | Red ficticia determinista (modo simulación) | stdlib |
 | `engine.py` | Lógica pura: resultados → altas, presencia, eventos | stdlib |
 | `scanner.py` | Demonio de escaneo | stdlib |
+| `names/` | `fnm-names`: `mdns.py`, `netbios.py`, `dns.py` (PTR), `leases.py` (dnsmasq/Pi-hole, ISC, Kea), `dnssd.py` (servicios DNS-SD), `ssdp.py` (SSDP/UPnP), `dnswire.py`, `store.py`, `resolver.py` | stdlib |
+| `classify.py` | Reglas puras: evidencia (modelo, servicios, tipo UPnP, nombre, OUI) → categoría + motivo | stdlib |
+| `merge.py` | Sugerencias de duplicados por MAC privada y fusión de dispositivos | stdlib |
+| `ha/` | Cliente MQTT mínimo (`mqtt.py`) y puente de autodescubrimiento de Home Assistant (`bridge.py`) | stdlib |
+| `changes.py` | Visitas por usuario y resumen «desde tu última visita» a partir de `events` | stdlib |
 | `settings.py` | Ajustes de ejecución en BD con valores por defecto validados | stdlib |
 | `secrets_store.py` | Tokens/contraseñas en archivo 0600 | stdlib |
 | `security.py` | scrypt, sesiones, CSRF, limitador de intentos | stdlib |
@@ -66,7 +87,10 @@ Ver `fnm/schema.sql` (fuente de verdad). Resumen:
 | `meta` | `schema_version` | migraciones |
 | `users` | administradores | `password_hash` scrypt |
 | `sessions` | sesiones del servidor | se guarda **SHA-256 del token**, no el token |
-| `devices` | inventario | `mac` única; `presence` ∈ online/offline/unknown; `trust` ∈ pending/approved/suspicious; notificación por dispositivo `notify` ∈ default/all/none |
+| `devices` | inventario | `mac` única; `presence` ∈ online/offline/unknown; `trust` ∈ pending/approved/suspicious; notificación por dispositivo `notify` ∈ default/all/none; `hostname`; `model`, `manufacturer`, `category_source` (user/auto), `category_reason`, `ha_publish` (v3) |
+| `device_names` | nombres por fuente (dhcp/mdns/netbios/dns) | v2 |
+| `device_services` | servicios anunciados (mdns/ssdp → tipo, nombre) | v3 |
+| `device_macs` | MAC adicionales de un dispositivo (fusiones) | v3, `mac` clave primaria |
 | `ip_history` | IPs por dispositivo | (device_id, ip) única con first/last_seen |
 | `events` | auditoría y actividad | `notified` 0/1/2 (pendiente/enviado/omitido) |
 | `scan_runs` | historial de escaneos | base de las gráficas (métricas reales) |

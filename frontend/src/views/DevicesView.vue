@@ -8,7 +8,7 @@
   <div class="flex flex-wrap items-center gap-2 mb-4">
     <div class="relative flex-1 min-w-[220px] basis-full sm:basis-auto">
       <Search :size="15" class="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3 pointer-events-none" aria-hidden="true" />
-      <input v-model="f.q" type="search" class="input !pl-9" :placeholder="t('common.search') + ' · IP, MAC, ' + t('devices.vendor').toLowerCase() + '…'" :aria-label="t('common.search')" />
+      <input v-model="f.q" type="search" class="input !pl-9" :placeholder="t('devices.search_hint')" :aria-label="t('common.search')" />
     </div>
     <select v-model="f.trust" class="input !w-auto flex-1 sm:flex-none" :aria-label="t('devices.filter_trust')">
       <option value="">{{ t('devices.filter_trust') }}: {{ t('common.all') }}</option>
@@ -63,7 +63,7 @@
                   <DeviceIcon :device="d" :size="30" />
                   <div class="min-w-0">
                     <router-link :to="`/devices/${d.id}`" class="font-medium truncate block hover:text-accent" @click.stop>{{ deviceName(d) }}</router-link>
-                    <div class="text-[12px] text-ink-3 truncate">{{ d.name ? (d.vendor || t('cat.' + d.category)) : t('cat.' + d.category) }}</div>
+                    <div class="text-[12px] text-ink-3 truncate">{{ deviceSubtitle(d) }}</div>
                   </div>
                 </div>
               </td>
@@ -86,7 +86,7 @@
             <DeviceIcon :device="d" :size="36" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2"><PresenceDot :presence="d.presence" /><span class="font-medium text-[14px] truncate">{{ deviceName(d) }}</span></div>
-              <div class="mono text-[12px] text-ink-3 truncate mt-0.5">{{ d.ip }} · {{ d.mac }}</div>
+              <div class="text-[12px] text-ink-3 truncate mt-0.5"><span class="mono">{{ d.ip }}</span><template v-if="d.hostname && d.hostname !== deviceName(d)"> · {{ d.hostname }}</template><template v-else> · <span class="mono">{{ d.mac }}</span></template></div>
               <div class="mt-1"><TrustBadge :trust="d.trust" /></div>
             </div>
             <ChevronRight :size="16" class="text-ink-3 shrink-0" aria-hidden="true" />
@@ -109,7 +109,7 @@ import TrustBadge from '../components/TrustBadge.vue'
 import PresenceDot from '../components/PresenceDot.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
-import { deviceName, errorText, fmtDate, fmtRelative } from '../lib/format'
+import { deviceName, deviceSubtitle, errorText, fmtDate, fmtRelative } from '../lib/format'
 import { usePoll } from '../lib/poll'
 import { loadMeta, refreshOverview } from '../lib/store'
 

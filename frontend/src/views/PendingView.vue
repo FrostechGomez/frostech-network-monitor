@@ -2,6 +2,7 @@
   <PageHeader :title="t('pending.title')" :subtitle="t('pending.subtitle')">
     <button v-if="items?.length > 1" class="btn" @click="approveAll"><CheckCheck :size="15" aria-hidden="true" />{{ t('pending.approve_all') }}</button>
   </PageHeader>
+  <p v-if="msg" class="notice notice-bad mb-4" role="alert">{{ msg }}</p>
   <StateBlock v-if="error && !items" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!items" kind="loading" :message="t('common.loading')" />
   <div v-else-if="!items.length" class="panel"><StateBlock kind="empty" :message="t('pending.empty')" /></div>
@@ -28,6 +29,7 @@
           <button class="btn flex-1 md:flex-none" @click="decide(d, 'approved')"><ShieldCheck :size="15" class="text-ok" aria-hidden="true" />{{ t('devices.approve') }}</button>
           <button class="btn btn-danger flex-1 md:flex-none" @click="decide(d, 'suspicious')"><ShieldAlert :size="15" aria-hidden="true" />{{ t('trust.suspicious') }}</button>
         </div>
+        <DuplicateNotice v-for="c in dups[d.id] || []" :key="c.id" class="md:col-span-3" :device="d" :candidate="c" @merged="onMerged" @error="(m) => (msg = m)" />
       </li>
     </ul>
   </section>
@@ -38,6 +40,7 @@ import { CheckCheck, ShieldCheck, ShieldAlert, ShieldQuestion, Shuffle } from 'l
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
+import DuplicateNotice from '../components/DuplicateNotice.vue'
 import PresenceDot from '../components/PresenceDot.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
@@ -48,10 +51,20 @@ import { refreshOverview } from '../lib/store'
 const items = ref(null)
 const error = ref(null)
 const names = reactive({})
+const dups = ref({})
+const msg = ref('')
 async function load() {
-  try { items.value = (await api('/devices', { query: { trust: 'pending', sort: 'first_seen', order: 'desc', limit: 500 } })).items; error.value = null }
-  catch (e) { error.value = e }
+  try {
+    const [devs, dup] = await Promise.all([
+      api('/devices', { query: { trust: 'pending', sort: 'first_seen', order: 'desc', limit: 500 } }),
+      api('/duplicates').catch(() => ({ items: [] })),
+    ])
+    items.value = devs.items
+    dups.value = Object.fromEntries(dup.items.map((x) => [x.device_id, x.candidates]))
+    error.value = null
+  } catch (e) { error.value = e }
 }
+function onMerged() { msg.value = ''; load(); refreshOverview() }
 usePoll(load, 15000)
 
 async function decide(d, trust) {
