@@ -3,14 +3,19 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.6.0] - 2026-12-02
+Respaldos que no dependen de acordarse y actualizar con un comando. Completa el hito 0.6, cuya imagen Docker y historial de conexión ya salieron en la 0.5.0. Probada en una Raspberry Pi 5 con una red real y un NAS con ZimaOS que copia los respaldos; la imagen Docker en un NAS aún no se ha probado con equipos reales.
+
+**Para actualizar desde la 0.5.0**, `fnm-update` aún no existe: una última vez, `git pull && sudo ./update.sh` en la carpeta de FNM. Desde aquí, las siguientes se instalan con `sudo fnm-update`.
+
 ### Added
+- Respaldo diario: `fnm-backup.timer` hace un respaldo cada día a las 03:15 (o al arrancar, si la Pi estaba apagada) en `/var/backups/fnm` y conserva los 14 más recientes. Sin secretos. El instalador lo activa.
+- Copia en un NAS: `sudo fnm-backup-access add "<clave>"` autoriza una clave SSH que solo puede leer esa carpeta con rsync, sin terminal ni reenvío de puertos. La clave ejecuta `/usr/local/lib/fnm/backup-pull` (`rrsync -ro`), que apunta cada copia terminada en `/var/lib/fnm-backup-state/last-pull.json`. `deploy/nas/docker-compose.yml` (y su comando en una línea para ZimaOS, `deploy/nas/zimaos-command.txt`) es una app para el NAS (ZimaOS, CasaOS, Synology…) que crea su clave y copia los respaldos cada noche, guardándolos 90 días. Guía en `docs/12-respaldos.md`.
 - Ajustes › **Respaldos**: el último respaldo diario, cuántos hay guardados, el error si alguno falló y la última vez que otro equipo (el NAS) los copió y desde qué dirección. API `GET /api/backups`; `GET /api/settings` incluye `backups`.
 - Aviso **«Problema con los respaldos»** (Telegram y correo, siempre activo): una comprobación cada hora en `fnm-web` avisa si el último respaldo falló, si no hay ninguno de las últimas 36 h o si ningún equipo los copia desde hace 48 h. Avisa una vez por problema. También aparece en Actividad.
-- La clave de solo lectura del NAS usa ahora `/usr/local/lib/fnm/backup-pull`, que apunta cada copia terminada en `/var/lib/fnm-backup-state/last-pull.json`. Al actualizar, `install.sh` cambia solas las claves ya autorizadas (`fnm-backup-access refresh`).
 - `sudo fnm-update`: actualiza a la última versión publicada desde cualquier carpeta, sin copiar el código a mano. Pregunta a GitHub cuál es la última, descarga ese archivo por HTTPS y comprueba que tiene el instalador de FNM, la versión esperada y solo archivos y carpetas dentro de una sola carpeta. Después ejecuta su `update.sh`, que hace un respaldo primero. `--check` solo avisa; `--version vX.Y.Z` instala esa versión (también para volver atrás). Solo este comando se conecta a GitHub; los servicios nunca.
-- Respaldo diario: `fnm-backup.timer` hace un respaldo cada día a las 03:15 (o al arrancar, si la Pi estaba apagada) en `/var/backups/fnm` y conserva los 14 más recientes. Sin secretos. El instalador lo activa.
-- Copia en un NAS: `sudo fnm-backup-access add "<clave>"` autoriza una clave SSH que solo puede leer esa carpeta con rsync (`rrsync -ro`), sin terminal ni reenvío de puertos. `deploy/nas/docker-compose.yml` (y su comando en una línea para ZimaOS, `deploy/nas/zimaos-command.txt`) es una app para el NAS (ZimaOS, CasaOS, Synology…) que crea su clave y copia los respaldos cada noche, guardándolos 90 días. Guía en `docs/12-respaldos.md`.
-- `fnmctl backup --dir CARPETA --keep N`. Los respaldos se escriben con un nombre oculto y se renombran al terminar, así que nada copia nunca uno a medias.
+- `fnmctl backup --dir CARPETA --keep N`. Los respaldos se escriben con un nombre oculto y se renombran al terminar, así que nada copia nunca uno a medias. `fnmctl backup` guarda el resultado de cada respaldo (o su error) para la página de Respaldos.
 
 ## [0.5.0] - 2026-12-02
 Saber qué es cada dispositivo. Incluye también parte del hito 0.6 (imagen Docker). Probada en una Raspberry Pi 5 con una red real; los clientes del router y la imagen Docker en un NAS aún no se han probado con equipos reales.

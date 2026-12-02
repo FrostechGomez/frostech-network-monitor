@@ -45,6 +45,8 @@ sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
 sudo fnmctl restore path/to/backup.tar.gz
 sudo ./uninstall.sh [--purge]
 ```
+Coming from 0.5.0 or older? `fnm-update` arrived in 0.6.0, so that one time run `git pull && sudo ./update.sh` inside the FNM folder.
+
 A backup is also made every day at 03:15 in `/var/backups/fnm` (the 14 newest are kept). A NAS can copy them every night with a read-only SSH key: see [docs/12-respaldos.md](docs/12-respaldos.md) (Spanish).
 
 ## Architecture
