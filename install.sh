@@ -93,6 +93,7 @@ chown root:fnm "$CONF_DIR/fnm.toml"; chmod 0640 "$CONF_DIR/fnm.toml"
 install -d -m 2770 -o fnm -g fnm "$DATA_DIR"
 install -m 0755 "$SRC_DIR/deploy/fnmctl-wrapper.sh" /usr/local/bin/fnmctl
 install -m 0755 "$SRC_DIR/deploy/fnm-backup-access.sh" /usr/local/sbin/fnm-backup-access
+install -m 0755 "$SRC_DIR/deploy/fnm-update.sh" /usr/local/sbin/fnm-update
 # Daily backups: written by fnm, readable by the fnm-backup group only.
 install -d -m 2750 -o fnm -g fnm-backup "$BACKUP_DIR"
 runuser -u fnm -- env FNM_CONFIG="$CONF_DIR/fnm.toml" "$APP_DIR/venv/bin/fnmctl" init >/dev/null
@@ -135,4 +136,5 @@ fi
 [ "$SIMULATION" = true ] && echo -e "  ${c_warn}SIMULATION MODE: devices shown are fictitious.${c_off}"
 echo
 echo "  Do NOT forward this port on your router. FNM is designed for your LAN only."
+echo "  Update later with: sudo fnm-update"
 echo

@@ -12,7 +12,7 @@ rm -f /etc/systemd/system/fnm-web.service /etc/systemd/system/fnm-scanner.servic
 rm -f /etc/systemd/system/fnm-backup.service /etc/systemd/system/fnm-backup.timer
 systemctl daemon-reload
 rm -rf /opt/fnm
-rm -f /usr/local/bin/fnmctl /usr/local/sbin/fnm-backup-access
+rm -f /usr/local/bin/fnmctl /usr/local/sbin/fnm-backup-access /usr/local/sbin/fnm-update
 # Nothing may copy the backups any more once FNM is gone.
 [ -f /var/lib/fnm-backup/.ssh/authorized_keys ] && : > /var/lib/fnm-backup/.ssh/authorized_keys
 echo "Application removed."

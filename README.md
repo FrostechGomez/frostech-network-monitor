@@ -39,7 +39,8 @@ Needs Linux and host networking (ARP and DHCP broadcasts do not cross Docker's b
 
 ## Update · Backup · Uninstall
 ```bash
-sudo ./update.sh                         # backs up first, keeps config and data
+sudo fnm-update                          # latest release; backs up first, keeps config and data
+sudo fnm-update --check                  # only say whether there is a newer one
 sudo fnmctl backup [--include-secrets]   # → /var/lib/fnm/backups/
 sudo fnmctl restore path/to/backup.tar.gz
 sudo ./uninstall.sh [--purge]
