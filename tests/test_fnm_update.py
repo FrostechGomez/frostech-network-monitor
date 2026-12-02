@@ -197,6 +197,86 @@ def test_release_signers_lists_only_release_keys():
             assert line.startswith('fnm-release namespaces="fnm-release" ssh-ed25519 '), line
 
 
+# ---- the .deb package ----------------------------------------------------
+
+def _deb(path, version="0.7.0", arch="arm64", package="frostech-network-monitor", compression="gz"):
+    """A minimal .deb: an ar archive with debian-binary, control.tar.* and data.tar.*."""
+    def tar(files, mode):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode=mode) as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        return buf.getvalue()
+    control = (f"Package: {package}\nVersion: {version}\nArchitecture: {arch}\n"
+               "Description: test\n Version: 9.9.9\n").encode()
+    members = [("debian-binary", b"2.0\n"),
+               (f"control.tar.{compression}", tar({"./control": control}, f"w:{compression}")),
+               ("data.tar.gz", tar({"./opt/fnm/x": b"x"}, "w:gz"))]
+    out = b"!<arch>\n"
+    for name, data in members:
+        out += f"{name + '/':<16}{0:<12}{0:<6}{0:<6}{100644:<8}{len(data):<10}`\n".encode() + data
+        out += b"\n" if len(data) % 2 else b""
+    path.write_bytes(out)
+    return path
+
+
+def _sign_file(path, key, namespace="fnm-release"):
+    subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(key), "-n", namespace, str(path)], check=True)
+    return Path(str(path) + ".sig")
+
+
+@needs_ssh_keygen
+@pytest.mark.parametrize("compression", ["gz", "xz"])
+def test_accepts_a_package_signed_with_the_release_key(tmp_path, compression):
+    key = _key(tmp_path)
+    deb = _deb(tmp_path / "fnm.deb", compression=compression)
+    r = _release("verify-deb", deb, "0.7.0", "arm64", _sign_file(deb, key), _signers(tmp_path, key))
+    assert r.returncode == 0, r.stderr
+
+
+@needs_ssh_keygen
+@pytest.mark.parametrize("deb_args,why", [
+    ({"version": "0.6.0"}, "Version in the package is 0.6.0"),
+    ({"arch": "amd64"}, "Architecture in the package is amd64"),
+    ({"package": "something-else"}, "Package in the package is something-else"),
+])
+def test_rejects_a_signed_package_that_is_not_the_expected_one(tmp_path, deb_args, why):
+    key = _key(tmp_path)
+    deb = _deb(tmp_path / "fnm.deb", **deb_args)
+    r = _release("verify-deb", deb, "0.7.0", "arm64", _sign_file(deb, key), _signers(tmp_path, key))
+    assert r.returncode != 0 and why in r.stderr
+
+
+@needs_ssh_keygen
+def test_rejects_a_package_changed_after_signing(tmp_path):
+    key = _key(tmp_path)
+    deb = _deb(tmp_path / "fnm.deb")
+    sig = _sign_file(deb, key)
+    deb.write_bytes(deb.read_bytes() + b"x")
+    r = _release("verify-deb", deb, "0.7.0", "arm64", sig, _signers(tmp_path, key))
+    assert r.returncode != 0 and "bad signature" in r.stderr
+
+
+@needs_ssh_keygen
+def test_rejects_a_package_signed_with_another_key(tmp_path):
+    key, other = _key(tmp_path), _key(tmp_path, "other")
+    deb = _deb(tmp_path / "fnm.deb")
+    r = _release("verify-deb", deb, "0.7.0", "arm64", _sign_file(deb, other), _signers(tmp_path, key))
+    assert r.returncode != 0 and "bad signature" in r.stderr
+
+
+@needs_ssh_keygen
+def test_a_signed_manifest_is_not_a_package(tmp_path):
+    root, key = _tree(tmp_path), _key(tmp_path)
+    m, sig = _sign(tmp_path, root, key)
+    r = _release("verify-deb", m, "0.7.0", "arm64", sig, _signers(tmp_path, key))
+    assert r.returncode != 0 and "not a .deb" in r.stderr
+
+
 def test_scripts_are_valid_bash():
-    for script in (SCRIPT, DEPLOY.parent / "scripts/sign-release.sh"):
+    top = DEPLOY.parent
+    for script in (SCRIPT, top / "scripts/sign-release.sh", top / "scripts/build-deb.sh", top / "install.sh",
+                   top / "uninstall.sh", *sorted((top / "packaging/deb").glob("post*")), top / "packaging/deb/prerm"):
         subprocess.run(["bash", "-n", str(script)], check=True)

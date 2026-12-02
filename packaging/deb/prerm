@@ -1,0 +1,12 @@
+#!/bin/sh
+# Frostech Network Monitor: stop the services before the files change or go.
+set -e
+SERVICES="fnm-web fnm-scanner fnm-names fnm-dhcp"
+[ -d /run/systemd/system ] || exit 0
+case "$1" in
+  remove|deconfigure)
+    systemctl disable --now $SERVICES fnm-backup.timer >/dev/null 2>&1 || true ;;
+  upgrade|failed-upgrade)
+    systemctl stop $SERVICES >/dev/null 2>&1 || true ;;
+esac
+exit 0

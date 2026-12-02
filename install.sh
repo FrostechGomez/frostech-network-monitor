@@ -34,6 +34,9 @@ die()  { echo -e "${c_err} ✗ $*${c_off}" >&2; exit 1; }
 [ -f "$SRC_DIR/fnm/web/static/index.html" ] || die "Prebuilt web interface missing (fnm/web/static). Use a release or the main branch."
 command -v apt-get >/dev/null || die "This installer supports Debian / Raspberry Pi OS (apt)."
 command -v systemctl >/dev/null || die "systemd is required."
+if dpkg-query -W -f='${Status}' frostech-network-monitor 2>/dev/null | grep -q ' installed$'; then
+  die "FNM is installed from the .deb package here. Update it with: sudo fnm-update"
+fi
 
 ARCH="$(uname -m)"
 MEM_MB=$(( $(awk '/MemTotal/ {print $2}' /proc/meminfo) / 1024 ))

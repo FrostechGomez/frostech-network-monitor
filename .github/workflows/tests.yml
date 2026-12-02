@@ -21,3 +21,23 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e '.[dev]'
       - run: pytest -q
+
+  deb:
+    # Build the amd64 package and install, run and purge it on the runner.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build-deb.sh --arch amd64
+      - run: sudo apt-get update -qq && sudo apt-get install -y ./dist/frostech-network-monitor_*_amd64.deb
+      - name: services answer
+        run: |
+          sleep 5
+          systemctl is-active fnm-web fnm-scanner fnm-names fnm-dhcp fnm-backup.timer
+          curl -fsS http://127.0.0.1:8080/api/health
+          sudo fnmctl --version
+      - name: remove keeps the data, purge deletes it
+        run: |
+          sudo apt-get remove -y frostech-network-monitor
+          test ! -e /opt/fnm && sudo test -f /var/lib/fnm/fnm.db
+          sudo apt-get purge -y frostech-network-monitor
+          test ! -e /var/lib/fnm && ! id fnm

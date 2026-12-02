@@ -4,6 +4,11 @@
 #   sudo ./uninstall.sh --purge    also delete inventory, settings, secrets and backups
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo: sudo ./uninstall.sh" >&2; exit 1; }
+if dpkg-query -W -f='${Status}' frostech-network-monitor 2>/dev/null | grep -q ' installed$'; then
+  echo "FNM is installed from the .deb package. Remove it with: sudo apt remove frostech-network-monitor" >&2
+  echo "(or 'sudo apt purge frostech-network-monitor' to also delete its data)" >&2
+  exit 1
+fi
 PURGE=false
 [ "${1:-}" = "--purge" ] && PURGE=true
 

@@ -9,6 +9,10 @@
 # files, signs it with the release key (FNM_SIGNING_KEY, by default
 # ~/.ssh/fnm-release; ssh-keygen asks for its passphrase) and checks the
 # signature with deploy/release-signers exactly as a Pi would.
+#
+# Then it builds the .deb packages from that same checked code
+# (scripts/build-deb.sh, with Docker on a Mac), signs each one and checks it.
+# FNM_NO_DEB=1 skips the packages.
 set -euo pipefail
 
 REPO="${FNM_REPO:-FrostechGomez/frostech-network-monitor}"
@@ -45,8 +49,23 @@ ssh-keygen -q -Y sign -f "$KEY" -n fnm-release "$M"
 python3 -I "$RELEASE_PY" verify "$ROOT" "$VERSION" "$M" "$M.sig" "$SIGNERS" \
   || die "the signature does not check with deploy/release-signers (is this key listed there?)"
 echo "==> Signed and checked: $M and $M.sig"
+FILES=("$M" "$M.sig")
+
+if [ -z "${FNM_NO_DEB:-}" ]; then
+  echo "==> Building the .deb packages from $TAG"
+  "$HERE/scripts/build-deb.sh" --source "$ROOT" --out "$OUT"
+  for ARCH in arm64 amd64; do
+    DEB="$OUT/frostech-network-monitor_${VERSION}_${ARCH}.deb"
+    rm -f "$DEB.sig"
+    ssh-keygen -q -Y sign -f "$KEY" -n fnm-release "$DEB"
+    python3 -I "$RELEASE_PY" verify-deb "$DEB" "$VERSION" "$ARCH" "$DEB.sig" "$SIGNERS" \
+      || die "the signature of $DEB does not check with deploy/release-signers"
+    FILES+=("$DEB" "$DEB.sig")
+  done
+  echo "==> Packages signed and checked"
+fi
 
 if $UPLOAD; then
-  gh release upload "$TAG" "$M" "$M.sig" --clobber --repo "$REPO"
+  gh release upload "$TAG" "${FILES[@]}" --clobber --repo "$REPO"
   echo "==> Attached to the $TAG release"
 fi

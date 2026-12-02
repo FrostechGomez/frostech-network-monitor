@@ -11,6 +11,8 @@
 # source archive, checks it is an FNM release of that version and that every
 # file matches the manifest signed with FNM's release key, and runs its
 # update.sh, which makes a backup first and keeps configuration and data.
+# If FNM was installed from the .deb package, it downloads that release's
+# package instead, checks its signature, makes a backup and installs it with apt.
 # Only this command connects to GitHub; the FNM services never do.
 #
 # The release key and the code that checks it are the ones already installed
@@ -22,6 +24,7 @@ API="https://api.github.com/repos/$REPO"
 FNMCTL=/opt/fnm/venv/bin/fnmctl
 LIB=/usr/local/lib/fnm
 SIGNERS="$LIB/release-signers"
+PACKAGE=frostech-network-monitor
 
 die() { echo "fnm-update: $*" >&2; exit 1; }
 usage() { sed -n '3,8p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -50,6 +53,7 @@ fetch() {  # fetch URL [OUTFILE]: HTTPS only, follows GitHub's redirect to its d
 }
 release() { python3 -I "$LIB/release.py" "$@"; }
 
+from_package() { dpkg-query -W -f='${Status}' "$PACKAGE" 2>/dev/null | grep -q ' installed$'; }
 version_of_tag() { [[ "$1" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]] && echo "${BASH_REMATCH[1]}"; }
 newer() { python3 -c 'import sys; a,b=(tuple(map(int,v.split("."))) for v in sys.argv[1:]); sys.exit(0 if a>b else 1)' "$1" "$2"; }
 
@@ -87,6 +91,34 @@ fi
 
 WORK="$(mktemp -d /tmp/fnm-update.XXXXXX)"
 trap 'rm -rf "$WORK"' EXIT
+ASSETS="https://github.com/$REPO/releases/download/$TAG"
+
+if from_package; then
+  ARCH="$(dpkg --print-architecture)"
+  DEB="${PACKAGE}_${VERSION}_${ARCH}.deb"
+  echo "==> Downloading $DEB"
+  fetch "$ASSETS/$DEB" "$WORK/$DEB" || die "release $TAG has no package for $ARCH"
+  if fetch "$ASSETS/$DEB.sig" "$WORK/$DEB.sig" 2>/dev/null; then
+    release verify-deb "$WORK/$DEB" "$VERSION" "$ARCH" "$WORK/$DEB.sig" "$SIGNERS" \
+      || die "the FNM $VERSION package is NOT signed by FNM's release key. Nothing was installed."
+    echo "==> Signature checked: the package is the one FNM's release key signed"
+  elif $UNSIGNED; then
+    echo "WARNING: the FNM $VERSION package has no signature; installing it because of --allow-unsigned." >&2
+  else
+    die "the FNM $VERSION package has no signature. To install it anyway: --allow-unsigned"
+  fi
+  if [ -f /var/lib/fnm/fnm.db ]; then
+    echo "==> Backup before update"
+    /usr/local/bin/fnmctl backup --include-secrets
+  fi
+  echo "==> Installing FNM $VERSION"
+  chmod 0755 "$WORK"; chmod 0644 "$WORK/$DEB"   # apt reads it as its own user
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades "$WORK/$DEB"
+  echo
+  echo "FNM $VERSION installed. What changed: $NOTES"
+  exit 0
+fi
+
 echo "==> Downloading $TAG"
 fetch "https://github.com/$REPO/archive/refs/tags/$TAG.tar.gz" "$WORK/src.tar.gz" || die "download failed"
 
@@ -96,7 +128,6 @@ release check "$WORK/src.tar.gz" "$WORK" "$VERSION" || die "the downloaded archi
 ROOT="$(cat "$WORK/root")"
 
 # Every file must match the manifest signed with FNM's release key.
-ASSETS="https://github.com/$REPO/releases/download/$TAG"
 if fetch "$ASSETS/fnm-$VERSION.manifest" "$WORK/manifest" 2>/dev/null \
    && fetch "$ASSETS/fnm-$VERSION.manifest.sig" "$WORK/manifest.sig" 2>/dev/null; then
   release verify "$ROOT" "$VERSION" "$WORK/manifest" "$WORK/manifest.sig" "$SIGNERS" \
