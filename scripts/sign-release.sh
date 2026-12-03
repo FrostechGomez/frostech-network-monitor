@@ -55,7 +55,7 @@ FILES=("$M" "$M.sig")
 if [ -z "${FNM_NO_DEB:-}" ]; then
   echo "==> Building the .deb packages from $TAG"
   "$HERE/scripts/build-deb.sh" --source "$ROOT" --out "$OUT"
-  for ARCH in arm64 amd64; do
+  for ARCH in arm64 amd64 armhf; do
     DEB="$OUT/frostech-network-monitor_${VERSION}_${ARCH}.deb"
     rm -f "$DEB.sig"
     ssh-keygen -q -Y sign -f "$KEY" -n fnm-release "$DEB"

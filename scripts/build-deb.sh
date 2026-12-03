@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Build FNM's .deb packages (arm64 and amd64) into ./dist.
+# Build FNM's .deb packages (arm64, amd64 and armhf) into ./dist.
 #
-#   scripts/build-deb.sh                     from this folder, both architectures
+#   scripts/build-deb.sh                     from this folder, every architecture
 #   scripts/build-deb.sh --arch arm64        only one
 #   scripts/build-deb.sh --source DIR        from another copy of the code (sign-release.sh
 #                                            uses the tag it has just checked)
@@ -14,7 +14,7 @@ set -euo pipefail
 export PIP_DISABLE_PIP_VERSION_CHECK=1
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$HERE"; OUT="$HERE/dist"; ARCHES="arm64 amd64"
+SRC="$HERE"; OUT="$HERE/dist"; ARCHES="arm64 amd64 armhf"
 PYTHONS="3.11 3.12 3.13 3.14"
 PKG=frostech-network-monitor
 
@@ -58,7 +58,8 @@ for ARCH in $ARCHES; do
   case "$ARCH" in
     arm64) M=aarch64 ;;
     amd64) M=x86_64 ;;
-    *) die "unsupported architecture $ARCH (arm64 or amd64)" ;;
+    armhf) M=armv7l ;;    # 32-bit Raspberry Pi OS on a Pi 2, 3, 4 or 5
+    *) die "unsupported architecture $ARCH (arm64, amd64 or armhf)" ;;
   esac
   echo "==> $ARCH: dependencies for Python $PYTHONS"
   ROOT="$WORK/$ARCH"

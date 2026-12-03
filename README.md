@@ -19,7 +19,7 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 > 📘 **First time?** Follow the [step-by-step manual](MANUAL.md) (Spanish): written for anyone, no technical knowledge needed.
 
 ## Requirements
-- Raspberry Pi 3B or newer (4 and 5 supported) running **Raspberry Pi OS Lite 64-bit** (Bookworm or later)
+- Raspberry Pi 3B or newer (4 and 5 supported) running **Raspberry Pi OS** Bookworm or later, preferably 64-bit. 32-bit also works on a Pi 2 or newer, with the one-command installer
 - **Wired Ethernet** connection to the network you want to watch
 - 16 GB+ microSD card
 
