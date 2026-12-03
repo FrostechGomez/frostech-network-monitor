@@ -89,9 +89,9 @@ echo
 echo "Frostech Network Monitor is installed ($VERSION)."
 case "$BIND" in
   127.*|localhost|::1)  # behind a reverse proxy on this machine (docs/14-https.md)
-    echo "  FNM listens only on $BIND:${PORT:-8080}; open it through your HTTPS proxy, e.g. https://$(hostname).local" ;;
+    echo "  FNM listens only on $BIND:${PORT:-6767}; open it through your HTTPS proxy, e.g. https://$(hostname).local" ;;
   *)
-    echo "  Open:  http://${IP:-<this-machine-ip>}:${PORT:-8080}" ;;
+    echo "  Open:  http://${IP:-<this-machine-ip>}:${PORT:-6767}" ;;
 esac
 if [ -f "$DATA_DIR/setup-code" ]; then
   echo "  Setup code (one-time): $(cat "$DATA_DIR/setup-code")   (again: sudo fnmctl setup-code)"

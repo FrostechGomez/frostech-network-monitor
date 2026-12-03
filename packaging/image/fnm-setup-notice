@@ -10,7 +10,7 @@ NOTE="$BOOT_DIR/FNM-SETUP.txt"
 
 port="$(awk -F= '/^[[:space:]]*\[/ {s = ($0 ~ /^[[:space:]]*\[server\]/)}
   s && $1 ~ /^[[:space:]]*port[[:space:]]*$/ {sub(/#.*/, "", $2); gsub(/[ "\t]/, "", $2); print $2; exit}' /etc/fnm/fnm.toml 2>/dev/null)"
-port="${port:-8080}"
+port="${port:-6767}"
 host="$(hostname)"
 ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
 

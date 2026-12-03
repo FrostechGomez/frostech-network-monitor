@@ -18,7 +18,7 @@ El primer arranque tarda un par de minutos: el sistema amplía la partición a t
 
 ## 2. Entrar en FNM
 
-Abre `http://NOMBRE.local:8080` (por ejemplo `http://fnm.local:8080`) o `http://IP-de-la-Pi:8080`. La IP la ves en tu router.
+Abre `http://NOMBRE.local:6767` (por ejemplo `http://fnm.local:6767`) o `http://IP-de-la-Pi:6767`. La IP la ves en tu router.
 
 FNM pide el **código de configuración**, que se genera en cada tarjeta en el primer arranque (no hay ninguno común a todas las imágenes). Para verlo, cualquiera de estas:
 

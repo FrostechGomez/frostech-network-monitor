@@ -18,7 +18,7 @@ La imagen está publicada en `ghcr.io/frostechgomez/frostech-network-monitor` (p
    curl -fsSLO https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/docker-compose.yml
    ```
    En un NAS con interfaz web (ZimaOS, CasaOS, Synology Container Manager, Portainer…) también puedes pegar su contenido como una aplicación o *stack* nuevo.
-2. Revisa `docker-compose.yml`: tu zona horaria (`TZ`) y el puerto (`FNM_PORT`, 8080 por defecto).
+2. Revisa `docker-compose.yml`: tu zona horaria (`TZ`) y el puerto (`FNM_PORT`, 6767 por defecto).
 3. Descarga la imagen y arranca:
    ```bash
    docker compose pull
@@ -28,7 +28,7 @@ La imagen está publicada en `ghcr.io/frostechgomez/frostech-network-monitor` (p
    ```bash
    docker compose exec fnm fnmctl setup-code
    ```
-5. Abre `http://IP-de-la-máquina:8080` y crea tu usuario con ese código.
+5. Abre `http://IP-de-la-máquina:6767` y crea tu usuario con ese código.
 
 `latest` es la última versión publicada. Para quedarte en una concreta, cambia `latest` por su número en `image:` (por ejemplo `0.7.0`, o `0.7` para recibir solo sus correcciones).
 
@@ -39,7 +39,7 @@ Para compilar la imagen tú mismo desde el código: `git clone` del repositorio 
 Probado en un NAS con ZimaOS: FNM vio los dispositivos de la red, oyó el DHCP y encontró nombres igual que en la Pi.
 
 1. En el panel, pulsa **+** › **Instalar una aplicación personalizada** y, arriba a la derecha, el icono de **importar**. Pega el contenido de `docker-compose.yml` en la pestaña **Docker Compose** y pulsa **Enviar**.
-2. En **Volúmenes**, usa una ruta completa en lugar de `./fnm-data`, por ejemplo `/DATA/AppData/fnm/data`: así sabes dónde quedan los datos. En **Web UI** pon el puerto de FNM (8080, o el que pongas en `FNM_PORT`).
+2. En **Volúmenes**, usa una ruta completa en lugar de `./fnm-data`, por ejemplo `/DATA/AppData/fnm/data`: así sabes dónde quedan los datos. En **Web UI** pon el puerto de FNM (6767, o el que pongas en `FNM_PORT`).
 3. Pulsa **Instalar**.
 
 El formulario solo muestra la red, `NET_RAW`, las variables y los volúmenes, pero ZimaOS conserva el resto de la protección del `docker-compose.yml` (`cap_drop: ALL`, `read_only`, `tmpfs`, `no-new-privileges`).
@@ -71,7 +71,7 @@ Los datos están en `./fnm-data` y se conservan. La base de datos se migra sola 
 
 ## Probarlo sin red real
 
-Descomenta `FNM_SIMULATION: "true"` en `docker-compose.yml`. Todos los dispositivos y datos serán ficticios y la interfaz lo indicará siempre. En Docker Desktop (Mac o Windows) quita `network_mode: host` y añade `ports: ["8080:8080"]`.
+Descomenta `FNM_SIMULATION: "true"` en `docker-compose.yml`. Todos los dispositivos y datos serán ficticios y la interfaz lo indicará siempre. En Docker Desktop (Mac o Windows) quita `network_mode: host` y añade `ports: ["6767:6767"]`.
 
 ## Configuración
 
@@ -79,7 +79,7 @@ Los ajustes del día a día (red, escaneo, avisos, Home Assistant, router) se ca
 
 | Variable | Por defecto | Para qué |
 |---|---|---|
-| `FNM_PORT` | `8080` | Puerto de la web |
+| `FNM_PORT` | `6767` | Puerto de la web |
 | `FNM_HOST` | `0.0.0.0` | Dirección en la que escucha la web |
 | `FNM_SIMULATION` | `false` | Datos ficticios, sin escanear |
 | `FNM_DATA_DIR` | `/data` | Carpeta de datos dentro del contenedor |
@@ -94,7 +94,7 @@ Para el resto (por ejemplo, el fichero de leases DHCP) monta un `fnm.toml` en `/
 - El contenedor tiene **solo `NET_RAW`**, que necesitan el escáner y la escucha de DHCP. El resto de capacidades se eliminan (`cap_drop: ALL`).
 - `no-new-privileges`, sistema de archivos **de solo lectura** salvo `/data` y `/tmp` en memoria.
 - En la Pi cada servicio tiene su propio usuario: la web no puede escanear y el escáner no puede leer los secretos. En el contenedor los cuatro procesos comparten usuario y capacidades. El aislamiento entre ellos es menor, pero el contenedor en conjunto sigue sin poder hacer más que escanear y escuchar la red.
-- Como en la Pi: **no abras el puerto 8080 en tu router**. FNM está pensado solo para tu red local.
+- Como en la Pi: **no abras el puerto 6767 en tu router**. FNM está pensado solo para tu red local.
 
 ## Cómo funciona por dentro
 

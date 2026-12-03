@@ -7,7 +7,7 @@
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
 FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7
-cd frontend && npm install && npm run dev   # UI con recarga en caliente (proxy a :8080)
+cd frontend && npm install && npm run dev   # UI con recarga en caliente (proxy a :6767)
 ```
 
 ## Reglas

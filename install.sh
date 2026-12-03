@@ -137,7 +137,7 @@ for _ in 1 2 3 4 5; do [ -f "$DATA_DIR/setup-code" ] && break; sleep 1; done
 echo
 echo -e "${c_ok}Frostech Network Monitor is installed.${c_off}"
 echo
-echo "  Open:   http://${IP:-<raspberry-ip>}:${PORT:-8080}   (or http://$HOST:${PORT:-8080})"
+echo "  Open:   http://${IP:-<raspberry-ip>}:${PORT:-6767}   (or http://$HOST:${PORT:-6767})"
 if [ -f "$DATA_DIR/setup-code" ]; then
   echo -e "  Setup code (one-time): ${c_info}$(cat "$DATA_DIR/setup-code")${c_off}"
   echo "  Show it again with:    sudo fnmctl setup-code"

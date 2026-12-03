@@ -25,7 +25,7 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 ### Easiest: the microSD image
 1. Download `fnm-X.Y.Z-raspios-lite-arm64.img.xz` from the [latest release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest). It is the official Raspberry Pi OS Lite 64-bit with FNM already installed.
 2. In [Raspberry Pi Imager](https://www.raspberrypi.com/software/) choose **Use custom**, pick that file and, when asked, edit the settings: host name (e.g. `fnm`), user and password, **enable SSH**.
-3. Put the card in the Pi, plug in the **network cable** and power it on. After a couple of minutes open `http://fnm.local:8080`.
+3. Put the card in the Pi, plug in the **network cable** and power it on. After a couple of minutes open `http://fnm.local:6767`.
 4. Enter the one-time **setup code** to create your account: `sudo fnmctl setup-code` over SSH, on the Pi's login screen if a monitor is connected, or in `FNM-SETUP.txt` on the card's `bootfs` partition. Every card makes its own.
 
 Guide: [docs/16-imagen-microsd.md](docs/16-imagen-microsd.md) (Spanish).
@@ -43,7 +43,7 @@ sudo apt update && sudo apt install -y git
 git clone https://github.com/FrostechGomez/frostech-network-monitor.git
 cd frostech-network-monitor && sudo ./install.sh
 ```
-Open the URL printed at the end (e.g. `http://192.168.1.50:8080`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
+Open the URL printed at the end (e.g. `http://192.168.1.50:6767`) and enter the one-time **setup code** to create your account. Lost it? `sudo fnmctl setup-code`.
 
 ### With Docker (NAS or Linux server)
 ```bash
@@ -84,7 +84,7 @@ See [technical design](docs/03-diseno-tecnico.md), [API](docs/04-api.md), [secur
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest
-FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7   # simulated network on :8080
+FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7   # simulated network on :6767
 cd frontend && npm install && npm run build                    # rebuilds fnm/web/static
 ```
 Simulation data is **fictitious** (documentation IPs `192.0.2.0/24`, `[SIM]` vendors) and the UI shows a permanent banner.

@@ -54,7 +54,7 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 ## Ejemplo
 ```bash
 curl -c c.txt -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"…"}' http://fnm.local:8080/api/auth/login
+  -d '{"username":"admin","password":"…"}' http://fnm.local:6767/api/auth/login
 # → {"username":"admin","csrf_token":"…"}
-curl -b c.txt http://fnm.local:8080/api/devices?trust=pending
+curl -b c.txt http://fnm.local:6767/api/devices?trust=pending
 ```

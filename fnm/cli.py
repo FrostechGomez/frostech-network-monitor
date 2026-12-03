@@ -273,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("-y", "--yes", action="store_true")
     sub.add_parser("scan-once", help="run a single scan now")
     dv = sub.add_parser("dev", help="development server with simulated network")
-    dv.add_argument("--port", type=int, default=8080)
+    dv.add_argument("--port", type=int, default=6767)
     dv.add_argument("--interval", type=int, default=60)
     dv.add_argument("--history-days", type=int, default=0,
                     help="backfill N days of simulated scans (empty database only)")
