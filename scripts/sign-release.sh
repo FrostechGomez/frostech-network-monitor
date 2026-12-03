@@ -12,7 +12,8 @@
 #
 # Then it builds the .deb packages from that same checked code
 # (scripts/build-deb.sh, with Docker on a Mac), signs each one and checks it.
-# FNM_NO_DEB=1 skips the packages.
+# FNM_NO_DEB=1 skips the packages. FNM_IMAGE=1 also builds the microSD image
+# from the arm64 package (scripts/build-image.sh) and signs it.
 set -euo pipefail
 
 REPO="${FNM_REPO:-FrostechGomez/frostech-network-monitor}"
@@ -63,6 +64,19 @@ if [ -z "${FNM_NO_DEB:-}" ]; then
     FILES+=("$DEB" "$DEB.sig")
   done
   echo "==> Packages signed and checked"
+fi
+
+if [ -n "${FNM_IMAGE:-}" ]; then
+  [ -z "${FNM_NO_DEB:-}" ] || die "FNM_IMAGE needs the packages (do not set FNM_NO_DEB)"
+  echo "==> Building the microSD image"
+  "$HERE/scripts/build-image.sh" --deb "$OUT/frostech-network-monitor_${VERSION}_arm64.deb" --out "$OUT"
+  IMAGE="$OUT/fnm-$VERSION-raspios-lite-arm64.img.xz"
+  rm -f "$IMAGE.sig"
+  ssh-keygen -q -Y sign -f "$KEY" -n fnm-release "$IMAGE"
+  ssh-keygen -Y verify -f "$SIGNERS" -I fnm-release -n fnm-release -s "$IMAGE.sig" < "$IMAGE" >/dev/null \
+    || die "the signature of $IMAGE does not check with deploy/release-signers"
+  FILES+=("$IMAGE" "$IMAGE.sig")
+  echo "==> Image signed and checked"
 fi
 
 if $UPLOAD; then

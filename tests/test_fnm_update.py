@@ -278,5 +278,6 @@ def test_a_signed_manifest_is_not_a_package(tmp_path):
 def test_scripts_are_valid_bash():
     top = DEPLOY.parent
     for script in (SCRIPT, top / "scripts/sign-release.sh", top / "scripts/build-deb.sh", top / "install.sh",
-                   top / "uninstall.sh", *sorted((top / "packaging/deb").glob("post*")), top / "packaging/deb/prerm"):
+                   top / "uninstall.sh", *sorted((top / "packaging/deb").glob("post*")), top / "packaging/deb/prerm",
+                   top / "scripts/build-image.sh", top / "packaging/image/fnm-setup-notice"):
         subprocess.run(["bash", "-n", str(script)], check=True)

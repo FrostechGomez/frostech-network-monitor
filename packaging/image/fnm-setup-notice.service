@@ -1,0 +1,11 @@
+[Unit]
+Description=Frostech Network Monitor - show the setup code until the first account exists
+After=fnm-web.service network-online.target
+ConditionPathExists=/etc/fnm/fnm.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/fnm/setup-notice
+
+[Install]
+WantedBy=multi-user.target
