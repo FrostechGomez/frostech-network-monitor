@@ -21,6 +21,8 @@ from .db import add_event, connect, init_db, now
 
 def cmd_init(args, cfg) -> int:
     cfg.data_dir.mkdir(parents=True, exist_ok=True)
+    if not recover_database(cfg):
+        return 1
     conn = connect(cfg.db_path)
     init_db(conn)
     print(f"database ready: {cfg.db_path}")
@@ -136,23 +138,104 @@ def _write_backup(args, cfg, out: Path) -> None:
             part.unlink(missing_ok=True)
 
 
+class BadBackup(Exception):
+    pass
+
+
+def unpack_backup(archive: Path, dest: str) -> set[str]:
+    """Extract a backup into ``dest`` and return its file names, or raise
+    BadBackup if it is not an FNM backup or its database is damaged."""
+    try:
+        with tarfile.open(archive, "r:gz") as tar:
+            names = set(tar.getnames())
+            if not {"fnm.db", "manifest.json"} <= names or names - {"fnm.db", "manifest.json", "secrets.json"}:
+                raise BadBackup("not a valid FNM backup")
+            for member in tar.getmembers():
+                if not member.isfile():
+                    raise BadBackup("not a valid FNM backup")
+                tar.extract(member, dest)
+    except (tarfile.TarError, EOFError, OSError) as exc:
+        raise BadBackup(f"not a valid FNM backup ({exc})") from exc
+    if database_problem(Path(dest) / "fnm.db", full=True):
+        raise BadBackup("backup database is corrupted")
+    return names
+
+
+def database_problem(path: Path, full: bool = False) -> str | None:
+    """Why the SQLite file at ``path`` is damaged, or None when it is fine or
+    does not exist yet. A database that is merely busy or unreadable raises
+    instead: that is not damage, and nothing should be replaced for it."""
+    if not path.exists():
+        return None
+    try:
+        conn = sqlite3.connect(str(path), timeout=15)
+        try:
+            result = conn.execute("PRAGMA integrity_check" if full else "PRAGMA quick_check").fetchone()[0]
+        finally:
+            conn.close()
+    except sqlite3.OperationalError:
+        raise
+    except sqlite3.DatabaseError as exc:
+        return str(exc)
+    return None if result == "ok" else str(result)
+
+
+def backup_candidates(cfg) -> list[Path]:
+    """Every backup archive FNM keeps, newest first: the one fnm-update makes
+    before installing and the daily ones."""
+    found: set[Path] = set()
+    for folder in (cfg.data_dir / "backups", cfg.backup_dir):
+        try:
+            found.update(p for p in folder.glob("fnm-backup-*.tar.gz") if p.is_file())
+        except OSError:
+            pass
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def recover_database(cfg) -> bool:
+    """If FNM's database is damaged, keep it aside and put the newest healthy
+    backup in its place. Returns False only when it is damaged and no backup
+    can replace it. Run with the FNM services stopped (installers do)."""
+    problem = database_problem(cfg.db_path)
+    if problem is None:
+        return True
+    print(f"FNM's database is damaged: {problem}", file=sys.stderr)
+    for archive in backup_candidates(cfg):
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                unpack_backup(archive, tmp)
+            except BadBackup as exc:
+                print(f"  skipping {archive}: {exc}", file=sys.stderr)
+                continue
+            kept = cfg.db_path.with_name(f"{cfg.db_path.name}.damaged-{time.strftime('%Y%m%d-%H%M%S')}")
+            for suffix in ("", "-wal", "-shm"):
+                part = Path(str(cfg.db_path) + suffix)
+                if part.exists():
+                    part.rename(str(kept) + suffix)
+            shutil.copyfile(Path(tmp) / "fnm.db", cfg.db_path)
+        made = int(archive.stat().st_mtime)
+        conn = connect(cfg.db_path)
+        init_db(conn)
+        add_event(conn, "database_recovered", severity="warning", actor="system",
+                  data={"backup": str(archive), "backup_at": made, "damaged_copy": str(kept)})
+        conn.close()
+        print(f"Recovered it from the backup of {time.strftime('%Y-%m-%d %H:%M', time.localtime(made))} ({archive}).\n"
+              f"Anything recorded after that backup is not in it. The damaged file is kept as {kept}.",
+              file=sys.stderr)
+        return True
+    print("There is no healthy backup to recover it from. If you have one elsewhere: sudo fnmctl restore FILE",
+          file=sys.stderr)
+    return False
+
+
 def cmd_restore(args, cfg) -> int:
     src = Path(args.archive)
-    with tempfile.TemporaryDirectory() as tmp, tarfile.open(src, "r:gz") as tar:
-        names = set(tar.getnames())
-        if not {"fnm.db", "manifest.json"} <= names or names - {"fnm.db", "manifest.json", "secrets.json"}:
-            print("not a valid FNM backup", file=sys.stderr)
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            names = unpack_backup(src, tmp)
+        except BadBackup as exc:
+            print(exc, file=sys.stderr)
             return 1
-        for member in tar.getmembers():
-            if not member.isfile():
-                print("not a valid FNM backup", file=sys.stderr)
-                return 1
-            tar.extract(member, tmp)
-        test = sqlite3.connect(Path(tmp) / "fnm.db")
-        if test.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            print("backup database is corrupted", file=sys.stderr)
-            return 1
-        test.close()
         # The fnmctl wrapper stops the services itself and says so (FNM_SERVICES_STOPPED).
         managed = os.environ.get("FNM_SERVICES_STOPPED") == "1"
         if not args.yes:
