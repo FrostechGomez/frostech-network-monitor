@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Added
+- **Manual paso a paso** ([MANUAL.md](MANUAL.md)) para cualquier persona: grabar la tarjeta o añadir FNM a una Pi que ya funciona, conectarse por SSH, crear la cuenta, Telegram, actualizar, respaldos y qué hacer si algo falla.
 
 ## [1.0.1] - 2026-12-03
 ### Added
