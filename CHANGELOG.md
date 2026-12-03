@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.0.2] - 2026-12-03
 ### Added
 - **Manual paso a paso** ([MANUAL.md](MANUAL.md)) para cualquier persona: grabar la tarjeta o añadir FNM a una Pi que ya funciona, conectarse por SSH, crear la cuenta, Telegram, actualizar, respaldos y qué hacer si algo falla.
 - **Recuperación automática de datos dañados.** Si al instalar o actualizar la base de datos está dañada, FNM guarda el archivo dañado aparte, pone en su lugar el respaldo sano más reciente (el de antes de actualizar o uno diario) y termina la actualización. Lo apunta en Actividad y avisa siempre por Telegram o correo. Antes la actualización se detenía con `database disk image is malformed` y había que restaurar a mano. Puede pasar si se restauró un respaldo con la 1.0.0 sin detener FNM.
