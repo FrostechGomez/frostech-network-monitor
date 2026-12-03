@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.0.1] - 2026-12-03
 ### Added
 - **Instalador de un solo comando** para un Raspberry Pi OS, Debian o Ubuntu que ya tienes: `curl -fsSL https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/get.sh | sudo bash`. Descarga el `.deb` de la última versión, comprueba su firma, lo instala sin ruido y al final muestra la dirección y el código de configuración. Si FNM ya está instalado, lo actualiza.
 
