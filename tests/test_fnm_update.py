@@ -291,3 +291,13 @@ def test_get_sh_trusts_the_release_signers():
     embedded = line.split("=", 1)[1].strip().strip("'")
     signers = [l for l in (DEPLOY / "release-signers").read_text().splitlines() if l.strip() and not l.startswith("#")]
     assert signers == [embedded]
+
+
+def test_version_is_the_same_everywhere():
+    import json
+    import re
+    import fnm
+    top = DEPLOY.parent
+    pyproject = re.search(r'^version\s*=\s*"([^"]+)"', (top / "pyproject.toml").read_text(), re.M).group(1)
+    frontend = json.loads((top / "frontend/package.json").read_text())["version"]
+    assert pyproject == fnm.__version__ == frontend
