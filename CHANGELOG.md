@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.0.3] - 2026-12-03
 ### Added
 - **Raspberry Pi OS de 32 bits.** Cada release trae también un paquete `armhf`, así que el instalador de un solo comando funciona en una Pi 2, 3, 4 o 5 con el sistema de 32 bits que ya tiene, sin regrabar la tarjeta. Una Pi 1 o Zero (ARMv6) sigue sin poder usarlo y el instalador lo dice.
 
