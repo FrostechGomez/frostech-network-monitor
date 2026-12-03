@@ -19,7 +19,7 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 > 📘 **¿Primera vez?** Sigue el [manual paso a paso](MANUAL.md): está pensado para cualquier persona, sin conocimientos técnicos.
 
 ## Requisitos
-- Raspberry Pi 3B o superior (4 y 5 compatibles) con **Raspberry Pi OS Lite 64-bit** (Bookworm o posterior; probado en Debian 13 Trixie con Python 3.13)
+- Raspberry Pi 3B o superior (4 y 5 compatibles) con **Raspberry Pi OS** Bookworm o posterior, mejor de 64 bits (probado en Debian 13 Trixie con Python 3.13). El de 32 bits también sirve, en una Pi 2 o más nueva, con el instalador de un solo comando
 - Conexión por **cable Ethernet** a la red que quieres vigilar
 - microSD de 16 GB o más
 

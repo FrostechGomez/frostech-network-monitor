@@ -1,6 +1,6 @@
 # Instalar con el paquete .deb
 
-Cada release trae un paquete `.deb` para Debian, Raspberry Pi OS y Ubuntu de 64 bits: `frostech-network-monitor_X.Y.Z_arm64.deb` (Raspberry Pi y otros ARM) y `..._amd64.deb` (PC, mini PC, máquina virtual). Hace lo mismo que `install.sh`, pero sin clonar el código y **sin descargar nada al instalar**: FNM y todas sus dependencias de Python van dentro del paquete.
+Cada release trae un paquete `.deb` para Debian, Raspberry Pi OS y Ubuntu: `frostech-network-monitor_X.Y.Z_arm64.deb` (Raspberry Pi con sistema de 64 bits y otros ARM), `..._armhf.deb` (Raspberry Pi OS de 32 bits en una Pi 2, 3, 4 o 5) y `..._amd64.deb` (PC, mini PC, máquina virtual). Hace lo mismo que `install.sh`, pero sin clonar el código y **sin descargar nada al instalar**: FNM y todas sus dependencias de Python van dentro del paquete.
 
 Necesita Python 3.11 o más nuevo, como `install.sh`: Debian 12 o 13, Raspberry Pi OS Bookworm o más nuevo, Ubuntu 24.04 o más nuevo.
 
@@ -14,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/FrostechGomez/frostech-network-moni
 
 El instalador ([`get.sh`](../get.sh)) busca la última release, descarga el `.deb` de tu arquitectura, **comprueba su firma** con la clave de [`release-signers`](../deploy/release-signers) (va escrita dentro del script), lo instala sin llenar la pantalla de mensajes y al final muestra en grande la dirección y el código de configuración. Si algo falla, dice qué pasó y deja el registro completo en `/tmp`. Si FNM ya está instalado, lo actualiza con `fnm-update`.
 
-Funciona en Debian 12 y 13, Raspberry Pi OS Bookworm o más nuevo y Ubuntu 24.04 o más nuevo, de 64 bits (arm64 o amd64), con systemd.
+Funciona en Debian 12 y 13, Raspberry Pi OS Bookworm o más nuevo y Ubuntu 24.04 o más nuevo, de 64 bits (arm64 o amd64) o Raspberry Pi OS de 32 bits (armhf, en una Pi 2 o más nueva), con systemd.
 
 ## Instalar a mano
 
@@ -78,7 +78,7 @@ Si el paquete no trae dependencias para ese Python, las descarga en ese momento.
 ## Construir el paquete
 
 ```bash
-scripts/build-deb.sh                 # arm64 y amd64 en ./dist
+scripts/build-deb.sh                 # arm64, amd64 y armhf en ./dist
 scripts/build-deb.sh --arch arm64    # solo una
 ```
 
