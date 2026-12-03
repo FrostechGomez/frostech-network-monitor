@@ -16,6 +16,8 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 
 > **FNM is not an IDS, firewall or NAC.** It never blocks or kicks devices. Marking a device “suspicious” is a note, not access control. Read [the limitations](docs/09-limitaciones.md).
 
+> 📘 **First time?** Follow the [step-by-step manual](MANUAL.md) (Spanish): written for anyone, no technical knowledge needed.
+
 ## Requirements
 - Raspberry Pi 3B or newer (4 and 5 supported) running **Raspberry Pi OS Lite 64-bit** (Bookworm or later)
 - **Wired Ethernet** connection to the network you want to watch

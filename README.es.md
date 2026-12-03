@@ -16,6 +16,8 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 
 > **FNM no es un IDS, firewall ni NAC.** No bloquea ni expulsa dispositivos. Clasificar un dispositivo como “sospechoso” es una anotación, no un control de acceso. Lee [las limitaciones](docs/09-limitaciones.md).
 
+> 📘 **¿Primera vez?** Sigue el [manual paso a paso](MANUAL.md): está pensado para cualquier persona, sin conocimientos técnicos.
+
 ## Requisitos
 - Raspberry Pi 3B o superior (4 y 5 compatibles) con **Raspberry Pi OS Lite 64-bit** (Bookworm o posterior; probado en Debian 13 Trixie con Python 3.13)
 - Conexión por **cable Ethernet** a la red que quieres vigilar
@@ -125,6 +127,7 @@ FNM_DATA_DIR=.dev-data .venv/bin/fnmctl dev --history-days 7
 Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentación, fabricantes con prefijo `[SIM]`) y la interfaz muestra un aviso permanente.
 
 ## Documentación
+- [**Manual paso a paso**](MANUAL.md)
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
 - [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md) · [HTTPS](docs/14-https.md) · [Paquete .deb](docs/15-paquete-deb.md) · [Imagen de microSD](docs/16-imagen-microsd.md)
