@@ -13,7 +13,7 @@ Desde la 0.7, cada release de FNM va firmada y `sudo fnm-update` solo instala un
   4. solo entonces ejecuta su `update.sh`.
 
   Si algo falla, no instala nada.
-- **Los paquetes `.deb` se firman enteros** (`frostech-network-monitor_X.Y.Z_ARCH.deb.sig`), porque son archivos que construye y sube quien publica y no cambian. Si FNM se instaló con el paquete, `fnm-update` descarga el `.deb`, comprueba su firma y que dentro diga `frostech-network-monitor`, esa versión y esa arquitectura, y solo entonces lo instala con `apt`. Ver [el paquete .deb](15-paquete-deb.md).
+- **Los paquetes `.deb` y la imagen de microSD se firman enteros** (`frostech-network-monitor_X.Y.Z_ARCH.deb.sig`), porque son archivos que construye y sube quien publica y no cambian. Si FNM se instaló con el paquete, `fnm-update` descarga el `.deb`, comprueba su firma y que dentro diga `frostech-network-monitor`, esa versión y esa arquitectura, y solo entonces lo instala con `apt`. Ver [el paquete .deb](15-paquete-deb.md).
 - **La clave y el código que comprueban son los ya instalados,** nunca los que vienen en la descarga. Una release no puede traer su propia clave para darse por buena.
 - **El manifiesto incluye la versión,** así que una release antigua firmada no sirve para hacerse pasar por una nueva.
 
@@ -54,6 +54,7 @@ Para cada versión:
    scripts/sign-release.sh vX.Y.Z --upload
    ```
    El script descarga el mismo archivo que descargará la Pi, lo comprueba, escribe el manifiesto, lo firma y comprueba la firma con `deploy/release-signers` igual que haría una Pi. Después construye los `.deb` (arm64 y amd64) **a partir de ese mismo código ya comprobado**, los firma y comprueba cada firma igual que `fnm-update`. Con `FNM_NO_DEB=1` se salta los paquetes.
+   Para una versión con imagen de microSD, `FNM_IMAGE=1 scripts/sign-release.sh vX.Y.Z --upload`: construye también la imagen desde el paquete arm64 recién hecho (unos 6 minutos y 600 MB más que subir), la firma y comprueba la firma. Pide la frase una cuarta vez.
 5. Publica el borrador:
    ```bash
    gh release edit vX.Y.Z --draft=false

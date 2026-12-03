@@ -4,6 +4,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+La 1.0: FNM se instala grabando una microSD. La imagen es Raspberry Pi OS Lite de 64 bits oficial con FNM ya instalado; cada tarjeta genera su propio código de configuración en el primer arranque. Con esto se completa el roadmap de la 1.0: releases firmadas, guía de HTTPS, paquete `.deb` e imagen.
+
+**Para actualizar:** `sudo fnm-update`, desde la 0.8.0 o cualquier instalación con el paquete o con `install.sh` desde la 0.7.0. Desde la 0.5.0 o una anterior: `git pull && sudo ./update.sh` en la carpeta de FNM.
+
+### Added
+- **Imagen de microSD** `fnm-X.Y.Z-raspios-lite-arm64.img.xz`, firmada: se graba con Raspberry Pi Imager (usuario, SSH, Wi-Fi y nombre como siempre) y FNM queda funcionando al encender. Guía en `docs/16-imagen-microsd.md`.
+- En la imagen, mientras no hay cuenta, la pantalla de inicio de sesión de la Pi y el archivo `FNM-SETUP.txt` de la partición `bootfs` muestran la dirección y el código de configuración; desaparecen al crear la cuenta.
+- `scripts/build-image.sh` construye la imagen desde la última Raspberry Pi OS Lite arm64 oficial (comprobando su SHA-256) y el paquete arm64; `FNM_IMAGE=1 scripts/sign-release.sh` la construye desde la etiqueta y la firma.
+
+### Changed
+- READMEs: la imagen de microSD es la primera forma de instalar; después el paquete `.deb`, el código y Docker.
+
 ## [0.8.0] - 2026-12-02
 El paquete `.deb`: instalar FNM en una Pi o en cualquier Debian/Ubuntu de 64 bits con un solo archivo, sin clonar el código ni descargar nada más, y actualizarlo con `fnm-update` comprobando su firma. Validado en una Raspberry Pi 5, instalado encima de `install.sh` con HTTPS y copia al NAS.
 

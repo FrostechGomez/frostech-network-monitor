@@ -24,7 +24,7 @@ FNM es un **registro de los dispositivos de tu red**: te avisa cuando aparece un
 | Si hace falta | **Resumen diario** y **horarios silenciosos**, solo si los avisos de dispositivos nuevos llegan a ser demasiados | Pendiente de uso real |
 | Investigación | Varias interfaces/VLAN (una Pi con subinterfaces 802.1Q); IPv6 vía NDP (pasivo) | Investigación |
 | 0.8.0 · Paquete `.deb` | **Paquete `.deb`** (arm64 y amd64) con todas las dependencias dentro: se instala con `apt` sin descargar nada más, se puede poner encima de `install.sh` y `fnm-update` lo actualiza comprobando su firma | ✅ Publicada · probado en contenedores con systemd (Debian 12 y 13), en CI con Ubuntu (amd64) y **validado en Raspberry Pi 5** (Debian 13): instalado encima de `install.sh` con HTTPS y copia al NAS, conservando configuración, secretos, clave del NAS, usuario y los 33 dispositivos |
-| 1.0 | **Imagen de microSD** lista para grabar, con FNM ya instalado (el paquete `.deb`, las releases firmadas y la guía de HTTPS llegaron en la 0.7.0 y la 0.8.0) | En curso |
+| 1.0.0 · Lista para grabar | **Imagen de microSD**: Raspberry Pi OS Lite de 64 bits oficial con FNM ya instalado y firmada; cada tarjeta genera su código de configuración en el primer arranque, que se muestra en la pantalla de la Pi y en `bootfs` hasta crear la cuenta (el paquete `.deb`, las releases firmadas y la guía de HTTPS llegaron en la 0.7.0 y la 0.8.0) | ✅ Publicada · imagen construida sobre Raspberry Pi OS Lite trixie (2026-12-02) y su sistema arrancado con systemd en un contenedor arm64: servicios activos, código propio y aviso que desaparece al crear la cuenta. Falta arrancarla en una Pi física |
 
 ## Fuera del alcance
 FNM registra y avisa; no administra la red. Por eso quedan fuera:

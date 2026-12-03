@@ -1,0 +1,10 @@
+[Unit]
+Description=Frostech Network Monitor - watch for the setup code
+ConditionPathExists=/etc/fnm/fnm.toml
+
+[Path]
+PathChanged=/var/lib/fnm/setup-code
+Unit=fnm-setup-notice.service
+
+[Install]
+WantedBy=multi-user.target

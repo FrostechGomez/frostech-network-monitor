@@ -20,11 +20,19 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 - Raspberry Pi 3B o superior (4 y 5 compatibles) con **Raspberry Pi OS Lite 64-bit** (Bookworm o posterior; probado en Debian 13 Trixie con Python 3.13)
 - Conexión por **cable Ethernet** a la red que quieres vigilar
 - microSD de 16 GB o más
-- Acceso por SSH
 
 > Las cifras de rendimiento en Pi 3B están pendientes de validación en hardware real (ver [criterios](docs/07-criterios-aceptacion.md)).
 
-## Instalación (5 pasos)
+## Instalación
+### Lo más fácil: la imagen de microSD
+1. Descarga `fnm-X.Y.Z-raspios-lite-arm64.img.xz` de la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest). Es Raspberry Pi OS Lite de 64 bits oficial con FNM ya instalado.
+2. En [Raspberry Pi Imager](https://www.raspberrypi.com/software/) elige **Usar personalizado**, selecciona ese archivo y, cuando lo pregunte, edita la personalización: nombre del equipo (por ejemplo `fnm`), usuario y contraseña, **activa SSH**.
+3. Pon la tarjeta en la Pi, conecta el **cable de red** y enciéndela. En un par de minutos abre `http://fnm.local:8080`.
+4. Introduce el **código de configuración** para crear tu cuenta: `sudo fnmctl setup-code` por SSH, en la pantalla de inicio de sesión de la Pi si tiene monitor, o en `FNM-SETUP.txt` en la partición `bootfs` de la tarjeta. Cada tarjeta genera el suyo.
+
+Todos los detalles en la [guía de la imagen](docs/16-imagen-microsd.md).
+
+### Desde el código (5 pasos)
 1. Conéctate a tu Raspberry Pi por SSH:
    ```bash
    ssh usuario@raspberrypi.local
@@ -51,8 +59,8 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
 
-### Con el paquete .deb
-Las releases posteriores a la 0.7.0 traen un `.deb` para arm64 y amd64 con todo dentro: instalar no descarga nada. Descarga el de tu equipo en la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) y:
+### En un Raspberry Pi OS, Debian o Ubuntu que ya tienes: el paquete .deb
+Cada release trae un `.deb` para arm64 y amd64 con todo dentro: instalar no descarga nada. Descarga el de tu equipo en la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) y:
 ```bash
 sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb
 ```
@@ -116,7 +124,7 @@ Todos los datos simulados son **ficticios** (IPs `192.0.2.0/24` de documentació
 ## Documentación
 - [Investigación y viabilidad](docs/01-investigacion.md) · [PRD](docs/02-prd.md) · [Diseño técnico](docs/03-diseno-tecnico.md)
 - [API](docs/04-api.md) · [Seguridad y modelo de amenazas](docs/05-seguridad.md) · [Interfaz](docs/06-interfaz.md)
-- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md) · [HTTPS](docs/14-https.md)
+- [Criterios de aceptación](docs/07-criterios-aceptacion.md) · [Roadmap](docs/08-roadmap.md) · [Limitaciones](docs/09-limitaciones.md) · [Rendimiento](docs/10-rendimiento.md) · [Docker](docs/11-docker.md) · [Respaldos](docs/12-respaldos.md) · [Releases firmadas](docs/13-releases.md) · [HTTPS](docs/14-https.md) · [Paquete .deb](docs/15-paquete-deb.md) · [Imagen de microSD](docs/16-imagen-microsd.md)
 
 ## Licencia
 MIT © Frostech. Ver [LICENSE](LICENSE).

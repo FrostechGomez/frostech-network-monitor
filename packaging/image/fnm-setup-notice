@@ -1,0 +1,38 @@
+#!/bin/sh
+# /usr/local/lib/fnm/setup-notice (microSD image only): while FNM waits for its
+# first account, show where to open it and the one-time setup code on the
+# console login screen and in the boot partition (readable from any computer).
+# Once the account exists, both go away.
+CODE_FILE=/var/lib/fnm/setup-code
+ISSUE=/etc/issue.d/fnm.issue
+BOOT_DIR=/boot/firmware
+NOTE="$BOOT_DIR/FNM-SETUP.txt"
+
+port="$(awk -F= '/^[[:space:]]*\[/ {s = ($0 ~ /^[[:space:]]*\[server\]/)}
+  s && $1 ~ /^[[:space:]]*port[[:space:]]*$/ {sub(/#.*/, "", $2); gsub(/[ "\t]/, "", $2); print $2; exit}' /etc/fnm/fnm.toml 2>/dev/null)"
+port="${port:-8080}"
+host="$(hostname)"
+ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
+
+if [ -s "$CODE_FILE" ]; then
+  code="$(tr -dc 'A-Za-z0-9' < "$CODE_FILE")"
+  mkdir -p /etc/issue.d
+  # agetty fills in \4 (this machine's IPv4 address) and \n (its name).
+  cat > "$ISSUE" <<NOTICE
+Frostech Network Monitor
+  Open / Abre:   http://\4:$port   (http://\n.local:$port)
+  Setup code / Código de configuración:   $code
+
+NOTICE
+  if [ -d "$BOOT_DIR" ] && mountpoint -q "$BOOT_DIR"; then
+    printf '%s\r\n' "Frostech Network Monitor" "" \
+      "Open / Abre:  http://$host.local:$port${ip:+   or / o  http://$ip:$port}" \
+      "Setup code / Codigo de configuracion:  $code" "" \
+      "This file is deleted once you create your account." \
+      "Este archivo se borra cuando creas tu cuenta." > "$NOTE"
+  fi
+else
+  rm -f "$ISSUE" "$NOTE"
+fi
+command -v agetty >/dev/null && agetty --reload 2>/dev/null || true
+exit 0
