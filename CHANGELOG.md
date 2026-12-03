@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Changed
+- **La web de FNM usa por defecto el puerto 6767** en lugar del 8080, en todas las formas de instalar (imagen, paquete, código y Docker): `http://IP-o-nombre:6767`. El 8080 lo usan muchos otros programas y equipos, y así la dirección de FNM es siempre la misma. Las instalaciones que ya existen **conservan su puerto** al actualizar, porque cambiarlo rompería marcadores y proxies (como Caddy); para pasar a 6767, cambia `port` en `/etc/fnm/fnm.toml` (o `FNM_PORT` en Docker) y reinicia `fnm-web`.
 
 ## [1.0.0] - 2026-12-02
 La 1.0: FNM se instala grabando una microSD. La imagen es Raspberry Pi OS Lite de 64 bits oficial con FNM ya instalado; cada tarjeta genera su propio código de configuración en el primer arranque. Con esto se completa el roadmap de la 1.0: releases firmadas, guía de HTTPS, paquete `.deb` e imagen.

@@ -8,7 +8,7 @@
 ## Actores
 | Actor | Capacidad | Mitigaciones |
 |---|---|---|
-| Dispositivo/usuario malicioso en la LAN | Acceso HTTP al puerto 8080, puede falsificar MAC/IP | Autenticación obligatoria, limitación de intentos, sesiones seguras, CSRF, código de configuración inicial |
+| Dispositivo/usuario malicioso en la LAN | Acceso HTTP al puerto 6767, puede falsificar MAC/IP | Autenticación obligatoria, limitación de intentos, sesiones seguras, CSRF, código de configuración inicial |
 | Atacante en internet | Ninguno por defecto | FNM no abre puertos en el router, no usa UPnP, Telegram por *long polling* (sin webhook) |
 | Usuario de Telegram no autorizado | Puede escribir al bot | Lista blanca de chat/user IDs; solo responde a `/start` con su propio ID |
 | Datos devueltos por la red (nombres de fabricante, servicios mDNS, XML UPnP, etc.) | Texto arbitrario, XML hostil | Escapado en Vue (sin `v-html`), HTML-escape en Telegram, protección de fórmulas en CSV |

@@ -188,7 +188,7 @@ def _asgi_get(app, path: str, cookie: str) -> int:
     scope = {
         "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET",
         "scheme": "http", "path": raw_path, "raw_path": raw_path.encode(), "root_path": "",
-        "query_string": query.encode(), "server": ("127.0.0.1", 8080), "client": ("127.0.0.1", 50000),
+        "query_string": query.encode(), "server": ("127.0.0.1", 6767), "client": ("127.0.0.1", 50000),
         "headers": [(b"host", b"127.0.0.1"), (b"cookie", f"fnm_session={cookie}".encode())],
     }
     status = 0

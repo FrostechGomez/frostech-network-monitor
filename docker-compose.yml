@@ -2,7 +2,7 @@
 #
 #   docker compose up -d
 #   docker compose exec fnm fnmctl setup-code      # one-time code to create your user
-#   open http://<this-host>:8080
+#   open http://<this-host>:6767
 #
 # Host networking is required: ARP and DHCP broadcasts do not cross Docker's
 # bridge network. Only NET_RAW is granted (the scanner and the DHCP listener
@@ -23,5 +23,5 @@ services:
       - ./fnm-data:/data
     environment:
       TZ: Europe/Madrid          # your time zone, for the times in alerts
-      FNM_PORT: "8080"           # change if 8080 is taken on this host
+      FNM_PORT: "6767"           # change if 6767 is taken on this host
       # FNM_SIMULATION: "true"   # try it with fictitious data, no real scanning

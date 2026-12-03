@@ -27,7 +27,7 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 ### Lo más fácil: la imagen de microSD
 1. Descarga `fnm-X.Y.Z-raspios-lite-arm64.img.xz` de la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest). Es Raspberry Pi OS Lite de 64 bits oficial con FNM ya instalado.
 2. En [Raspberry Pi Imager](https://www.raspberrypi.com/software/) elige **Usar personalizado**, selecciona ese archivo y, cuando lo pregunte, edita la personalización: nombre del equipo (por ejemplo `fnm`), usuario y contraseña, **activa SSH**.
-3. Pon la tarjeta en la Pi, conecta el **cable de red** y enciéndela. En un par de minutos abre `http://fnm.local:8080`.
+3. Pon la tarjeta en la Pi, conecta el **cable de red** y enciéndela. En un par de minutos abre `http://fnm.local:6767`.
 4. Introduce el **código de configuración** para crear tu cuenta: `sudo fnmctl setup-code` por SSH, en la pantalla de inicio de sesión de la Pi si tiene monitor, o en `FNM-SETUP.txt` en la partición `bootfs` de la tarjeta. Cada tarjeta genera el suyo.
 
 Todos los detalles en la [guía de la imagen](docs/16-imagen-microsd.md).
@@ -49,7 +49,7 @@ Todos los detalles en la [guía de la imagen](docs/16-imagen-microsd.md).
    ```bash
    cd frostech-network-monitor && sudo ./install.sh
    ```
-5. Abre la dirección que muestra el instalador (por ejemplo `http://192.168.1.50:8080`) e introduce el **código de configuración** que aparece en pantalla para crear tu usuario.
+5. Abre la dirección que muestra el instalador (por ejemplo `http://192.168.1.50:6767`) e introduce el **código de configuración** que aparece en pantalla para crear tu usuario.
 
 ¿Perdiste el código? `sudo fnmctl setup-code`
 

@@ -8,7 +8,7 @@
 # 0.0.0.0 = reachable from your LAN. Use 127.0.0.1 if you put a reverse proxy in front.
 # FNM never opens ports on your router; do not forward this port to the internet.
 host = "0.0.0.0"
-port = 8080
+port = 6767
 # Set to true only if you serve FNM over HTTPS (e.g. behind a reverse proxy).
 cookie_secure = false
 session_hours = 12

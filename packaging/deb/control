@@ -11,7 +11,7 @@ Homepage: https://github.com/FrostechGomez/frostech-network-monitor
 Description: self-hosted register of the devices on your local network
  Frostech Network Monitor finds every device on the LAN with ARP scans,
  names it from mDNS, NetBIOS, SSDP and DHCP, keeps an inventory and alerts
- when a new device appears. Web interface on port 8080.
+ when a new device appears. Web interface on port 6767.
  .
  Everything it needs is in the package: installing it does not download
  anything. Update it with: sudo fnm-update

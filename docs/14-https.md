@@ -1,6 +1,6 @@
 # HTTPS con un proxy inverso
 
-FNM sirve su web por HTTP en el puerto 8080. Dentro de casa es aceptable, pero en la red viajan sin cifrar la contraseña al iniciar sesión y la cookie de sesión. Quien pueda escuchar el tráfico de la red (otro equipo en una Wi-Fi compartida, un dispositivo comprometido) podría verlas y entrar en FNM. Además, el navegador marca la página como «No segura».
+FNM sirve su web por HTTP en el puerto 6767. Dentro de casa es aceptable, pero en la red viajan sin cifrar la contraseña al iniciar sesión y la cookie de sesión. Quien pueda escuchar el tráfico de la red (otro equipo en una Wi-Fi compartida, un dispositivo comprometido) podría verlas y entrar en FNM. Además, el navegador marca la página como «No segura».
 
 La solución es poner delante un **proxy inverso con HTTPS**. Esta guía usa [Caddy](https://caddyserver.com): obtiene y renueva solo los certificados, y en una Pi 3B ocupa unos 30–40 MB de memoria. FNM sigue escuchando solo en la propia Pi (`127.0.0.1`), y desde la red únicamente se llega a Caddy, por HTTPS.
 
@@ -23,7 +23,7 @@ En `/etc/fnm/fnm.toml`, sección `[server]`:
 
 ```toml
 host = "127.0.0.1"               # solo Caddy, en la misma Pi, llega a FNM
-port = 8080
+port = 6767
 cookie_secure = true             # la cookie de sesión solo viaja por HTTPS
 trusted_proxies = ["127.0.0.1"]  # para saber la IP real de quien entra
 ```
@@ -32,7 +32,7 @@ trusted_proxies = ["127.0.0.1"]  # para saber la IP real de quien entra
 sudo systemctl restart fnm-web
 ```
 
-Desde ese momento, `http://IP-de-la-Pi:8080` deja de responder desde otros equipos. Se entra por Caddy.
+Desde ese momento, `http://IP-de-la-Pi:6767` deja de responder desde otros equipos. Se entra por Caddy.
 
 `trusted_proxies` sirve para que FNM sepa desde qué IP entra cada persona: la usa para limitar los intentos de inicio de sesión y para mostrar las sesiones. Detrás de un proxy, todas las conexiones llegan desde `127.0.0.1`, así que FNM lee la IP real en la cabecera `X-Forwarded-For`. Solo la cree si la conexión viene de una dirección de esa lista, y la lee de derecha a izquierda, que es como la escriben los proxies. Así nadie puede inventarse otra IP para saltarse el límite.
 
@@ -51,7 +51,7 @@ En `/etc/caddy/Caddyfile`, cambia el nombre y la IP por los de tu Pi:
 
 raspberrypi.local, 192.168.1.50 {
 	tls internal
-	reverse_proxy 127.0.0.1:8080
+	reverse_proxy 127.0.0.1:6767
 }
 ```
 
@@ -116,7 +116,7 @@ El certificado se obtiene demostrando a Let's Encrypt, por DNS, que el dominio e
    	tls {
    		dns cloudflare {env.CF_API_TOKEN}
    	}
-   	reverse_proxy 127.0.0.1:8080
+   	reverse_proxy 127.0.0.1:6767
    }
    ```
 5. Reinicia Caddy:
@@ -145,7 +145,7 @@ Si Caddy no usa la red del equipo, sus conexiones llegan desde la red de Docker.
 
 - `https://raspberrypi.local` (o tu dominio) abre FNM con el candado y sin avisos.
 - `http://…` redirige a `https://…`.
-- `http://IP-de-la-Pi:8080` ya no responde desde otro equipo.
+- `http://IP-de-la-Pi:6767` ya no responde desde otro equipo.
 - Al iniciar sesión, en las herramientas del navegador (Aplicación › Cookies) la cookie `fnm_session` aparece como **Secure**.
 
 ## Volver atrás
@@ -168,7 +168,7 @@ Sirve cualquier proxy inverso que termine TLS y añada la IP del cliente a `X-Fo
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:6767;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 }
 ```

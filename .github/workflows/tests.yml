@@ -33,7 +33,7 @@ jobs:
         run: |
           sleep 5
           systemctl is-active fnm-web fnm-scanner fnm-names fnm-dhcp fnm-backup.timer
-          curl -fsS http://127.0.0.1:8080/api/health
+          curl -fsS http://127.0.0.1:6767/api/health
           sudo fnmctl --version
       - name: remove keeps the data, purge deletes it
         run: |

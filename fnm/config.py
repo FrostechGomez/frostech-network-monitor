@@ -18,7 +18,7 @@ DEFAULT_CONFIG_PATH = Path("/etc/fnm/fnm.toml")
 class Config:
     data_dir: Path = Path("/var/lib/fnm")
     host: str = "0.0.0.0"
-    port: int = 8080
+    port: int = 6767
     simulation: bool = False
     cookie_secure: bool = False
     session_hours: int = 12
