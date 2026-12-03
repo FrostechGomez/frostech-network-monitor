@@ -59,11 +59,14 @@ Todos los detalles en la [guía de la imagen](docs/16-imagen-microsd.md).
 3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
 
-### En un Raspberry Pi OS, Debian o Ubuntu que ya tienes: el paquete .deb
-Cada release trae un `.deb` para arm64 y amd64 con todo dentro: instalar no descarga nada. Descarga el de tu equipo en la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) y:
+### En un Raspberry Pi OS, Debian o Ubuntu que ya tienes: un solo comando
+Conéctate al equipo (por ejemplo `ssh usuario@raspberrypi.local`) y pega:
 ```bash
-sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb
+curl -fsSL https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/get.sh | sudo bash
 ```
+Descarga el paquete `.deb` de la última versión, comprueba su firma, lo instala y al final muestra la dirección (`http://…:6767`) y el **código de configuración**. Si lo vuelves a ejecutar, actualiza FNM.
+
+También puedes descargar el `.deb` de tu equipo (arm64 o amd64) en la [última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) e instalarlo con `sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb`.
 Se actualiza igual, con `sudo fnm-update`. Detalles en la [guía del paquete](docs/15-paquete-deb.md).
 
 ### Con Docker (NAS o servidor Linux)

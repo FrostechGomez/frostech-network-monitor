@@ -279,5 +279,15 @@ def test_scripts_are_valid_bash():
     top = DEPLOY.parent
     for script in (SCRIPT, top / "scripts/sign-release.sh", top / "scripts/build-deb.sh", top / "install.sh",
                    top / "uninstall.sh", *sorted((top / "packaging/deb").glob("post*")), top / "packaging/deb/prerm",
-                   top / "scripts/build-image.sh", top / "packaging/image/fnm-setup-notice"):
+                   top / "scripts/build-image.sh", top / "packaging/image/fnm-setup-notice",
+                   top / "get.sh"):
         subprocess.run(["bash", "-n", str(script)], check=True)
+
+
+def test_get_sh_trusts_the_release_signers():
+    top = DEPLOY.parent
+    script = (top / "get.sh").read_text()
+    line = next(l for l in script.splitlines() if l.startswith("SIGNERS="))
+    embedded = line.split("=", 1)[1].strip().strip("'")
+    signers = [l for l in (DEPLOY / "release-signers").read_text().splitlines() if l.strip() and not l.startswith("#")]
+    assert signers == [embedded]

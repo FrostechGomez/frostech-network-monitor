@@ -153,8 +153,12 @@ def cmd_restore(args, cfg) -> int:
             print("backup database is corrupted", file=sys.stderr)
             return 1
         test.close()
+        # The fnmctl wrapper stops the services itself and says so (FNM_SERVICES_STOPPED).
+        managed = os.environ.get("FNM_SERVICES_STOPPED") == "1"
         if not args.yes:
-            ans = input(f"This will REPLACE {cfg.db_path}. Stop the services first. Continue? [y/N] ")
+            what = "your inventory, account and settings" + (" and secrets" if "secrets.json" in names else "")
+            hint = "" if managed else " Stop the FNM services first."
+            ans = input(f"This will REPLACE {what} with the backup.{hint} Continue? [y/N] ")
             if ans.strip().lower() not in ("y", "yes", "s", "si", "sí"):
                 return 1
         for suffix in ("-wal", "-shm"):
@@ -163,7 +167,8 @@ def cmd_restore(args, cfg) -> int:
         if "secrets.json" in names:
             shutil.copyfile(Path(tmp) / "secrets.json", cfg.secrets_path)
             os.chmod(cfg.secrets_path, 0o600)
-    print("restore complete; start the services again")
+    print("restore complete" if os.environ.get("FNM_SERVICES_STOPPED") == "1"
+          else "restore complete; start the FNM services again")
     return 0
 
 
