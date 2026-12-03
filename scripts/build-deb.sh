@@ -35,14 +35,16 @@ mkdir -p "$OUT"
 if ! command -v dpkg-deb >/dev/null || [ -n "${FNM_DEB_DOCKER:-}" ] && [ -z "${FNM_IN_CONTAINER:-}" ]; then
   command -v docker >/dev/null || die "needs dpkg-deb, or Docker to build in a container"
   exec docker run --rm -e FNM_IN_CONTAINER=1 -e SOURCE_DATE_EPOCH \
-    -v "$HERE/scripts:/b/scripts:ro" -v "$HERE/packaging:/b/packaging:ro" \
+    -v "$HERE/scripts:/b/scripts:ro" \
     -v "$SRC:/src:ro" -v "$OUT:/out" python:3.13-slim-trixie \
     bash /b/scripts/build-deb.sh --source /src --out /out --arch "$ARCHES"
 fi
 
 VERSION="$(python3 -c 'import re,sys; print(re.search(r"^version\s*=\s*\"([^\"]+)\"", open(sys.argv[1]).read(), re.M).group(1))' "$SRC/pyproject.toml")"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "unexpected version '$VERSION' in pyproject.toml"
-PACKAGING="$HERE/packaging/deb"
+# The package scripts come from the code being packaged (for a release, the checked tag).
+PACKAGING="$SRC/packaging/deb"
+[ -f "$PACKAGING/control" ] || die "$PACKAGING/control is missing"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
