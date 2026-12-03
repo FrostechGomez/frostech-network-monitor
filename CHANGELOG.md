@@ -3,6 +3,13 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [0.8.0] - 2026-12-02
+El paquete `.deb`: instalar FNM en una Pi o en cualquier Debian/Ubuntu de 64 bits con un solo archivo, sin clonar el código ni descargar nada más, y actualizarlo con `fnm-update` comprobando su firma. Validado en una Raspberry Pi 5, instalado encima de `install.sh` con HTTPS y copia al NAS.
+
+**Para actualizar:**
+- **Instalado con `install.sh`:** `sudo fnm-update`, como siempre (sigue actualizando desde el código). Para pasar al paquete, descarga el `.deb` de esta release e instálalo encima: `sudo apt install ./frostech-network-monitor_0.8.0_arm64.deb`. Conserva configuración, datos y claves del NAS.
+- **Desde la 0.5.0 o una anterior:** `git pull && sudo ./update.sh` en la carpeta de FNM.
 ### Added
 - **Paquete `.deb`** para arm64 y amd64 (`sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb`): FNM y sus dependencias para Python 3.11 a 3.14 van dentro, así que instalar no descarga nada. Usa las mismas rutas que `install.sh`, de modo que se puede instalar encima conservando configuración, datos y claves del NAS. `apt remove` conserva los datos y `apt purge` los borra. Guía en `docs/15-paquete-deb.md`. Probado en una Raspberry Pi 5 instalándolo encima de `install.sh`, con HTTPS y copia al NAS.
 - `fnm-update` actualiza también las instalaciones hechas con el paquete: descarga el `.deb` de la release, comprueba su firma, que sea FNM de esa versión y arquitectura, hace un respaldo y lo instala con `apt`.
