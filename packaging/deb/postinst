@@ -75,14 +75,24 @@ else
 fi
 
 VERSION="$("$APP_DIR/venv/bin/fnmctl" --version 2>/dev/null || true)"
-PORT="$(awk -F= '/^port/ {gsub(/ /,"",$2); print $2; exit}' "$CONF_DIR/fnm.toml")"
+server() {  # value of KEY in the [server] section of fnm.toml, without spaces or quotes
+  awk -F= -v k="$1" '/^[[:space:]]*\[/ {s = ($0 ~ /^[[:space:]]*\[server\]/)}
+    s && $1 ~ "^[[:space:]]*" k "[[:space:]]*$" {sub(/#.*/, "", $2); gsub(/[ "\t]/, "", $2); print $2; exit}' "$CONF_DIR/fnm.toml"
+}
+PORT="$(server port)"
+BIND="$(server host)"
 IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
 if systemd_running; then
   for _ in 1 2 3 4 5; do [ -f "$DATA_DIR/setup-code" ] && break; sleep 1; done
 fi
 echo
 echo "Frostech Network Monitor is installed ($VERSION)."
-echo "  Open:  http://${IP:-<this-machine-ip>}:${PORT:-8080}"
+case "$BIND" in
+  127.*|localhost|::1)  # behind a reverse proxy on this machine (docs/14-https.md)
+    echo "  FNM listens only on $BIND:${PORT:-8080}; open it through your HTTPS proxy, e.g. https://$(hostname).local" ;;
+  *)
+    echo "  Open:  http://${IP:-<this-machine-ip>}:${PORT:-8080}" ;;
+esac
 if [ -f "$DATA_DIR/setup-code" ]; then
   echo "  Setup code (one-time): $(cat "$DATA_DIR/setup-code")   (again: sudo fnmctl setup-code)"
 fi

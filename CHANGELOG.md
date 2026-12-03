@@ -4,11 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Unreleased]
 ### Added
-- **Paquete `.deb`** para arm64 y amd64 (`sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb`): FNM y sus dependencias para Python 3.11 a 3.14 van dentro, así que instalar no descarga nada. Usa las mismas rutas que `install.sh`, de modo que se puede instalar encima conservando configuración, datos y claves del NAS. `apt remove` conserva los datos y `apt purge` los borra. Guía en `docs/15-paquete-deb.md`.
+- **Paquete `.deb`** para arm64 y amd64 (`sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb`): FNM y sus dependencias para Python 3.11 a 3.14 van dentro, así que instalar no descarga nada. Usa las mismas rutas que `install.sh`, de modo que se puede instalar encima conservando configuración, datos y claves del NAS. `apt remove` conserva los datos y `apt purge` los borra. Guía en `docs/15-paquete-deb.md`. Probado en una Raspberry Pi 5 instalándolo encima de `install.sh`, con HTTPS y copia al NAS.
 - `fnm-update` actualiza también las instalaciones hechas con el paquete: descarga el `.deb` de la release, comprueba su firma, que sea FNM de esa versión y arquitectura, hace un respaldo y lo instala con `apt`.
 - `scripts/build-deb.sh` construye los paquetes (con Docker si no hay `dpkg-deb`), y `scripts/sign-release.sh` los construye desde la etiqueta comprobada, los firma y los adjunta a la release.
 
 ### Changed
+- Al instalar el paquete, si FNM escucha solo en `127.0.0.1` (detrás de un proxy con HTTPS), el mensaje final indica entrar por el proxy en vez de dar una dirección `http://…:8080` que no responde desde la red.
 - `install.sh` y `uninstall.sh` se niegan a actuar si FNM está instalado con el paquete, e indican el comando correcto.
 - La imagen Docker es pública en GHCR (`ghcr.io/frostechgomez/frostech-network-monitor`, desde la 0.7.0): para instalar o actualizar con Docker basta con el `docker-compose.yml` y `docker compose pull && docker compose up -d`, sin descargar el código ni compilar. Guía de Docker y READMEs actualizados.
 - Guía de Docker: cómo instalar FNM en ZimaOS o CasaOS (importar el `docker-compose.yml`, rutas completas, código de configuración desde Files). Probado en un NAS con ZimaOS y la red del host.
