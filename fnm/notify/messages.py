@@ -15,6 +15,8 @@ T = {
         "baseline_completed": "✅ Línea base creada",
         "service_started": "▶️ Servicio iniciado",
         "backup_problem": "💾 Problema con los respaldos",
+        "database_recovered": "🛟 Datos recuperados de un respaldo",
+        "database_recovered_body": "Los datos de FNM estaban dañados y se recuperaron del respaldo de {when}. Lo que pasó después de esa hora no está.",
         "backup_failed": "El último respaldo falló.",
         "backup_stale": "No se ha hecho ningún respaldo desde {when}.",
         "backup_none_yet": "Todavía no se ha hecho ningún respaldo.",
@@ -62,6 +64,8 @@ T = {
         "baseline_completed": "✅ Baseline created",
         "service_started": "▶️ Service started",
         "backup_problem": "💾 Backup problem",
+        "database_recovered": "🛟 Data recovered from a backup",
+        "database_recovered_body": "FNM's data was damaged and has been recovered from the backup of {when}. Anything after that time is missing.",
         "backup_failed": "The last backup failed.",
         "backup_stale": "No backup has been made since {when}.",
         "backup_none_yet": "No backup has been made yet.",
@@ -205,6 +209,8 @@ def render(event: dict, device: dict | None, lang: str) -> tuple[str, list[tuple
         else:
             rows.append(("", t(lang, "backup_none_yet")))
         rows.append(("", t(lang, "backup_hint")))
+    elif type_ == "database_recovered":
+        rows.append(("", t(lang, "database_recovered_body", when=fmt_ts(data.get("backup_at")))))
     if device:
         rows += [
             (t(lang, "name"), device_label(device, lang)),

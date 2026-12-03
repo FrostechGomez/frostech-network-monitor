@@ -83,6 +83,12 @@ También:
 
 Para retirar el acceso: `sudo fnm-backup-access remove`.
 
+## Recuperación automática
+
+Si al instalar o actualizar FNM encuentra su base de datos **dañada**, no se detiene. Guarda el archivo dañado aparte (`/var/lib/fnm/fnm.db.damaged-FECHA`) y pone en su lugar el respaldo sano más reciente. Busca primero en el que `fnm-update` hace justo antes de actualizar (`/var/lib/fnm/backups`) y después en los diarios (`/var/backups/fnm`). Lo dice en pantalla, lo apunta en **Actividad** como «Datos recuperados de un respaldo» y avisa por Telegram o correo aunque ese aviso no esté marcado. Lo ocurrido después de ese respaldo no está.
+
+Si no hay ningún respaldo sano, no cambia nada y pide restaurar uno a mano con `sudo fnmctl restore ARCHIVO`.
+
 ## Restaurar desde el NAS
 
 1. Copia el respaldo que quieras a la Pi, por ejemplo con `scp` o una memoria USB.

@@ -111,7 +111,7 @@ const messages = {
     event: {
       device_new: 'Nuevo dispositivo', device_offline: 'Dejó de detectarse', device_returned: 'Detectado de nuevo', ip_changed: 'Cambio de IP',
       trust_changed: 'Cambio de clasificación', device_updated: 'Datos editados', device_deleted: 'Dispositivo eliminado', scan_error: 'Error de escaneo',
-      backup_problem: 'Problema con los respaldos', backup_failed: 'el respaldo falló', backup_stale: 'respaldo atrasado', backup_copy_stale: 'no se han copiado',
+      backup_problem: 'Problema con los respaldos', database_recovered: 'Datos recuperados de un respaldo', backup_failed: 'el respaldo falló', backup_stale: 'respaldo atrasado', backup_copy_stale: 'no se han copiado',
       scan_recovered: 'Escaneo recuperado', service_started: 'Servicio iniciado', service_stopped: 'Servicio detenido', baseline_completed: 'Línea base creada',
       baseline_device: 'Registrado en línea base', baseline_reset: 'Línea base reiniciada', settings_changed: 'Ajustes modificados', secret_changed: 'Credencial modificada',
       login: 'Inicio de sesión', login_failed: 'Inicio de sesión fallido', setup_completed: 'Configuración inicial', password_changed: 'Contraseña cambiada',
@@ -317,7 +317,7 @@ const messages = {
     event: {
       device_new: 'New device', device_offline: 'No longer detected', device_returned: 'Detected again', ip_changed: 'IP changed',
       trust_changed: 'Classification changed', device_updated: 'Details edited', device_deleted: 'Device deleted', scan_error: 'Scan error',
-      backup_problem: 'Backup problem', backup_failed: 'the backup failed', backup_stale: 'backup late', backup_copy_stale: 'not copied',
+      backup_problem: 'Backup problem', database_recovered: 'Data recovered from a backup', backup_failed: 'the backup failed', backup_stale: 'backup late', backup_copy_stale: 'not copied',
       scan_recovered: 'Scanning recovered', service_started: 'Service started', service_stopped: 'Service stopped', baseline_completed: 'Baseline created',
       baseline_device: 'Registered in baseline', baseline_reset: 'Baseline reset', settings_changed: 'Settings changed', secret_changed: 'Credential changed',
       login: 'Signed in', login_failed: 'Failed sign-in', setup_completed: 'Initial setup', password_changed: 'Password changed',

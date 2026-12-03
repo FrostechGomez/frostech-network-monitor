@@ -224,6 +224,9 @@ ssh-keygen -R fnm.local
 ### Salen avisos como «setlocale: LC_ALL: cannot change locale»
 Son inofensivos y no afectan a FNM. Aparecen al conectarte desde un Mac.
 
+### Al actualizar dice «FNM's database is damaged… Recovered it from the backup»
+Los datos de FNM estaban dañados y se recuperaron solos del respaldo más reciente. No tienes que hacer nada. Lo que pasó después de ese respaldo (unos minutos u horas) no está. Lo verás también en **Actividad** y te llegará un aviso por Telegram.
+
 ### Grabé la tarjeta y FNM no aparece
 Seguramente se eligió «Raspberry Pi OS» en lugar de **«Usar personalizado»**. No pasa nada: sigue el [Camino B](#camino-b-añadir-fnm-a-tu-pi) en esa misma Pi.
 
