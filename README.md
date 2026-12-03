@@ -30,11 +30,14 @@ Discover, inventory and watch the devices on your local network from a Raspberry
 
 Guide: [docs/16-imagen-microsd.md](docs/16-imagen-microsd.md) (Spanish).
 
-### On a Raspberry Pi OS / Debian / Ubuntu you already have: the .deb package
-Each release includes a `.deb` for arm64 and amd64 with every dependency inside. Download the one for your machine from the [latest release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) and:
+### On a Raspberry Pi OS / Debian / Ubuntu you already have: one command
+Connect to the machine (for example `ssh user@raspberrypi.local`) and paste:
 ```bash
-sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb
+curl -fsSL https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/get.sh | sudo bash
 ```
+It downloads the `.deb` package of the latest release, checks its signature, installs it and shows the address (`http://…:6767`) and the one-time setup code. Running it again updates FNM.
+
+You can also download the `.deb` for your machine (arm64 or amd64) from the [latest release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest) and run `sudo apt install ./frostech-network-monitor_X.Y.Z_arm64.deb`.
 `fnm-update` updates it too; remove it with `sudo apt remove frostech-network-monitor` (`purge` also deletes the data). See [docs/15-paquete-deb.md](docs/15-paquete-deb.md) (Spanish).
 
 ### From source

@@ -4,7 +4,19 @@ Cada release trae un paquete `.deb` para Debian, Raspberry Pi OS y Ubuntu de 64 
 
 Necesita Python 3.11 o más nuevo, como `install.sh`: Debian 12 o 13, Raspberry Pi OS Bookworm o más nuevo, Ubuntu 24.04 o más nuevo.
 
-## Instalar
+## Instalar con un solo comando
+
+Conéctate al equipo por SSH y pega:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/FrostechGomez/frostech-network-monitor/main/get.sh | sudo bash
+```
+
+El instalador ([`get.sh`](../get.sh)) busca la última release, descarga el `.deb` de tu arquitectura, **comprueba su firma** con la clave de [`release-signers`](../deploy/release-signers) (va escrita dentro del script), lo instala sin llenar la pantalla de mensajes y al final muestra en grande la dirección y el código de configuración. Si algo falla, dice qué pasó y deja el registro completo en `/tmp`. Si FNM ya está instalado, lo actualiza con `fnm-update`.
+
+Funciona en Debian 12 y 13, Raspberry Pi OS Bookworm o más nuevo y Ubuntu 24.04 o más nuevo, de 64 bits (arm64 o amd64), con systemd.
+
+## Instalar a mano
 
 1. En la [página de la última release](https://github.com/FrostechGomez/frostech-network-monitor/releases/latest), descarga el `.deb` de tu arquitectura. Si no sabes cuál es: `dpkg --print-architecture`.
 2. Instálalo con `apt`, que trae también `arp-scan` y lo demás que haga falta:
