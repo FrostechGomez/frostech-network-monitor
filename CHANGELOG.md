@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.0.4] - 2026-12-03
 ### Changed
 - **Interfaz rediseñada para que se lea mejor.** Cada pantalla responde a una pregunta y lo demás se ha movido a donde tiene sentido:
   - **Resumen:** una franja con las cuatro cifras que importan, «Desde tu última visita», «Últimos movimientos» (solo llegadas, salidas y cambios de IP) y los primeros pendientes de identificar. La lista de categorías pasa al filtro de Dispositivos, la tarjeta del motor de escaneo queda al pie del menú y la gráfica de llegadas y salidas pasa a Actividad.
