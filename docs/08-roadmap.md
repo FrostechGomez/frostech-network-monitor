@@ -28,6 +28,7 @@ FNM es un **registro de los dispositivos de tu red**: te avisa cuando aparece un
 | 1.0.1 · Un solo comando | **Instalador de un solo comando** (`curl … get.sh \| sudo bash`) para una Pi o un Debian/Ubuntu que ya funciona: descarga la última versión, comprueba su firma y muestra la dirección y el código; **puerto 6767** por defecto; `fnmctl restore` detiene y arranca los servicios solo | ✅ Publicada · instalador probado en Debian 12 y 13 con systemd contra la release real |
 | 1.0.2 · Se recupera sola | **Recuperación automática**: si al actualizar los datos están dañados, FNM pone el respaldo sano más reciente, guarda el dañado aparte y avisa; **manual paso a paso** (`MANUAL.md`) para cualquier persona | ✅ Publicada · probado reproduciendo en Debian 13 con systemd el fallo real de una Pi |
 | 1.0.3 · Cualquier Pi | **Raspberry Pi OS de 32 bits** (paquete `armhf`) con el instalador de un solo comando, **instalador en español** y **manual de 3 y 4 pasos** | ✅ Publicada · falta probar el paquete armhf en una Pi real |
+| 1.0.4 · Más clara | **Interfaz rediseñada**: una pregunta por pantalla, letra Inter incluida, escala fija de tamaños y muchos menos iconos | ✅ Publicada |
 
 ## Fuera del alcance
 FNM registra y avisa; no administra la red. Por eso quedan fuera:
