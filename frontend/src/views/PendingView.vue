@@ -61,10 +61,10 @@
               </ul>
             </div>
           </div>
-          <div class="flex gap-2 sm:pl-7 lg:pl-0">
-            <input v-model="names[d.id]" class="input !h-8 min-w-0 flex-1 lg:flex-none lg:!w-[180px]" :placeholder="t('pending.rename')" :aria-label="`${t('pending.rename')} — ${deviceName(d)}`" maxlength="64" @keydown.enter="decide(d, 'approved')" />
-            <button class="btn btn-sm shrink-0" @click="decide(d, 'approved')">{{ t('devices.approve') }}</button>
-            <button class="btn btn-sm btn-danger shrink-0" @click="decide(d, 'suspicious')">{{ t('trust.suspicious') }}</button>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:pl-7 lg:pl-0">
+            <input v-model="names[d.id]" class="input !h-8 min-w-0 basis-full sm:basis-auto sm:flex-1 lg:flex-none lg:!w-[180px]" :placeholder="t('pending.rename')" :aria-label="`${t('pending.rename')} — ${deviceName(d)}`" maxlength="64" @keydown.enter="decide(d, 'approved')" />
+            <button class="btn btn-sm flex-1 sm:flex-none shrink-0" @click="decide(d, 'approved')">{{ t('devices.approve') }}</button>
+            <button class="btn btn-sm btn-danger flex-1 sm:flex-none shrink-0" @click="decide(d, 'suspicious')">{{ t('trust.suspicious') }}</button>
           </div>
           <DuplicateNotice v-for="c in dups[d.id] || []" :key="c.id" class="lg:col-span-2" :device="d" :candidate="c" @merged="onMerged" @error="(m) => (msg = m)" />
         </li>
