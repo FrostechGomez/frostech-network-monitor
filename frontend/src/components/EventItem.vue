@@ -1,38 +1,33 @@
 <template>
-  <li class="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3 py-3 px-5">
-    <component :is="tone.icon" :size="15" class="mt-[2px]" :style="{ color: tone.fg }" aria-hidden="true" />
+  <li class="grid grid-cols-[10px_minmax(0,1fr)_auto] gap-x-3 py-2.5 px-4 sm:px-5">
+    <span class="pt-[5px]"><StatusGlyph :tone="tone" /></span>
     <div class="min-w-0">
-      <p class="text-[13.5px] text-ink break-words sm:truncate">
+      <p class="text-[14px] text-ink break-words sm:truncate">
         <span class="font-medium">{{ t('event.' + event.type) }}</span>
         <template v-if="event.device_id">
           <span class="text-ink-3"> · </span><router-link :to="`/devices/${event.device_id}`" class="text-ink-2 hover:text-accent hover:underline" @click.stop>{{ deviceName(event) }}</router-link>
         </template>
       </p>
-      <p v-if="detail" class="text-[12px] text-ink-3 truncate mono mt-0.5">{{ detail }}</p>
+      <p v-if="detail" class="text-[12.5px] text-ink-3 truncate mt-0.5" :class="ADDRESS.has(event.type) ? 'mono' : ''">{{ detail }}</p>
     </div>
-    <time class="text-[12px] text-ink-3 shrink-0 num pt-[2px]" :datetime="new Date(event.ts * 1000).toISOString()" :title="fmtDate(event.ts)">{{ fmtRelative(event.ts) }}</time>
+    <time class="text-[12.5px] text-ink-3 shrink-0 num pt-[1px]" :datetime="new Date(event.ts * 1000).toISOString()" :title="fmtDate(event.ts)">{{ showTime ? fmtTime(event.ts) : fmtRelative(event.ts) }}</time>
   </li>
 </template>
 <script setup>
 import { computed } from 'vue'
-import { Plus, WifiOff, Wifi, ArrowLeftRight, Shield, Pencil, TriangleAlert, Activity, Trash2, LogIn, Settings2, Flag, AtSign, GitMerge, Sparkles, HardDriveDownload } from 'lucide-vue-next'
+import StatusGlyph from './StatusGlyph.vue'
 import { t } from '../lib/i18n'
-import { deviceName, fmtDate, fmtRelative } from '../lib/format'
-const props = defineProps({ event: Object })
-const S = {
-  ok: { fg: 'var(--ok)' }, warn: { fg: 'var(--warn)' }, bad: { fg: 'var(--bad)' },
-  acc: { fg: 'var(--accent)' }, mute: { fg: 'var(--text-3)' },
+import { deviceName, fmtDate, fmtRelative, fmtTime } from '../lib/format'
+const props = defineProps({ event: Object, showTime: Boolean })
+// Details that are addresses are set in mono; everything else reads as plain text.
+const ADDRESS = new Set(['ip_changed', 'device_new', 'device_offline', 'device_returned', 'duplicate_reply', 'scan_error', 'login', 'login_failed'])
+// State is told by the glyph's shape and colour: hollow = gone, filled = here, square = needs a look, diamond = problem.
+const TONES = {
+  device_new: 'warn', device_offline: 'mute', device_returned: 'ok', ip_changed: 'warn', duplicate_reply: 'warn',
+  trust_changed: 'accent', device_merged: 'accent', baseline_completed: 'ok', scan_recovered: 'ok', database_recovered: 'ok',
+  scan_error: 'bad', backup_problem: 'bad', login_failed: 'bad',
 }
-const tone = computed(() => {
-  const m = {
-    device_new: [S.acc, Plus], device_offline: [S.mute, WifiOff], device_returned: [S.ok, Wifi], ip_changed: [S.warn, ArrowLeftRight],
-    trust_changed: [S.acc, Shield], device_updated: [S.mute, Pencil], scan_error: [S.bad, TriangleAlert], backup_problem: [S.bad, HardDriveDownload], device_deleted: [S.mute, Trash2],
-    login: [S.mute, LogIn], login_failed: [S.bad, LogIn], settings_changed: [S.mute, Settings2], baseline_completed: [S.ok, Flag],
-    duplicate_reply: [S.warn, TriangleAlert], hostname_changed: [S.mute, AtSign],
-    device_merged: [S.acc, GitMerge], device_classified: [S.mute, Sparkles],
-  }[props.event.type] || [S.mute, Activity]
-  return { ...m[0], icon: m[1] }
-})
+const tone = computed(() => TONES[props.event.type] || 'mute')
 const detail = computed(() => {
   const e = props.event, d = e.data || {}
   switch (e.type) {
@@ -47,7 +42,7 @@ const detail = computed(() => {
     case 'settings_changed': return (d.keys || []).join(', ')
     case 'login': case 'login_failed': return [d.username, d.ip].filter(Boolean).join(' · ')
     case 'device_offline': case 'device_returned': return d.ip
-    case 'service_started': case 'service_stopped': return [d.component, d.version, d.simulation ? 'simulation' : ''].filter(Boolean).join(' · ')
+    case 'service_started': case 'service_stopped': return [d.component, d.version, d.simulation ? t('event.simulation') : ''].filter(Boolean).join(' · ')
     case 'duplicate_reply': return `${d.ip} · ${d.mac}`
     case 'device_merged': return [d.source?.name || d.source?.hostname, d.source?.mac].filter(Boolean).join(' · ')
     case 'device_classified': return `${t('cat.' + d.from)} → ${t('cat.' + d.to)}`

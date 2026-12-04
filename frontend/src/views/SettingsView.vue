@@ -1,18 +1,35 @@
 <template>
-  <PageHeader :title="t('settings.title')" />
+  <!-- Ajustes answers: how do I want FNM to work? Grouped by how often you will need each part. -->
+  <PageHeader :title="t('settings.title')" :subtitle="t('settings.subtitle')" />
   <StateBlock v-if="error && !s" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!s" kind="loading" :message="t('common.loading')" />
 
-  <div v-else class="grid gap-x-10 gap-y-5 lg:grid-cols-[200px_minmax(0,760px)]">
-    <nav class="flex lg:flex-col gap-0.5 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 lg:pb-0 border-b border-line lg:border-0" role="tablist" :aria-orientation="'vertical'" :aria-label="t('settings.title')">
-      <button v-for="sec in sections" :key="sec.id" role="tab" :aria-selected="tab === sec.id"
-        class="flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13.5px] whitespace-nowrap transition-colors"
-        :class="tab === sec.id ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'" @click="tab = sec.id">
-        <component :is="sec.icon" :size="16" :class="tab === sec.id ? 'text-accent' : 'text-ink-3'" aria-hidden="true" />{{ t('settings.' + sec.id) }}
-      </button>
+  <div v-else class="grid gap-x-12 gap-y-6 lg:grid-cols-[200px_minmax(0,760px)]">
+    <!-- Phone: one select with the same groups. Desktop: a grouped list. -->
+    <div class="lg:hidden">
+      <label class="label" for="settings-section">{{ t('settings.section') }}</label>
+      <select id="settings-section" v-model="tab" class="input">
+        <optgroup v-for="g in sectionGroups" :key="g.id" :label="t('settings.group_' + g.id)">
+          <option v-for="id in g.items" :key="id" :value="id">{{ t('settings.' + id) }}</option>
+        </optgroup>
+      </select>
+    </div>
+    <nav class="hidden lg:flex flex-col gap-5" :aria-label="t('settings.title')">
+      <div v-for="g in sectionGroups" :key="g.id" class="flex flex-col gap-0.5">
+        <span class="t-label px-2.5 mb-1">{{ t('settings.group_' + g.id) }}</span>
+        <button v-for="id in g.items" :key="id" :aria-current="tab === id ? 'page' : undefined"
+          class="flex items-center h-8 px-2.5 rounded-lg text-[14px] text-left whitespace-nowrap transition-colors"
+          :class="tab === id ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'" @click="tab = id">
+          {{ t('settings.' + id) }}
+        </button>
+      </div>
     </nav>
 
     <div class="min-w-0 flex flex-col gap-6">
+      <div>
+        <h2 class="t-section">{{ t('settings.' + tab) }}</h2>
+        <p class="section-d">{{ t('settings.desc_' + tab) }}</p>
+      </div>
       <div v-if="msg" class="notice" :class="msg.ok ? 'notice-ok' : 'notice-bad'" role="status">
         <component :is="msg.ok ? CircleCheck : TriangleAlert" :size="16" class="shrink-0 mt-[1px]" aria-hidden="true" />{{ msg.text }}
       </div>
@@ -40,7 +57,7 @@
 
       <!-- Presence -->
       <form v-if="tab === 'presence'" class="panel p-5 sm:p-6 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="saveKeys(['offline_after_minutes', 'offline_missed_scans', 'flap_window_minutes', 'flap_threshold', 'notify_cooldown_minutes'])">
-        <p class="sm:col-span-2 text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.presence_hint') }}</p>
+        <p class="sm:col-span-2 text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.presence_hint') }}</p>
         <NumField id="oa" v-model="s.offline_after_minutes" :label="t('settings.offline_after')" :min="1" :max="1440" />
         <NumField id="ms" v-model="s.offline_missed_scans" :label="t('settings.missed')" :min="1" :max="20" />
         <NumField id="fw" v-model="s.flap_window_minutes" :label="t('settings.flap_window')" :min="5" :max="1440" />
@@ -52,9 +69,9 @@
       <!-- Host names -->
       <template v-if="tab === 'names'">
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['names_enabled', 'names_sources', 'names_refresh_hours'])">
-          <h2 class="panel-t -mb-1">{{ t('settings.names_title') }}</h2>
+          <h3 class="panel-t -mb-1">{{ t('settings.names_title') }}</h3>
           <Toggle v-model="s.names_enabled" :label="t('settings.names_enabled')" />
-          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.names_hint') }}</p>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.names_hint') }}</p>
           <div>
             <span class="label" id="name-sources">{{ t('settings.names_sources') }}</span>
             <div class="flex flex-col" role="group" aria-labelledby="name-sources">
@@ -72,19 +89,19 @@
           <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
         </form>
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveKeys(['identify_enabled', 'dhcp_listen', 'merge_auto'])">
-          <h2 class="panel-t -mb-1">{{ t('settings.identify_title') }}</h2>
+          <h3 class="panel-t -mb-1">{{ t('settings.identify_title') }}</h3>
           <Toggle v-model="s.identify_enabled" :label="t('settings.identify_enabled')" />
-          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.identify_hint') }}</p>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.identify_hint') }}</p>
           <Toggle v-model="s.dhcp_listen" :label="t('settings.dhcp_listen')" />
-          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.dhcp_hint') }}</p>
-          <h2 class="panel-t -mb-1 pt-2 border-t border-line">{{ t('settings.merge_title') }}</h2>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.dhcp_hint') }}</p>
+          <h3 class="panel-t -mb-1 pt-2 border-t border-line">{{ t('settings.merge_title') }}</h3>
           <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.merge_hint') }}</p>
           <Toggle v-model="s.merge_auto" :label="t('settings.merge_auto')" />
           <div class="pt-1"><button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button></div>
         </form>
         <section class="panel">
           <div class="panel-h">
-            <h2 class="panel-t">{{ t('settings.names_service') }}</h2>
+            <h3 class="panel-t">{{ t('settings.names_service') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="resolverTone === 'bad' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="resolverTone" />{{ t('settings.names_state_' + resolverState) }}</span>
           </div>
           <dl class="px-5 pb-2 text-[13px]">
@@ -93,12 +110,12 @@
             <div v-if="data.resolver.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.resolver.last_error }}</div>
           </dl>
           <div class="px-5 py-3 border-t border-line">
-            <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames"><RotateCcw :size="14" aria-hidden="true" />{{ t('settings.names_refresh_now') }}</button>
+            <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames">{{ t('settings.names_refresh_now') }}</button>
           </div>
         </section>
         <section v-if="data.dhcp && !data.simulation" class="panel">
           <div class="panel-h">
-            <h2 class="panel-t">{{ t('settings.dhcp_service') }}</h2>
+            <h3 class="panel-t">{{ t('settings.dhcp_service') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="dhcpTone === 'bad' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="dhcpTone" />{{ t('settings.dhcp_state_' + dhcpState) }}</span>
           </div>
           <dl class="px-5 pb-2 text-[13px]">
@@ -140,7 +157,7 @@
 
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveTelegram">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="panel-t flex items-center gap-2"><Send :size="15" aria-hidden="true" />{{ t('settings.telegram') }}</h2>
+            <h3 class="panel-t">{{ t('settings.telegram') }}</h3>
             <Toggle v-model="s.telegram_enabled" :label="t('settings.enabled')" />
           </div>
           <p class="text-[13px] text-ink-3 -mt-2 max-w-[62ch]">{{ t('settings.telegram_hint') }}</p>
@@ -165,7 +182,7 @@
 
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveEmail">
           <div class="flex items-center justify-between gap-3">
-            <h2 class="panel-t flex items-center gap-2"><Mail :size="15" aria-hidden="true" />{{ t('settings.email') }}</h2>
+            <h3 class="panel-t">{{ t('settings.email') }}</h3>
             <Toggle v-model="s.email_enabled" :label="t('settings.enabled')" />
           </div>
           <div class="grid sm:grid-cols-[1fr_110px_150px] gap-4">
@@ -196,7 +213,7 @@
       <template v-if="tab === 'ha'">
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveHA">
           <Toggle v-model="s.ha_enabled" :label="t('settings.ha_enabled')" />
-          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.ha_hint') }}</p>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.ha_hint') }}</p>
           <div class="grid sm:grid-cols-[1fr_110px] gap-4">
             <div><label class="label" for="hh">{{ t('settings.ha_host') }}</label><input id="hh" v-model.trim="s.ha_host" class="input mono" placeholder="homeassistant.local" autocomplete="off" /></div>
             <NumField id="hp" v-model="s.ha_port" :label="t('settings.ha_port')" :min="1" :max="65535" />
@@ -229,7 +246,7 @@
         </form>
         <section class="panel">
           <div class="panel-h">
-            <h2 class="panel-t">{{ t('settings.ha_status') }}</h2>
+            <h3 class="panel-t">{{ t('settings.ha_status') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="data.ha.state === 'error' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="haTone" />{{ t('settings.ha_state_' + data.ha.state) }}</span>
           </div>
           <dl class="px-5 pb-2 text-[13px]">
@@ -244,7 +261,7 @@
       <template v-if="tab === 'router'">
         <form class="panel p-5 sm:p-6 flex flex-col gap-5" @submit.prevent="saveRouter">
           <Toggle v-model="s.router_enabled" :label="t('settings.router_enabled')" />
-          <p class="text-[13px] text-ink-2 flex gap-2 max-w-[62ch]"><Info :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('settings.router_hint') }}</p>
+          <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('settings.router_hint') }}</p>
           <div>
             <label class="label" for="rk">{{ t('settings.router_kind') }}</label>
             <select id="rk" v-model="s.router_kind" class="input max-w-[360px]" aria-describedby="rk-hint">
@@ -274,7 +291,7 @@
         </form>
         <section class="panel">
           <div class="panel-h">
-            <h2 class="panel-t">{{ t('settings.router_status') }}</h2>
+            <h3 class="panel-t">{{ t('settings.router_status') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="data.router.state === 'error' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="routerTone" />{{ t('settings.router_state_' + data.router.state) }}</span>
           </div>
           <dl class="px-5 pb-2 text-[13px]">
@@ -289,7 +306,7 @@
       <template v-if="tab === 'backups'">
         <section class="panel">
           <div class="panel-h flex-wrap">
-            <h2 class="panel-t">{{ t('settings.backups_daily') }}</h2>
+            <h3 class="panel-t">{{ t('settings.backups_daily') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="['failed', 'stale'].includes(bk.state) ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="backupTone" />{{ t('settings.backups_state_' + bk.state) }}</span>
           </div>
           <div v-if="bk.state !== 'ok' || bk.error" class="px-5 pb-4 flex flex-col gap-3 text-[13px]">
@@ -312,7 +329,7 @@
         </section>
         <section v-if="bk.scheduled" class="panel">
           <div class="panel-h flex-wrap">
-            <h2 class="panel-t">{{ t('settings.backups_copy') }}</h2>
+            <h3 class="panel-t">{{ t('settings.backups_copy') }}</h3>
             <span class="inline-flex items-center gap-1.5 text-[12.5px]" :class="bk.copy_state === 'stale' ? 'text-bad' : 'text-ink-2'"><StatusGlyph :tone="copyTone" />{{ t('settings.backups_copy_' + bk.copy_state) }}</span>
           </div>
           <div v-if="bk.copy_state !== 'ok'" class="px-5 pb-4 flex flex-col gap-3 text-[13px]">
@@ -335,15 +352,15 @@
           <NumField id="sr" v-model="s.scans_retention_days" :label="t('settings.scans_retention')" :min="1" :max="3650" />
           <div class="sm:col-span-2 flex flex-wrap gap-2">
             <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
-            <a class="btn" href="/api/devices/export?format=csv" download><Download :size="15" aria-hidden="true" />CSV</a>
-            <a class="btn" href="/api/devices/export?format=json" download><Download :size="15" aria-hidden="true" />JSON</a>
+            <a class="btn" href="/api/devices/export?format=csv" download>CSV</a>
+            <a class="btn" href="/api/devices/export?format=json" download>JSON</a>
           </div>
           <p class="sm:col-span-2 hint mono !mt-0 break-words">{{ t('settings.backup_hint') }}</p>
         </form>
         <div class="panel p-5 sm:p-6 flex flex-col gap-3 items-start">
-          <h2 class="panel-t">{{ t('settings.baseline') }}</h2>
+          <h3 class="panel-t">{{ t('settings.baseline') }}</h3>
           <p class="text-[13px] text-ink-3 max-w-[62ch]">{{ t('settings.baseline_hint') }}</p>
-          <button class="btn" @click="resetBaseline"><RotateCcw :size="15" aria-hidden="true" />{{ t('settings.baseline_reset') }}</button>
+          <button class="btn" @click="resetBaseline">{{ t('settings.baseline_reset') }}</button>
         </div>
       </template>
 
@@ -359,7 +376,7 @@
       <!-- About -->
       <div v-if="tab === 'about'" class="panel p-5 sm:p-6 flex flex-col gap-5 text-[13.5px]">
         <div class="flex items-center gap-3"><BrandMark :size="36" /><div><div class="font-semibold">Frostech Network Monitor</div><div class="text-ink-3 text-[13px]">{{ t('settings.version') }} <span class="mono">{{ data.version }}</span> · MIT</div></div></div>
-        <div v-if="data.simulation" class="notice notice-warn"><FlaskConical :size="15" class="shrink-0 mt-[1px]" aria-hidden="true" />{{ t('app.simulation') }}</div>
+        <div v-if="data.simulation" class="notice notice-warn">{{ t('app.simulation') }}</div>
         <div><h3 class="panel-t mb-1.5">{{ t('settings.limitations') }}</h3><p class="text-ink-2 leading-relaxed max-w-[62ch]">{{ t('settings.limitations_text') }}</p></div>
       </div>
     </div>
@@ -368,7 +385,7 @@
 
 <script setup>
 import { computed, h, reactive, ref } from 'vue'
-import { Network, Radar, AtSign, Bell, House, Router as RouterIcon, Database, HardDriveDownload, UserRound, Info, Send, Mail, Download, CircleCheck, CircleDashed, TriangleAlert, RotateCcw, FlaskConical } from 'lucide-vue-next'
+import { CircleCheck, CircleDashed, TriangleAlert } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
@@ -398,12 +415,14 @@ const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center
   [h(props.ok ? CircleCheck : CircleDashed, { size: 11, 'aria-hidden': 'true' }), t(props.ok ? 'common.configured' : 'common.not_configured')])
 SecretState.props = ['ok']
 
-const sections = [
-  { id: 'network', icon: Network }, { id: 'presence', icon: Radar }, { id: 'names', icon: AtSign }, { id: 'notifications', icon: Bell }, { id: 'ha', icon: House }, { id: 'router', icon: RouterIcon },
-  { id: 'backups', icon: HardDriveDownload }, { id: 'data', icon: Database }, { id: 'account', icon: UserRound }, { id: 'about', icon: Info },
+// Everyday first (alerts), then connections to other systems, then how FNM itself runs.
+const sectionGroups = [
+  { id: 'alerts', items: ['notifications', 'presence'] },
+  { id: 'connections', items: ['ha', 'router', 'names'] },
+  { id: 'system', items: ['network', 'backups', 'data', 'account', 'about'] },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
-const tab = ref('network')
+const tab = ref('notifications')
 const data = ref(null)
 const s = ref(null)
 const error = ref(null)

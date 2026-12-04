@@ -5,6 +5,7 @@ const messages = {
     app: { name: 'Network Monitor', brand: 'Frostech', simulation: 'Modo simulación — todos los dispositivos y datos son ficticios.' },
     nav: { overview: 'Resumen', devices: 'Dispositivos', pending: 'Identificar', activity: 'Actividad', settings: 'Ajustes', logout: 'Cerrar sesión', theme: 'Cambiar tema', language: 'English', menu: 'Menú' },
     common: {
+      today: 'Hoy', yesterday: 'Ayer',
       save: 'Guardar', saved: 'Guardado', cancel: 'Cancelar', delete: 'Eliminar', edit: 'Editar', loading: 'Cargando…', retry: 'Reintentar',
       never: 'nunca', search: 'Buscar', all: 'Todos', any: 'Cualquiera', yes: 'Sí', no: 'No', close: 'Cerrar', export: 'Exportar',
       refresh: 'Actualizar', apply: 'Aplicar', test: 'Probar', configured: 'Configurado', not_configured: 'Sin configurar', optional: 'opcional',
@@ -13,19 +14,23 @@ const messages = {
     trust: { pending: 'Pendiente', approved: 'Aprobado', suspicious: 'Sospechoso' },
     presence: { online: 'Detectado', offline: 'No detectado', unknown: 'Desconocido' },
     scanner: {
+      configure: 'Ajustes de red y escaneo',
       title: 'Motor de escaneo', idle: 'En espera', scanning: 'Escaneando…', error: 'Error', starting: 'Iniciando', stopped: 'Detenido',
       offline: 'Sin respuesta', scan_now: 'Escanear ahora', queued: 'Escaneo solicitado', last_ok: 'Último escaneo correcto',
       next: 'Próximo escaneo', network: 'Red', scans_24h: 'Escaneos 24 h', dead: 'El servicio de escaneo no responde. Revisa «sudo systemctl status fnm-scanner».',
     },
     overview: {
-      title: 'Resumen', subtitle: 'Estado de tu red local según el último escaneo ARP.',
-      total: 'Registrados', online: 'Detectados ahora', offline: 'No detectados', approved: 'Reconocidos', pending: 'Pendientes', suspicious: 'Sospechosos',
+      online_sub: '{off} sin responder · {n} nuevos en 24 h', pending_sub: 'por identificar', approved_sub: 'reconocidos por ti', suspicious_sub: 'marcados por ti', queue: 'Pendientes de identificar', queue_sub: '{sure} con pistas claras · {help} necesitan tu ayuda', probably: 'Probablemente {what}', activity_sub: 'Cuántos respondieron en cada escaneo.', devices_n: '{n} aparatos', recent_sub: 'Llegadas, salidas y cambios de IP.', all_activity: 'Ver toda la actividad', no_moves: 'Todavía no hay movimientos.',
+      title: 'Resumen', subtitle: 'Cómo está tu red ahora y qué ha cambiado.',
+      total: 'Registrados', online: 'Conectados ahora', offline: 'No detectados', approved: 'Aprobados', pending: 'Pendientes', suspicious: 'Sospechosos',
       new_24h: '{n} nuevos en 24 h', seen_24h: '{n} vistos en 24 h', random: '{n} con MAC privada',
-      activity: 'Dispositivos detectados por escaneo', events_chart: 'Eventos de presencia', categories: 'Por categoría', recent: 'Eventos recientes',
-      quick: 'Acciones rápidas', of_total: 'de {n} registrados', presence: 'Presencia', trust: 'Clasificación', network_now: 'Red ahora', review: 'Revisar pendientes', export_csv: 'Exportar inventario', settings: 'Configurar red',
+      activity: 'Aparatos conectados', events_chart: 'Eventos de presencia', categories: 'Por categoría', recent: 'Últimos movimientos',
+      quick: 'Acciones rápidas', of_total: 'de {n} registrados', presence: 'Presencia', trust: 'Clasificación', network_now: 'Red ahora', review: 'Ir a Identificar', export_csv: 'Exportar inventario', settings: 'Configurar red',
       avg: 'Promedio por intervalo', no_scans: 'Todavía no hay escaneos en este periodo.',
     },
     changes: {
+      total_one: '1 cambio',
+      total: '{n} cambios',
       title: 'Desde tu última visita', since: 'Última visita: {when}', none: 'Sin cambios desde tu última visita.', ack: 'Marcar como revisado',
       new: 'Nuevos', gone: 'Desaparecidos', ip_changed: 'Cambios de IP', reclassified: 'Reclasificados',
       times: '{n} cambios', deleted: 'Eliminado del inventario', more: 'Ver {n} más', less: 'Ver menos', capped: 'Se muestran {n} de {total}.',
@@ -53,7 +58,8 @@ const messages = {
       merged: 'Dispositivos fusionados.', cancel: 'Cancelar',
     },
     devices: {
-      title: 'Dispositivos', subtitle: 'Inventario de todo lo que ha respondido a ARP en tu red.', unnamed: 'Sin nombre',
+      export: 'Exportar', export_csv: 'Descargar el inventario en CSV (hoja de cálculo)', export_json: 'Descargar el inventario en JSON',
+      title: 'Dispositivos', subtitle: 'Todo lo que FNM ha visto en tu red. Busca, filtra o abre uno para ver su ficha.', unnamed: 'Sin nombre',
       name: 'Nombre', ip: 'IP', mac: 'MAC', vendor: 'Fabricante', category: 'Categoría', owner: 'Propietario', trust: 'Confianza',
       presence: 'Presencia', last_seen: 'Última detección', first_seen: 'Primera detección', notes: 'Observaciones', icon: 'Icono',
       random_mac: 'MAC privada', random_mac_hint: 'Dirección MAC aleatoria/privada (bit «localmente administrada»). Puede cambiar con el tiempo y aparecer como un dispositivo nuevo.',
@@ -64,7 +70,8 @@ const messages = {
       hostname: 'Nombre de host', search_hint: 'Buscar · nombre, host, IP, MAC, modelo…',
     },
     detail: {
-      back: 'Volver', info: 'Identificación', edit: 'Inventario', ip_history: 'Historial de IP', timeline: 'Historial de eventos',
+      edit_sub: 'Cómo lo llamas y cómo debe tratarlo FNM.', trust_q: 'Tu decisión', icon_change: 'Cambiar icono', icon_close: 'Cerrar', icon_auto: 'Según la categoría', clues: 'Pistas técnicas', clues_sub: 'Lo que el propio aparato anunció en la red.',
+      back: 'Volver', info: 'Qué sabemos', edit: 'Editar', ip_history: 'Historial de IP', timeline: 'Historial de eventos',
       notify: 'Notificaciones', notify_default: 'Según ajustes globales', notify_all: 'Notificar todo', notify_none: 'Silenciar',
       delete_confirm: '¿Eliminar este dispositivo del inventario? Si vuelve a responder se detectará como nuevo.', not_found: 'Dispositivo no encontrado.',
       trust_note: 'La clasificación es administrativa: no bloquea ni permite el acceso real a la red.',
@@ -72,6 +79,7 @@ const messages = {
       ha_publish: 'Home Assistant', ha_default: 'Según la regla general', ha_yes: 'Publicar siempre', ha_no: 'No publicar',
     },
     identify: {
+      first_seen: 'Visto por primera vez {when}', show_clues: 'Ver pistas ({n})', hide_clues: 'Ocultar pistas',
       title: 'Identificar', subtitle: 'Los dispositivos que aún no has revisado, con todo lo que FNM sabe de cada uno y lo que cree que es.',
       sure: 'Sé lo que son', sure_hint: 'FNM tiene pistas claras. Revisa y aprueba los que reconozcas.',
       help: 'Necesito tu ayuda', help_hint: 'Pocas pistas o ninguna. Usa «Buscar desconectando» para saber cuál es cuál.',
@@ -105,10 +113,12 @@ const messages = {
       approve_all: 'Aprobar todos', confirm_all: '¿Aprobar los {n} dispositivos pendientes?', rename: 'Nombre (opcional)',
     },
     activity: {
-      title: 'Actividad', subtitle: 'Registro de eventos y escaneos.', events: 'Eventos', scans: 'Escaneos', type: 'Tipo', severity: 'Severidad',
+      chart: 'Llegadas y salidas', chart_sub: 'Aparatos nuevos, que se fueron o que volvieron, por intervalo.', log: 'Registro', log_sub: 'Lo más reciente arriba. Los aparatos primero; lo de FNM en «Sistema».', show: 'Mostrar', group_devices: 'Aparatos', group_system: 'Sistema', group_all: 'Todo', sev_info: 'Información', sev_notice: 'Aviso', sev_warning: 'Advertencia', sev_error: 'Error', scans_title: 'Escaneos', scans_sub: 'Cada pasada por la red: cuándo, cuánto tardó y qué encontró.', st_ok: 'Correcto', st_error: 'Error', st_timeout: 'Tiempo agotado', st_running: 'En curso',
+      title: 'Actividad', subtitle: 'Qué pasó en tu red y cuándo.', events: 'Eventos', scans: 'Escaneos', type: 'Tipo', severity: 'Severidad',
       started: 'Inicio', status: 'Estado', found: 'Encontrados', new: 'Nuevos', duration: 'Duración', trigger: 'Origen', schedule: 'Programado', manual: 'Manual',
     },
     event: {
+      simulation: 'simulación',
       device_new: 'Nuevo dispositivo', device_offline: 'Dejó de detectarse', device_returned: 'Detectado de nuevo', ip_changed: 'Cambio de IP',
       trust_changed: 'Cambio de clasificación', device_updated: 'Datos editados', device_deleted: 'Dispositivo eliminado', scan_error: 'Error de escaneo',
       backup_problem: 'Problema con los respaldos', database_recovered: 'Datos recuperados de un respaldo', backup_failed: 'el respaldo falló', backup_stale: 'respaldo atrasado', backup_copy_stale: 'no se han copiado',
@@ -119,6 +129,7 @@ const messages = {
       device_merged: 'Dispositivos fusionados', device_classified: 'Categoría automática',
     },
     settings: {
+      subtitle: 'Cómo quieres que funcione FNM.', section: 'Sección', group_alerts: 'Avisos', group_connections: 'Conexiones', group_system: 'Sistema', desc_notifications: 'Qué te avisa FNM y por dónde: Telegram o correo.', desc_presence: 'Cuándo un aparato cuenta como desconectado, para no recibir avisos de más.', desc_ha: 'Muestra tus aparatos en Home Assistant para usarlos en automatizaciones.', desc_router: 'Lee la lista de equipos de tu router para poner mejores nombres.', desc_names: 'Cómo averigua FNM qué es cada aparato y cómo se llama.', desc_network: 'Qué parte de la red vigila FNM y cada cuánto la recorre. Normalmente no hace falta tocarlo.', desc_backups: 'Copias diarias de tus datos y su copia a otro equipo.', desc_data: 'Cuánto tiempo se guarda el historial, exportar el inventario y empezar de cero.', desc_account: 'Tu contraseña de acceso a este panel.', desc_about: 'Versión, límites conocidos y licencia.',
       names: 'Identificación', names_title: 'Nombres de host', names_enabled: 'Descubrir nombres de host',
       identify_title: 'Servicios y categoría', identify_enabled: 'Identificar dispositivos',
       identify_hint: 'Pregunta a cada dispositivo qué servicios anuncia (mDNS) y qué dice ser (UPnP), guarda su modelo y pone categoría a los que siguen «Sin categoría». Nunca cambia una categoría que hayas elegido tú.',
@@ -211,6 +222,7 @@ const messages = {
     app: { name: 'Network Monitor', brand: 'Frostech', simulation: 'Simulation mode — every device and data point is fictitious.' },
     nav: { overview: 'Overview', devices: 'Devices', pending: 'Identify', activity: 'Activity', settings: 'Settings', logout: 'Sign out', theme: 'Toggle theme', language: 'Español', menu: 'Menu' },
     common: {
+      today: 'Today', yesterday: 'Yesterday',
       save: 'Save', saved: 'Saved', cancel: 'Cancel', delete: 'Delete', edit: 'Edit', loading: 'Loading…', retry: 'Retry',
       never: 'never', search: 'Search', all: 'All', any: 'Any', yes: 'Yes', no: 'No', close: 'Close', export: 'Export',
       refresh: 'Refresh', apply: 'Apply', test: 'Test', configured: 'Configured', not_configured: 'Not configured', optional: 'optional',
@@ -219,19 +231,23 @@ const messages = {
     trust: { pending: 'Pending', approved: 'Approved', suspicious: 'Suspicious' },
     presence: { online: 'Detected', offline: 'Not detected', unknown: 'Unknown' },
     scanner: {
+      configure: 'Network and scan settings',
       title: 'Scan engine', idle: 'Idle', scanning: 'Scanning…', error: 'Error', starting: 'Starting', stopped: 'Stopped',
       offline: 'Not responding', scan_now: 'Scan now', queued: 'Scan requested', last_ok: 'Last successful scan',
       next: 'Next scan', network: 'Network', scans_24h: 'Scans 24 h', dead: 'The scan service is not responding. Check “sudo systemctl status fnm-scanner”.',
     },
     overview: {
-      title: 'Overview', subtitle: 'Your local network as seen by the latest ARP scan.',
-      total: 'Registered', online: 'Detected now', offline: 'Not detected', approved: 'Recognised', pending: 'Pending', suspicious: 'Suspicious',
+      online_sub: '{off} not answering · {n} new in 24 h', pending_sub: 'to identify', approved_sub: 'recognised by you', suspicious_sub: 'flagged by you', queue: 'Waiting to be identified', queue_sub: '{sure} with clear clues · {help} need your help', probably: 'Probably {what}', activity_sub: 'How many answered each scan.', devices_n: '{n} devices', recent_sub: 'Arrivals, departures and IP changes.', all_activity: 'See all activity', no_moves: 'No movements yet.',
+      title: 'Overview', subtitle: 'How your network is doing now and what has changed.',
+      total: 'Registered', online: 'Connected now', offline: 'Not detected', approved: 'Approved', pending: 'Pending', suspicious: 'Suspicious',
       new_24h: '{n} new in 24 h', seen_24h: '{n} seen in 24 h', random: '{n} with private MAC',
-      activity: 'Devices detected per scan', events_chart: 'Presence events', categories: 'By category', recent: 'Recent events',
-      quick: 'Quick actions', of_total: 'of {n} registered', presence: 'Presence', trust: 'Classification', network_now: 'Network now', review: 'Review pending', export_csv: 'Export inventory', settings: 'Configure network',
+      activity: 'Connected devices', events_chart: 'Presence events', categories: 'By category', recent: 'Latest movements',
+      quick: 'Quick actions', of_total: 'of {n} registered', presence: 'Presence', trust: 'Classification', network_now: 'Network now', review: 'Go to Identify', export_csv: 'Export inventory', settings: 'Configure network',
       avg: 'Average per interval', no_scans: 'No scans in this period yet.',
     },
     changes: {
+      total_one: '1 change',
+      total: '{n} changes',
       title: 'Since your last visit', since: 'Last visit: {when}', none: 'Nothing changed since your last visit.', ack: 'Mark as reviewed',
       new: 'New', gone: 'Gone', ip_changed: 'IP changes', reclassified: 'Reclassified',
       times: '{n} changes', deleted: 'Deleted from the inventory', more: 'Show {n} more', less: 'Show less', capped: 'Showing {n} of {total}.',
@@ -259,7 +275,8 @@ const messages = {
       merged: 'Devices merged.', cancel: 'Cancel',
     },
     devices: {
-      title: 'Devices', subtitle: 'Inventory of everything that answered ARP on your network.', unnamed: 'Unnamed',
+      export: 'Export', export_csv: 'Download the inventory as CSV (spreadsheet)', export_json: 'Download the inventory as JSON',
+      title: 'Devices', subtitle: 'Everything FNM has seen on your network. Search, filter, or open one to see its details.', unnamed: 'Unnamed',
       name: 'Name', ip: 'IP', mac: 'MAC', vendor: 'Vendor', category: 'Category', owner: 'Owner', trust: 'Trust',
       presence: 'Presence', last_seen: 'Last seen', first_seen: 'First seen', notes: 'Notes', icon: 'Icon',
       random_mac: 'Private MAC', random_mac_hint: 'Random/private MAC address (locally administered bit). It may change over time and show up as a new device.',
@@ -270,7 +287,8 @@ const messages = {
       hostname: 'Host name', search_hint: 'Search · name, host, IP, MAC, model…',
     },
     detail: {
-      back: 'Back', info: 'Identity', edit: 'Inventory', ip_history: 'IP history', timeline: 'Event history',
+      edit_sub: 'What you call it and how FNM should treat it.', trust_q: 'Your decision', icon_change: 'Change icon', icon_close: 'Close', icon_auto: 'From the category', clues: 'Technical clues', clues_sub: 'What the device itself announced on the network.',
+      back: 'Back', info: 'What FNM knows', edit: 'Edit', ip_history: 'IP history', timeline: 'Event history',
       notify: 'Notifications', notify_default: 'Follow global settings', notify_all: 'Notify everything', notify_none: 'Mute',
       delete_confirm: 'Delete this device from the inventory? If it answers again it will be detected as new.', not_found: 'Device not found.',
       trust_note: 'Classification is administrative: it does not block or grant real network access.',
@@ -278,6 +296,7 @@ const messages = {
       ha_publish: 'Home Assistant', ha_default: 'Follow the global rule', ha_yes: 'Always publish', ha_no: 'Do not publish',
     },
     identify: {
+      first_seen: 'First seen {when}', show_clues: 'Show clues ({n})', hide_clues: 'Hide clues',
       title: 'Identify', subtitle: 'Devices you have not reviewed yet, with everything FNM knows about each one and what it thinks it is.',
       sure: 'I know what these are', sure_hint: 'FNM has clear clues. Review and approve the ones you recognise.',
       help: 'I need your help', help_hint: 'Few clues or none. Use “Find by unplugging” to tell which is which.',
@@ -311,10 +330,12 @@ const messages = {
       approve_all: 'Approve all', confirm_all: 'Approve all {n} pending devices?', rename: 'Name (optional)',
     },
     activity: {
-      title: 'Activity', subtitle: 'Event and scan log.', events: 'Events', scans: 'Scans', type: 'Type', severity: 'Severity',
+      chart: 'Arrivals and departures', chart_sub: 'Devices that were new, left or came back, per interval.', log: 'Log', log_sub: 'Newest first. Devices by default; FNM\'s own events under «System».', show: 'Show', group_devices: 'Devices', group_system: 'System', group_all: 'All', sev_info: 'Info', sev_notice: 'Notice', sev_warning: 'Warning', sev_error: 'Error', scans_title: 'Scans', scans_sub: 'Each pass over the network: when, how long it took and what it found.', st_ok: 'OK', st_error: 'Error', st_timeout: 'Timed out', st_running: 'Running',
+      title: 'Activity', subtitle: 'What happened on your network, and when.', events: 'Events', scans: 'Scans', type: 'Type', severity: 'Severity',
       started: 'Started', status: 'Status', found: 'Found', new: 'New', duration: 'Duration', trigger: 'Trigger', schedule: 'Scheduled', manual: 'Manual',
     },
     event: {
+      simulation: 'simulation',
       device_new: 'New device', device_offline: 'No longer detected', device_returned: 'Detected again', ip_changed: 'IP changed',
       trust_changed: 'Classification changed', device_updated: 'Details edited', device_deleted: 'Device deleted', scan_error: 'Scan error',
       backup_problem: 'Backup problem', database_recovered: 'Data recovered from a backup', backup_failed: 'the backup failed', backup_stale: 'backup late', backup_copy_stale: 'not copied',
@@ -325,6 +346,7 @@ const messages = {
       device_merged: 'Devices merged', device_classified: 'Automatic category',
     },
     settings: {
+      subtitle: 'How you want FNM to work.', section: 'Section', group_alerts: 'Alerts', group_connections: 'Connections', group_system: 'System', desc_notifications: 'What FNM tells you about, and where: Telegram or email.', desc_presence: 'When a device counts as gone, so you don\'t get too many alerts.', desc_ha: 'Shows your devices in Home Assistant so you can use them in automations.', desc_router: 'Reads your router\'s device list to find better names.', desc_names: 'How FNM works out what each device is and what it\'s called.', desc_network: 'Which part of the network FNM watches and how often. Usually there is nothing to change.', desc_backups: 'Daily copies of your data, and copying them to another machine.', desc_data: 'How long history is kept, exporting the inventory, and starting over.', desc_account: 'Your password for this dashboard.', desc_about: 'Version, known limits and licence.',
       names: 'Identification', names_title: 'Host names', names_enabled: 'Discover host names',
       identify_title: 'Services and category', identify_enabled: 'Identify devices',
       identify_hint: 'Asks each device which services it announces (mDNS) and what it says it is (UPnP), stores its model and sets a category on devices still “Uncategorised”. It never changes a category you chose.',

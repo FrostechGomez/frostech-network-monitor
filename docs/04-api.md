@@ -33,7 +33,7 @@ El esquema OpenAPI generado está en `/api/openapi.json`.
 | POST | `/devices/bulk/trust` | ✓ | `ids[], trust` |
 | DELETE | `/devices/{id}` | ✓ | Elimina del inventario (queda evento de auditoría) |
 | GET | `/meta` | ✓ | Categorías, valores válidos |
-| GET | `/events` | ✓ | `type` (lista separada por comas), `severity, device_id, before_id, limit` → `{items, next_before_id}` |
+| GET | `/events` | ✓ | `type` (lista separada por comas, hasta 24 tipos), `severity, device_id, before_id, limit` → `{items, next_before_id}` |
 | GET | `/scanner` | ✓ | Estado del motor (`alive` = heartbeat < 3 min) |
 | GET | `/scans` | ✓ | Historial de escaneos |
 | POST | `/scans` | ✓ | Solicita un escaneo manual (202). Idempotente mientras haya uno pendiente |

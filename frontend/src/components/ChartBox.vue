@@ -27,7 +27,7 @@ function palette() {
   const v = (n) => s.getPropertyValue(n).trim()
   return {
     text: v('--text'), text2: v('--text-2'), text3: v('--text-3'), grid: v('--border'), gridStrong: v('--border-strong'), surface: v('--surface'),
-    accent: v('--accent'), line1: v('--accent'), s1: v('--series-1'), s2: v('--series-2'), s3: v('--series-3'), font: v('--font-sans') || 'system-ui',
+    accent: v('--accent'), line1: v('--accent'), s1: v('--series-1'), s2: v('--series-2'), s3: v('--series-3'), font: '"Inter", ui-sans-serif, system-ui, sans-serif',
   }
 }
 
