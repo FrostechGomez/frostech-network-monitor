@@ -3,6 +3,8 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-12-04
 ### Changed
 - **FNM habla como quien la usa.** Pensado para alguien sin conocimientos técnicos, a partir de lo que se veía en una red real de 34 aparatos:
   - **Nombres que se reconocen.** Un aparato sin nombre propio se llama por lo que parece y su marca: «Cámara Dahua» en vez de «Zhejiang Dahua Technology Co., Ltd.», «Domótica Midea» en vez de «GD Midea Air-Conditioning Equipment Co.,Ltd.». Los nombres de red que parecen números de serie ceden ante ese nombre. Lo mismo en Telegram, correo y Home Assistant.

@@ -29,6 +29,7 @@ FNM es un **registro de los dispositivos de tu red**: te avisa cuando aparece un
 | 1.0.2 · Se recupera sola | **Recuperación automática**: si al actualizar los datos están dañados, FNM pone el respaldo sano más reciente, guarda el dañado aparte y avisa; **manual paso a paso** (`MANUAL.md`) para cualquier persona | ✅ Publicada · probado reproduciendo en Debian 13 con systemd el fallo real de una Pi |
 | 1.0.3 · Cualquier Pi | **Raspberry Pi OS de 32 bits** (paquete `armhf`) con el instalador de un solo comando, **instalador en español** y **manual de 3 y 4 pasos** | ✅ Publicada · falta probar el paquete armhf en una Pi real |
 | 1.0.4 · Más clara | **Interfaz rediseñada**: una pregunta por pantalla, letra Inter incluida, escala fija de tamaños y muchos menos iconos | ✅ Publicada |
+| 1.1.0 · Para cualquiera | **Habla como quien la usa**: nombres que se reconocen («Cámara Dahua»), «Es mío / No lo reconozco», **revisión uno a uno**, sin IP ni MAC en la primera capa, actividad agrupada y errores explicados en palabras | ✅ Publicada |
 
 ## Fuera del alcance
 FNM registra y avisa; no administra la red. Por eso quedan fuera:
