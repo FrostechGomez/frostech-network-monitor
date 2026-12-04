@@ -30,7 +30,7 @@ fnm-container = "fnm.container:main"
 include = ["fnm*"]
 
 [tool.setuptools.package-data]
-fnm = ["schema.sql", "web/static/**/*", "data/*.tsv.gz"]
+fnm = ["schema.sql", "brands.json", "web/static/**/*", "data/*.tsv.gz"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

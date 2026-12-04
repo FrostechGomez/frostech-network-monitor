@@ -30,7 +30,7 @@ Leyenda: ✅ verificado por prueba automatizada · 🧪 verificado en simulació
 
 ## Notificaciones
 - ✅ Sin integraciones configuradas, los eventos se marcan como omitidos y la app funciona.
-- ✅ Telegram: botones Aprobar/Sospechoso/Renombrar/Detalles/Ignorar; usuarios no autorizados no pueden actuar; renombrado por respuesta.
+- ✅ Telegram: botones Es mío/No lo reconozco/Renombrar/Detalles/Ignorar; usuarios no autorizados no pueden actuar; renombrado por respuesta.
 - ✅ Contenido de fabricante con HTML se escapa en Telegram.
 - ✅ (Pi 5) Prueba real de Telegram desde Ajustes: el bot respondió a `/start` con el chat ID y entregó la notificación de prueba. 🔧 Pendiente: botones interactivos con un dispositivo nuevo real y prueba SMTP.
 - ✅ Con IPv6 anunciado pero sin salida a internet, las notificaciones usan IPv4 sin esperar (prueba automatizada + verificado en la red real).

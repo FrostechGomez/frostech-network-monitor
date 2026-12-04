@@ -158,11 +158,11 @@ def test_alert_says_what_it_probably_is_and_why():
     dev = {"name": None, "hostname": "HP3C52A1", "ip": "192.168.1.20", "mac": "3c:52:82:00:00:01",
            "vendor": "HP Inc.", "trust": "pending"}
     _, rows = render(ev, dev, "es")
-    assert rows[:3] == [("Nombre", "HP3C52A1"), ("Probablemente", "impresora (seguro)"),
+    assert rows[:3] == [("Nombre", "HP3C52A1"), ("Probablemente", "impresora (casi seguro)"),
                         ("Por qué", "porque anuncia IPP")]
     _, rows = render({**ev, "guess": {"category": "camera", "kind": "web", "value": "WEB SERVICE",
                                       "brand": None, "confidence": "high"}}, dev, "en")
-    assert ("Probably", "camera (sure)") in rows and ("Why", "from its web page “WEB SERVICE”") in rows
+    assert ("Probably", "camera (almost certain)") in rows and ("Why", "from its web page “WEB SERVICE”") in rows
 
 
 def test_alert_without_a_guess_points_to_the_finder():

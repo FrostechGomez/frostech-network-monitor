@@ -28,8 +28,8 @@
                     <template v-else-if="g.key === 'reclassified'">
                       <span v-for="(c, f, i) in item.fields" :key="f"><span v-if="i"> · </span>{{ fieldLabel(f, c.from) }} → <span class="text-ink-2">{{ fieldLabel(f, c.to) }}</span></span>
                     </template>
-                    <template v-else-if="item.deleted">{{ t('changes.deleted') }} · <span class="mono">{{ item.mac }}</span></template>
-                    <template v-else><span class="mono">{{ item.ip }}</span><span v-if="item.vendor && item.vendor !== deviceName(item)"> · {{ item.vendor }}</span></template>
+                    <template v-else-if="item.deleted">{{ t('changes.deleted') }}</template>
+                    <template v-else>{{ brandNote(item) }}</template>
                   </span>
                 </span>
                 <span v-if="g.key === 'new' && item.trust" class="hidden sm:block"><TrustBadge :trust="item.trust" /></span>
@@ -58,6 +58,9 @@ import TrustBadge from './TrustBadge.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { deviceName, fmtDate, fmtRelative } from '../lib/format'
+import { shortBrand } from '../lib/brands'
+// The maker, when the name does not already say it. Addresses live in the device's technical details.
+const brandNote = (item) => { const b = shortBrand(item.vendor); return b && !deviceName(item).includes(b) ? b : '' }
 import { usePoll } from '../lib/poll'
 
 const LIMIT = 4

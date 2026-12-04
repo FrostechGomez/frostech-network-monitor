@@ -1,5 +1,5 @@
 <template>
-  <!-- Ajustes answers: how do I want FNM to work? Grouped by how often you will need each part. -->
+  <!-- Ajustes answers: how do I want FNM to work? Four everyday sections in sight; the rest under «Advanced». -->
   <PageHeader :title="t('settings.title')" :subtitle="t('settings.subtitle')" />
   <StateBlock v-if="error && !s" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!s" kind="loading" :message="t('common.loading')" />
@@ -16,7 +16,7 @@
     </div>
     <nav class="hidden lg:flex flex-col gap-5" :aria-label="t('settings.title')">
       <div v-for="g in sectionGroups" :key="g.id" class="flex flex-col gap-0.5">
-        <span class="t-label px-2.5 mb-1">{{ t('settings.group_' + g.id) }}</span>
+        <span class="t-label px-2.5 mb-1">{{ t('settings.group_' + g.id) }}<span v-if="g.id === 'advanced'" class="block font-normal normal-case tracking-normal text-[12px] text-ink-3 mt-0.5">{{ t('settings.group_advanced_hint') }}</span></span>
         <button v-for="id in g.items" :key="id" :aria-current="tab === id ? 'page' : undefined"
           class="flex items-center h-8 px-2.5 rounded-lg text-[14px] text-left whitespace-nowrap transition-colors"
           :class="tab === id ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'" @click="tab = id">
@@ -107,7 +107,7 @@
           <dl class="px-5 pb-2 text-[13px]">
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_named') }}</dt><dd class="num">{{ data.resolver.named_devices }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.names_last_run') }}</dt><dd class="text-right" :title="fmtDate(data.resolver.last_run_at)">{{ fmtRelative(data.resolver.last_run_at) }}<span v-if="data.resolver.last_run_ms != null" class="text-ink-3 num"> · {{ data.resolver.last_run_ms }} ms</span></dd></div>
-            <div v-if="data.resolver.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.resolver.last_error }}</div>
+            <div v-if="data.resolver.last_error" class="py-2.5 border-t border-line"><ProblemNote :raw="data.resolver.last_error" service="names" /></div>
           </dl>
           <div class="px-5 py-3 border-t border-line">
             <button class="btn btn-sm" :disabled="busy || !s.names_enabled" @click="refreshNames">{{ t('settings.names_refresh_now') }}</button>
@@ -123,7 +123,7 @@
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_clients') }}</dt><dd class="num">{{ data.dhcp.clients }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_with_os') }}</dt><dd class="num">{{ data.dhcp.with_os }}</dd></div>
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.dhcp_last') }}</dt><dd class="text-right" :title="fmtDate(data.dhcp.last_packet_at)">{{ data.dhcp.last_packet_at ? fmtRelative(data.dhcp.last_packet_at) : '—' }}</dd></div>
-            <div v-if="data.dhcp.error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.dhcp.error }}</div>
+            <div v-if="data.dhcp.error" class="py-2.5 border-t border-line"><ProblemNote :raw="data.dhcp.error" service="dhcp" /></div>
             <div v-else-if="dhcpState === 'offline'" class="py-2.5 border-t border-line text-ink-3 text-[12.5px]">{{ t('settings.dhcp_offline_hint') }}</div>
           </dl>
         </section>
@@ -173,7 +173,8 @@
               <p class="hint">{{ t('settings.chat_ids_hint') }}</p>
             </div>
           </div>
-          <p v-if="data.notifier_errors.telegram" class="text-[12px] text-bad mono">{{ data.notifier_errors.telegram }}</p>
+          <p v-if="tgMissing" class="notice notice-warn">{{ t('problem.incomplete', { what: tgMissing }) }}</p>
+          <ProblemNote v-else-if="data.notifier_errors.telegram" :raw="data.notifier_errors.telegram" service="telegram" />
           <div class="flex gap-2">
             <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
             <button type="button" class="btn" :disabled="busy" @click="test('telegram')">{{ t('common.test') }}</button>
@@ -201,7 +202,8 @@
             <div><label class="label" for="sf">{{ t('settings.smtp_from') }}</label><input id="sf" v-model.trim="s.smtp_from" class="input" type="email" /></div>
             <div><label class="label" for="st">{{ t('settings.smtp_to') }}</label><input id="st" v-model.trim="s.smtp_to" class="input" placeholder="a@example.com, b@example.com" /></div>
           </div>
-          <p v-if="data.notifier_errors.email" class="text-[12px] text-bad mono">{{ data.notifier_errors.email }}</p>
+          <p v-if="mailMissing" class="notice notice-warn">{{ t('problem.incomplete', { what: mailMissing }) }}</p>
+          <ProblemNote v-else-if="data.notifier_errors.email" :raw="data.notifier_errors.email" service="email" />
           <div class="flex gap-2">
             <button class="btn btn-primary" :disabled="busy">{{ t('common.save') }}</button>
             <button type="button" class="btn" :disabled="busy" @click="test('email')">{{ t('common.test') }}</button>
@@ -252,7 +254,7 @@
           <dl class="px-5 pb-2 text-[13px]">
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.ha_published') }}</dt><dd class="num">{{ data.ha.published }}</dd></div>
             <div v-if="data.ha.connected_at" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.ha_since') }}</dt><dd :title="fmtDate(data.ha.connected_at)">{{ fmtRelative(data.ha.connected_at) }}</dd></div>
-            <div v-if="data.ha.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.ha.last_error }}</div>
+            <div v-if="data.ha.last_error" class="py-2.5 border-t border-line"><ProblemNote :raw="data.ha.last_error" service="ha" /></div>
           </dl>
         </section>
       </template>
@@ -297,7 +299,7 @@
           <dl class="px-5 pb-2 text-[13px]">
             <div class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.router_clients') }}</dt><dd class="num">{{ data.router.clients }}</dd></div>
             <div v-if="data.router.last_ok_at" class="flex items-baseline justify-between gap-4 py-2.5 border-t border-line"><dt class="text-ink-3">{{ t('settings.router_last') }}</dt><dd :title="fmtDate(data.router.last_ok_at)">{{ fmtRelative(data.router.last_ok_at) }}</dd></div>
-            <div v-if="data.router.last_error" class="py-2.5 border-t border-line text-bad mono text-[12px] break-all">{{ data.router.last_error }}</div>
+            <div v-if="data.router.last_error" class="py-2.5 border-t border-line"><ProblemNote :raw="data.router.last_error" service="router" /></div>
           </dl>
         </section>
       </template>
@@ -390,6 +392,7 @@ import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import BrandMark from '../components/BrandMark.vue'
 import StatusGlyph from '../components/StatusGlyph.vue'
+import ProblemNote from '../components/ProblemNote.vue'
 import { api, session } from '../lib/api'
 import { t } from '../lib/i18n'
 import { errorText, fmtDate, fmtRelative } from '../lib/format'
@@ -415,11 +418,11 @@ const SecretState = (props) => h('span', { class: 'ml-1 inline-flex items-center
   [h(props.ok ? CircleCheck : CircleDashed, { size: 11, 'aria-hidden': 'true' }), t(props.ok ? 'common.configured' : 'common.not_configured')])
 SecretState.props = ['ok']
 
-// Everyday first (alerts), then connections to other systems, then how FNM itself runs.
+// What most people need, then «Advanced» (connections and how FNM runs), then the about page.
 const sectionGroups = [
-  { id: 'alerts', items: ['notifications', 'presence'] },
-  { id: 'connections', items: ['ha', 'router', 'names'] },
-  { id: 'system', items: ['network', 'backups', 'data', 'account', 'about'] },
+  { id: 'basic', items: ['notifications', 'presence', 'backups', 'account'] },
+  { id: 'advanced', items: ['names', 'network', 'router', 'ha', 'data'] },
+  { id: 'info', items: ['about'] },
 ]
 const notifiable = ['device_new', 'device_offline', 'device_returned', 'ip_changed', 'scan_error', 'baseline_completed', 'service_started']
 const tab = ref('notifications')
@@ -433,6 +436,16 @@ const smtpPassword = ref('')
 const mqttPassword = ref('')
 const routerPassword = ref('')
 const chatIds = ref('')
+// A channel switched on without what it needs sends nothing: say so, in words.
+const tgMissing = computed(() => {
+  if (!s.value?.telegram_enabled) return ''
+  if (!data.value.secrets.telegram_bot_token && !tgToken.value) return t('problem.miss_token')
+  return chatIds.value.trim() ? '' : t('problem.miss_chat')
+})
+const mailMissing = computed(() => {
+  if (!s.value?.email_enabled) return ''
+  return !s.value.smtp_host ? t('problem.miss_host') : !s.value.smtp_to ? t('problem.miss_to') : ''
+})
 const pw = reactive({ current: '', next: '', confirm: '' })
 const defaultIface = computed(() => data.value?.interfaces.find((i) => i.is_default) || data.value?.interfaces[0])
 
