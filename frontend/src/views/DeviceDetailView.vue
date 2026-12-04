@@ -12,7 +12,6 @@
         <h1 class="t-page break-words">{{ deviceName(dev) }}</h1>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[13.5px] text-ink-2">
           <PresenceDot :presence="dev.presence" label />
-          <span class="mono">{{ dev.ip }}</span>
           <span class="text-ink-3">{{ t('cat.' + dev.category) }}<template v-if="dev.model"> · {{ dev.model }}</template></span>
         </div>
       </div>
@@ -39,12 +38,9 @@
         <section class="panel" aria-labelledby="h-info">
           <div class="panel-h"><h2 id="h-info" class="panel-t">{{ t('detail.info') }}</h2></div>
           <dl class="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-[14px]">
-            <div class="min-w-0"><dt class="t-label">{{ t('devices.vendor') }}</dt><dd class="mt-0.5 break-words">{{ dev.vendor || '—' }}<span v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="block text-[12.5px] text-ink-3">{{ t('ident.manufacturer') }}: {{ dev.manufacturer }}</span></dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.vendor') }}</dt><dd class="mt-0.5 break-words" :title="dev.vendor || ''">{{ shortBrand(dev.vendor) || dev.vendor || '—' }}<span v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="block text-[12.5px] text-ink-3">{{ t('ident.manufacturer') }}: {{ dev.manufacturer }}</span></dd></div>
             <div class="min-w-0"><dt class="t-label">{{ t('ident.model') }}</dt><dd class="mt-0.5 break-words">{{ dev.model || '—' }}</dd></div>
             <div class="min-w-0"><dt class="t-label">{{ t('devices.category') }}</dt><dd class="mt-0.5">{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="text-ink-3" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"> · {{ t('ident.auto') }}</span></dd></div>
-            <div class="min-w-0"><dt class="t-label">{{ t('devices.hostname') }}</dt><dd class="mt-0.5 break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
-            <div class="min-w-0"><dt class="t-label">{{ t('devices.ip') }}</dt><dd class="mt-0.5 mono">{{ dev.ip || '—' }}</dd></div>
-            <div class="min-w-0"><dt class="t-label">{{ t('devices.mac') }}</dt><dd class="mt-0.5"><span class="mono">{{ dev.mac }}</span><span v-if="dev.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')">{{ t('devices.random_mac') }}</span></dd></div>
             <div v-if="dev.os" class="min-w-0"><dt class="t-label">{{ t('ident.os') }}</dt><dd class="mt-0.5" :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
             <div v-if="dev.web_port" class="min-w-0"><dt class="t-label">{{ t('ident.web') }}</dt><dd class="mt-0.5 min-w-0"><a :href="webUrl" target="_blank" rel="noopener noreferrer" class="link break-words">{{ dev.web_title || webUrl }}</a><span v-if="dev.web_server" class="block text-[12.5px] text-ink-3 break-all">{{ dev.web_server }}</span></dd></div>
             <div class="min-w-0"><dt class="t-label">{{ t('devices.first_seen') }}</dt><dd class="mt-0.5">{{ fmtDate(dev.first_seen) }}</dd></div>
@@ -84,6 +80,9 @@
                   class="icon-opt" @click="form.icon = key"><component :is="ic" :size="16" :stroke-width="1.75" aria-hidden="true" /></button>
               </div>
             </div>
+            <details class="sm:col-span-2 group" :open="moreOpen" @toggle="moreOpen = $event.target.open">
+              <summary class="link text-[13.5px] w-fit cursor-pointer">{{ t('detail.more') }}</summary>
+              <div class="grid sm:grid-cols-2 gap-x-4 gap-y-5 mt-4">
             <div>
               <label class="label" for="nt">{{ t('detail.notify') }}</label>
               <select id="nt" v-model="form.notify" class="input">
@@ -97,12 +96,15 @@
               </select>
             </div>
             <div class="sm:col-span-2"><label class="label" for="nn">{{ t('devices.notes') }}</label><textarea id="nn" v-model="form.notes" rows="3" maxlength="2000" class="input"></textarea></div>
+            <div class="sm:col-span-2 flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm" :aria-expanded="mergeOpen" @click="openMerge">{{ t('dup.merge_into') }}</button>
+              <button type="button" class="btn btn-sm !text-bad" @click="remove">{{ t('common.delete') }}</button>
+            </div>
+              </div>
+            </details>
             <p v-if="saveError" class="sm:col-span-2 notice notice-bad" role="alert">{{ saveError }}</p>
             <div class="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
               <button class="btn btn-primary" :disabled="busy || !dirty">{{ t('common.save') }}</button>
-              <span class="flex-1"></span>
-              <button type="button" class="btn btn-ghost" :aria-expanded="mergeOpen" @click="openMerge">{{ t('dup.merge_into') }}</button>
-              <button type="button" class="btn btn-ghost !text-bad" @click="remove">{{ t('common.delete') }}</button>
             </div>
           </form>
           <form v-if="mergeOpen" class="px-5 py-4 border-t border-line flex flex-col gap-3" @submit.prevent="mergeInto">
@@ -127,7 +129,7 @@
 
         <section class="panel" aria-labelledby="h-timeline">
           <div class="panel-h"><h2 id="h-timeline" class="panel-t">{{ t('detail.timeline') }}</h2></div>
-          <ul v-if="dev.events.length" class="max-h-[460px] overflow-y-auto divide-y divide-[var(--border)] border-t border-line"><EventItem v-for="e in dev.events" :key="e.id" :event="e" /></ul>
+          <ul v-if="dev.events.length" class="max-h-[460px] overflow-y-auto divide-y divide-[var(--border)] border-t border-line"><EventItem v-for="e in collapse(dev.events)" :key="e.id" :event="e" hide-device /></ul>
           <StateBlock v-else kind="empty" :message="t('common.empty')" />
         </section>
       </div>
@@ -136,6 +138,15 @@
       <section class="panel min-w-0" aria-labelledby="h-clues">
         <div class="panel-h"><div><h2 id="h-clues" class="panel-t">{{ t('detail.clues') }}</h2><p class="panel-sub">{{ t('detail.clues_sub') }}</p></div></div>
         <div class="px-5 pb-5 flex flex-col gap-5 text-[13px]">
+          <div>
+            <h3 class="t-label mb-1.5">{{ t('detail.addresses') }}</h3>
+            <dl>
+              <div class="dl-row"><dt>{{ t('devices.ip') }}</dt><dd class="mono">{{ dev.ip || '—' }}</dd></div>
+              <div class="dl-row"><dt>{{ t('devices.mac') }}</dt><dd><span class="mono">{{ dev.mac }}</span><span v-if="dev.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')">{{ t('devices.random_mac') }}</span></dd></div>
+              <div v-if="dev.hostname" class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
+              <div v-if="dev.vendor" class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd class="break-words">{{ dev.vendor }}</dd></div>
+            </dl>
+          </div>
           <div>
             <h3 class="t-label mb-1.5">{{ t('ident.services') }}</h3>
             <ul v-if="dev.services?.length">
@@ -218,6 +229,8 @@ import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { autoReason, deviceLabel as label, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
 import { CATEGORY_ICONS } from '../lib/icons'
+import { shortBrand } from '../lib/brands'
+import { collapse } from '../lib/events'
 import { loadMeta, refreshOverview } from '../lib/store'
 
 const props = defineProps({ id: String })
@@ -241,6 +254,7 @@ const HA = { null: 'default', 1: 'yes', 0: 'no' }
 const form = reactive({})
 const trustTone = { pending: 'warn', approved: 'ok', suspicious: 'bad' }
 const iconsOpen = ref(false)
+const moreOpen = ref(false)
 const trustActive = { pending: '!text-warn', approved: '!text-ok', suspicious: '!text-bad' }
 
 // ha_publish is null/1/0 in the API's device and default/yes/no in the form.

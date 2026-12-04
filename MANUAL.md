@@ -108,9 +108,10 @@ Tu dirección y tu código serán distintos.
 
 **Revisa tus aparatos (5 minutos):**
 1. Espera unos minutos a que FNM encuentre tus aparatos.
-2. Entra en **Identificar**.
-3. Pulsa **Aprobar los seguros**.
-4. Ponle nombre a los demás y apruébalos.
+2. Entra en **Identificar** y pulsa **Revisar uno a uno**.
+3. FNM te enseña un aparato cada vez y te pregunta si lo reconoces. Responde **Sí, es mío**, **No lo reconozco** o **Después**. Si quieres, escribe un nombre antes de responder, como «Tele del salón».
+
+*Atajo:* en **Identificar**, **Marcar como míos los casi seguros** marca de una vez los que FNM tiene claros.
 
 **¿No sabes qué aparato es uno?** Pulsa **Buscar desconectando**, apaga un aparato y FNM te dice cuál era.
 

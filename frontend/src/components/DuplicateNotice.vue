@@ -7,7 +7,7 @@
         {{ title[0] }}<router-link :to="`/devices/${candidate.id}`" class="underline hover:text-accent">{{ deviceName(candidate) }}</router-link>{{ title[1] }}
       </p>
       <p class="text-[12.5px] mt-0.5">{{ t('dup.why', { host: candidate.hostname }) }}</p>
-      <p class="text-[12px] mt-1 text-ink-3 mono break-all">{{ candidate.mac }} · {{ fmtRelative(candidate.last_seen) }}</p>
+      <p class="text-[12px] mt-1 text-ink-3">{{ t('devices.last_seen') }}: {{ fmtRelative(candidate.last_seen) }}</p>
     </div>
     <button class="btn btn-sm shrink-0 self-center" :disabled="busy" @click="merge">{{ t('dup.merge') }}</button>
   </div>

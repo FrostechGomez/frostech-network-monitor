@@ -6,15 +6,15 @@ Descubre, inventaría y vigila los dispositivos de tu red local desde una Raspbe
 
 - 🔍 Descubrimiento IPv4 con `arp-scan`, periódico y manual
 - 🗂️ Inventario: nombre, categoría, propietario, icono, notas, historial de IP y de eventos
-- 🛡️ Clasificación administrativa: Pendiente · Aprobado · Sospechoso
+- 🛡️ Dile a FNM qué aparatos reconoces: Por revisar · Reconocido · No reconocido
 - 📈 Dashboard con métricas reales, gráficas, modo claro/oscuro, español/inglés
 - 🏷️ Identificación automática: nombres de host, escucha de DHCP, página web, servicios anunciados (mDNS/UPnP), modelo y categoría; pantalla «Identificar» con «Buscar desconectando»; nombres desde el router (OpenWrt, MikroTik, Fritz!Box, UniFi); fusión de los duplicados que crean las MAC privadas
 - 🏠 Integración opcional con Home Assistant por MQTT (rastreadores de presencia y sensores)
-- 🔔 Notificaciones opcionales por Telegram (con botones: aprobar, sospechoso, renombrar, detalles, ignorar) y correo SMTP
+- 🔔 Notificaciones opcionales por Telegram (con botones: es mío, no lo reconozco, renombrar, detalles, ignorar) y correo SMTP
 - 🔒 Login obligatorio, sin contraseña por defecto, escáner aislado con privilegios mínimos
 - 🪶 Pensado para Raspberry Pi 3B (1 GB): sin Node.js en la Pi ni CDNs. También como contenedor Docker para NAS y servidores Linux ([guía](docs/11-docker.md))
 
-> **FNM no es un IDS, firewall ni NAC.** No bloquea ni expulsa dispositivos. Clasificar un dispositivo como “sospechoso” es una anotación, no un control de acceso. Lee [las limitaciones](docs/09-limitaciones.md).
+> **FNM no es un IDS, firewall ni NAC.** No bloquea ni expulsa dispositivos. Marcar un dispositivo como “no reconocido” es una anotación, no un control de acceso. Lee [las limitaciones](docs/09-limitaciones.md).
 
 > 📘 **¿Primera vez?** Sigue el [manual paso a paso](MANUAL.md): está pensado para cualquier persona, sin conocimientos técnicos.
 
@@ -57,7 +57,7 @@ Todos los detalles en la [guía de la imagen](docs/16-imagen-microsd.md).
 
 ### Primeros pasos
 1. En **Ajustes → Red y escaneo** confirma la interfaz (normalmente automática).
-2. El primer escaneo crea una **línea base**: registra todo lo que hay sin enviarte una alerta por cada dispositivo.
+2. El primer escaneo hace un **primer inventario**: registra todo lo que hay sin enviarte una alerta por cada dispositivo.
 3. Ve a **Identificar**: verás qué cree FNM que es cada dispositivo. Aprueba lo que reconozcas y usa «Buscar desconectando» para los que no sepas cuál es.
 4. (Opcional) Configura Telegram: crea un bot con [@BotFather](https://t.me/BotFather), pega el token en **Ajustes → Notificaciones**, envía `/start` a tu bot, copia tu chat ID en el campo de chats autorizados y pulsa **Probar**.
 

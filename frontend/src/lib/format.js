@@ -1,4 +1,5 @@
 import { i18n, t } from './i18n'
+import { cryptic, isNotBrand, shortBrand } from './brands'
 
 export function fmtDate(ts) {
   if (!ts) return '—'
@@ -45,17 +46,35 @@ export function fmtRelative(ts) {
 }
 
 // Page titles that classify a device but make a poor name ("WEB SERVICE" is Dahua's).
-const weakWebTitle = (s) => !s || /^web service$/i.test(s)
+const weakWebTitle = (s) => !s || /^web service$/i.test(s) || isNotBrand(s)
 
+const knownCategory = (d) => [d?.category, d?.device_category, d?.guess?.category].find((c) => c && c !== 'unknown') || null
+
+/**
+ * What to call a device: the user's name, a readable host name or web title,
+ * then «<what it is> <brand>» («Cámara Dahua»). Never the vendor's legal name.
+ */
 export function deviceName(d) {
-  const web = weakWebTitle(d?.web_title) ? null : d.web_title
-  return d?.name || d?.device_name || d?.hostname || d?.device_hostname || web || d?.vendor || d?.device_vendor || t('devices.unnamed')
+  if (!d) return t('devices.unnamed')
+  const own = d.name || d.device_name
+  if (own) return own
+  const host = d.hostname || d.device_hostname
+  if (host && !cryptic(host)) return host
+  if (!weakWebTitle(d.web_title)) return d.web_title
+  const brand = shortBrand(d.vendor || d.device_vendor)
+  const cat = knownCategory(d)
+  const what = cat ? t('cat.' + cat) : null
+  if (what && brand) return i18n.locale === 'en' ? `${brand} ${catWord(cat)}` : `${what} ${brand}`
+  return brand || what || host || t('devices.unnamed')
 }
 
 /** Secondary line under a device name: whatever the title did not already show. */
 export function deviceSubtitle(d) {
   const primary = deviceName(d)
-  const parts = [d?.hostname, d?.model || d?.web_title || d?.vendor].filter((v) => v && v !== primary)
+  const host = d?.hostname
+  const brand = shortBrand(d?.vendor)
+  const parts = [host, d?.model || (weakWebTitle(d?.web_title) ? null : d.web_title) || (brand && !primary.includes(brand) ? brand : null)]
+    .filter((v) => v && v !== primary)
   return parts.length ? parts.join(' · ') : t('cat.' + (d?.category || 'unknown'))
 }
 
@@ -104,4 +123,10 @@ export function autoReason(reason) {
 /** Name plus MAC, to tell apart two devices with the same name (merge confirmations). */
 export function deviceLabel(d) {
   return `${deviceName(d)} (${d.mac})`
+}
+
+/** A category inside a sentence: «Parece portátil», but «Parece NAS» and «Parece IoT». */
+export function catWord(cat) {
+  const w = t('cat.' + cat)
+  return /^\p{Lu}[\p{Ll}\s]+$/u.test(w) ? w.toLowerCase() : w
 }

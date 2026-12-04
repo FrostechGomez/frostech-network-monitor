@@ -44,9 +44,9 @@ SENSORS = {   # key -> (icon, unit)
 }
 SENSOR_NAMES = {
     "es": {"online": "Dispositivos en línea", "total": "Dispositivos detectados",
-           "pending": "Pendientes de revisión", "suspicious": "Sospechosos", "last_new": "Último dispositivo nuevo"},
+           "pending": "Por revisar", "suspicious": "No reconocidos", "last_new": "Último dispositivo nuevo"},
     "en": {"online": "Devices online", "total": "Devices detected",
-           "pending": "Pending review", "suspicious": "Suspicious", "last_new": "Last new device"},
+           "pending": "To review", "suspicious": "Not recognised", "last_new": "Last new device"},
 }
 WATCHED = ("device_new", "device_offline", "device_returned", "ip_changed", "trust_changed",
            "device_updated", "device_deleted", "device_merged", "device_classified",

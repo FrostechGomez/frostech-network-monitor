@@ -5,14 +5,16 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from ..brands import friendly_name
+
 T = {
     "es": {
-        "device_new": "🆕 Nuevo dispositivo detectado",
-        "device_offline": "📴 Dispositivo no detectado",
-        "device_returned": "📶 Dispositivo detectado de nuevo",
-        "ip_changed": "🔁 Cambio de dirección IP",
+        "device_new": "🆕 Aparato nuevo en tu red",
+        "device_offline": "📴 Se fue de la red",
+        "device_returned": "📶 Volvió a la red",
+        "ip_changed": "🔁 Cambió de dirección IP",
         "scan_error": "⚠️ Error de escaneo",
-        "baseline_completed": "✅ Línea base creada",
+        "baseline_completed": "✅ Primer inventario terminado",
         "service_started": "▶️ Servicio iniciado",
         "backup_problem": "💾 Problema con los respaldos",
         "database_recovered": "🛟 Datos recuperados de un respaldo",
@@ -24,29 +26,29 @@ T = {
         "backup_hint": "Detalles en Ajustes › Respaldos.",
         "test": "🧪 Notificación de prueba",
         "test_body": "Si lees esto, la integración funciona correctamente.",
-        "baseline_body": "Se registraron {n} dispositivos en el primer escaneo. Revísalos en «Identificar».",
+        "baseline_body": "FNM encontró {n} aparatos en tu red. Dile cuáles reconoces en «Identificar».",
         "name": "Nombre", "ip": "IP", "mac": "MAC", "vendor": "Fabricante", "trust": "Confianza",
         "first_seen": "Primera detección", "last_seen": "Última detección", "category": "Categoría",
         "owner": "Propietario", "random_mac": "MAC privada/aleatoria", "old_ip": "IP anterior",
         "new_ip": "IP nueva", "error": "Error", "unknown": "Desconocido",
-        "pending": "Pendiente", "approved": "Aprobado", "suspicious": "Sospechoso",
-        "btn_approve": "✅ Aprobar", "btn_suspicious": "🚩 Sospechoso", "btn_rename": "✏️ Renombrar",
+        "pending": "Por revisar", "approved": "Reconocido", "suspicious": "No reconocido",
+        "btn_approve": "✅ Es mío", "btn_suspicious": "🚩 No lo reconozco", "btn_rename": "✏️ Renombrar",
         "btn_details": "ℹ️ Detalles", "btn_ignore": "🙈 Ignorar",
-        "approved_ok": "Dispositivo aprobado.", "suspicious_ok": "Marcado como sospechoso.",
+        "approved_ok": "Marcado como tuyo.", "suspicious_ok": "Marcado como no reconocido.",
         "rename_prompt": "Envía el nuevo nombre para el dispositivo #{id} (máx. 64 caracteres).",
         "renamed_ok": "Renombrado a «{name}».", "ignored": "Notificación ignorada.",
         "not_found": "El dispositivo ya no existe.", "unauthorized": "No autorizado.",
         "your_chat_id": "Tu chat ID es <code>{id}</code>. Añádelo en Ajustes → Notificaciones → Telegram para autorizar este chat.",
         "help": "Comandos: /status, /pending, /help",
-        "status": "Dispositivos: {total} · En línea: {online} · Pendientes: {pending} · Sospechosos: {suspicious}\nÚltimo escaneo correcto: {last}",
-        "pending_none": "No hay dispositivos pendientes de revisión.",
-        "pending_list": "Pendientes de revisión ({n}):",
+        "status": "Aparatos: {total} · Conectados: {online} · Por revisar: {pending} · No reconocidos: {suspicious}\nÚltimo escaneo correcto: {last}",
+        "pending_none": "No hay aparatos por revisar.",
+        "pending_list": "Por revisar ({n}):",
         "simulation": "[SIMULACIÓN · datos ficticios]",
         "possibly": "Posiblemente es", "btn_merge": "🔗 Fusionar",
         "merged_ok": "Fusionado con «{name}».", "merge_failed": "No se pudo fusionar.",
         "model": "Modelo", "os": "Sistema",
         "probably": "Probablemente", "why": "Por qué",
-        "conf_high": "seguro", "conf_medium": "probable", "conf_low": "pista",
+        "conf_high": "casi seguro", "conf_medium": "probable", "conf_low": "poca información",
         "guess_private": "un móvil, tableta u ordenador (usa MAC privada)",
         "guess_none": "no lo sé: no anuncia nombre ni servicios",
         "by_model": "por el modelo «{value}»", "by_mdns": "porque anuncia {value}",
@@ -56,12 +58,12 @@ T = {
         "find_hint": "Si no sabes cuál es, usa «Buscar desconectando» en Identificar.",
     },
     "en": {
-        "device_new": "🆕 New device detected",
-        "device_offline": "📴 Device not detected",
-        "device_returned": "📶 Device detected again",
+        "device_new": "🆕 New device on your network",
+        "device_offline": "📴 Left the network",
+        "device_returned": "📶 Came back to the network",
         "ip_changed": "🔁 IP address changed",
         "scan_error": "⚠️ Scan error",
-        "baseline_completed": "✅ Baseline created",
+        "baseline_completed": "✅ First inventory finished",
         "service_started": "▶️ Service started",
         "backup_problem": "💾 Backup problem",
         "database_recovered": "🛟 Data recovered from a backup",
@@ -73,29 +75,29 @@ T = {
         "backup_hint": "Details in Settings › Backups.",
         "test": "🧪 Test notification",
         "test_body": "If you can read this, the integration works.",
-        "baseline_body": "{n} devices were registered in the first scan. Review them under “Identify”.",
+        "baseline_body": "FNM found {n} devices on your network. Tell it which ones you recognise under “Identify”.",
         "name": "Name", "ip": "IP", "mac": "MAC", "vendor": "Vendor", "trust": "Trust",
         "first_seen": "First seen", "last_seen": "Last seen", "category": "Category",
         "owner": "Owner", "random_mac": "Private/random MAC", "old_ip": "Old IP",
         "new_ip": "New IP", "error": "Error", "unknown": "Unknown",
-        "pending": "Pending", "approved": "Approved", "suspicious": "Suspicious",
-        "btn_approve": "✅ Approve", "btn_suspicious": "🚩 Suspicious", "btn_rename": "✏️ Rename",
+        "pending": "To review", "approved": "Recognised", "suspicious": "Not recognised",
+        "btn_approve": "✅ It's mine", "btn_suspicious": "🚩 I don't recognise it", "btn_rename": "✏️ Rename",
         "btn_details": "ℹ️ Details", "btn_ignore": "🙈 Ignore",
-        "approved_ok": "Device approved.", "suspicious_ok": "Marked as suspicious.",
+        "approved_ok": "Marked as yours.", "suspicious_ok": "Marked as not recognised.",
         "rename_prompt": "Send the new name for device #{id} (max 64 characters).",
         "renamed_ok": "Renamed to “{name}”.", "ignored": "Notification ignored.",
         "not_found": "The device no longer exists.", "unauthorized": "Not authorized.",
         "your_chat_id": "Your chat ID is <code>{id}</code>. Add it in Settings → Notifications → Telegram to authorise this chat.",
         "help": "Commands: /status, /pending, /help",
-        "status": "Devices: {total} · Online: {online} · Pending: {pending} · Suspicious: {suspicious}\nLast successful scan: {last}",
-        "pending_none": "No devices pending review.",
-        "pending_list": "Pending review ({n}):",
+        "status": "Devices: {total} · Connected: {online} · To review: {pending} · Not recognised: {suspicious}\nLast successful scan: {last}",
+        "pending_none": "Nothing to review.",
+        "pending_list": "To review ({n}):",
         "simulation": "[SIMULATION · fictitious data]",
         "possibly": "Possibly", "btn_merge": "🔗 Merge",
         "merged_ok": "Merged into “{name}”.", "merge_failed": "Could not merge.",
         "model": "Model", "os": "System",
         "probably": "Probably", "why": "Why",
-        "conf_high": "sure", "conf_medium": "likely", "conf_low": "hint",
+        "conf_high": "almost certain", "conf_medium": "likely", "conf_low": "little info",
         "guess_private": "a phone, tablet or laptop (it uses a private MAC)",
         "guess_none": "not sure: it announces no name or services",
         "by_model": "from its model “{value}”", "by_mdns": "because it announces {value}",
@@ -145,13 +147,12 @@ def fmt_ts(ts: int | None) -> str:
 
 
 def device_label(dev: dict | None, lang: str) -> str:
+    """The same name the web interface shows («Cámara Dahua», not the vendor's legal name)."""
     if not dev:
         return t(lang, "unknown")
-    web = dev.get("web_title")
-    if web and web.lower() == "web service":      # Dahua's title: the vendor says more
-        web = None
-    return (dev.get("name") or dev.get("hostname") or web or dev.get("vendor")
-            or dev.get("mac") or t(lang, "unknown"))
+    cat = dev.get("category")
+    what = CATEGORIES.get(lang, CATEGORIES["en"]).get(cat) if cat and cat != "unknown" else None
+    return friendly_name(dev, what[:1].upper() + what[1:] if what else None, brand_first=lang == "en") or dev.get("mac") or t(lang, "unknown")
 
 
 def guess_rows(guess: dict | None, lang: str, shown_vendor: str | None = None) -> list[tuple[str, str]]:

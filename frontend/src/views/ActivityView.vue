@@ -89,6 +89,7 @@ import { api } from '../lib/api'
 import { i18n, t } from '../lib/i18n'
 import { dayKey, errorText, fmtDate, fmtDay } from '../lib/format'
 import { usePoll } from '../lib/poll'
+import { collapse } from '../lib/events'
 import { baseOptions } from '../lib/chartTheme'
 
 // What happened to a device, versus what happened to FNM itself.
@@ -117,7 +118,7 @@ const days = computed(() => {
     if (!out.length || out[out.length - 1].key !== k) out.push({ key: k, label: fmtDay(e.ts), items: [] })
     out[out.length - 1].items.push(e)
   }
-  return out
+  return out.map((d) => ({ ...d, items: type.value ? d.items : collapse(d.items) }))
 })
 
 async function load() {

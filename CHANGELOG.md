@@ -3,6 +3,20 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Changed
+- **FNM habla como quien la usa.** Pensado para alguien sin conocimientos técnicos, a partir de lo que se veía en una red real de 34 aparatos:
+  - **Nombres que se reconocen.** Un aparato sin nombre propio se llama por lo que parece y su marca: «Cámara Dahua» en vez de «Zhejiang Dahua Technology Co., Ltd.», «Domótica Midea» en vez de «GD Midea Air-Conditioning Equipment Co.,Ltd.». Los nombres de red que parecen números de serie ceden ante ese nombre. Lo mismo en Telegram, correo y Home Assistant.
+  - **«¿Lo reconoces?»** Los botones dicen **Es mío** y **No lo reconozco**; los estados, *Por revisar*, *Reconocido* y *No reconocido*. «Seguro» pasa a «Casi seguro» (no quería decir «sin peligro») y «Aprobar los seguros» a «Marcar como míos los casi seguros».
+  - **Revisar uno a uno** en Identificar: un aparato cada vez, una pregunta y tres respuestas (Sí, es mío · No lo reconozco · Después), con nombre opcional. En la lista, el campo de nombre aparece con «Ponerle nombre» en vez de estar siempre a la vista.
+  - **Resumen empieza con una frase** («20 aparatos esperan que los revises» → Revisar ahora, o «Todo en orden»); las cifras van debajo.
+  - **Sin IP ni MAC en la primera capa.** Están en «Datos técnicos» de la ficha y en «Ver pistas». En Dispositivos desaparece la columna MAC (se sigue pudiendo buscar por MAC).
+  - **Actividad sin el ruido de los móviles:** tres o más idas y venidas de un aparato en un día se juntan en una línea («Entró y salió 7 veces · 05:47–08:43»). También en «Últimos movimientos» y en la ficha.
+  - **Errores en palabras.** «URLError: timed out» pasa a «No hubo respuesta de Telegram. Comprueba que la Pi tiene internet y vuelve a probar», con el detalle técnico plegado. Un canal activado al que le falta el token, el chat ID, el servidor o los destinatarios lo dice.
+  - **Ficha en tres capas:** lo básico arriba; avisos, Home Assistant, notas, fusionar y eliminar en «Más opciones».
+  - **Ajustes:** cuatro secciones a la vista (Notificaciones, Presencia, Respaldos, Cuenta) y el resto en «Avanzado».
+  - Sin jerga en los eventos: «Se fue», «Volvió», «Primer inventario terminado», «Dos aparatos usan la misma dirección».
+- `GET /api/events` incluye `device_category` para poder nombrar el aparato.
+
 
 ## [1.0.4] - 2026-12-03
 ### Changed

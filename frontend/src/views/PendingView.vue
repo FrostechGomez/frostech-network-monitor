@@ -1,7 +1,8 @@
 <template>
   <!-- «Identificar»: every pending device with its clues and FNM's guess, plus the unplug finder. -->
   <PageHeader :title="t('identify.title')" :subtitle="t('identify.subtitle')">
-    <button v-if="!finderOpen" class="btn" @click="finderOpen = true">{{ t('identify.finder') }}</button>
+    <button v-if="!finderOpen && !oneByOne" class="btn" @click="finderOpen = true">{{ t('identify.finder') }}</button>
+    <button v-if="items?.length && !oneByOne" class="btn btn-primary" @click="startOne">{{ t('identify.one_by_one') }}</button>
   </PageHeader>
   <p v-if="msg" class="notice notice-bad mb-4" role="alert">{{ msg }}</p>
   <DeviceFinder v-if="finderOpen" class="mb-5" @pick="pick" @close="finderOpen = false" />
@@ -9,6 +10,7 @@
   <StateBlock v-if="error && !items" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!items" kind="loading" :message="t('common.loading')" />
   <div v-else-if="!items.length" class="panel"><StateBlock kind="empty" :message="t('pending.empty')" /></div>
+  <ReviewOne v-else-if="oneByOne" :items="items" @decide="fromOne" @close="oneByOne = false" />
   <template v-else>
     <section v-for="g in groups" :key="g.key" class="section mb-10" :aria-label="t('identify.' + g.key)">
       <div class="section-h">
@@ -38,22 +40,22 @@
               <p class="text-[13.5px] mt-1 text-ink-2">
                 <span class="conf" :class="'conf-' + d.guess.confidence">{{ t('identify.conf_' + d.guess.confidence) }}</span>
                 <template v-if="d.guess.category">
-                  {{ t('identify.probably') }} <strong class="text-ink font-semibold">{{ t('cat.' + d.guess.category) }}</strong><span v-if="d.guess.brand"> · {{ d.guess.brand }}</span><span class="text-ink-3"> — {{ why(d.guess) }}</span>
+                  {{ t('identify.looks_like') }} <strong class="text-ink font-semibold">{{ catWord(d.guess.category) }}</strong><span v-if="brandOf(d)"> · {{ brandOf(d) }}</span><span v-if="why(d.guess)" class="text-ink-3"> — {{ why(d.guess) }}</span>
                 </template>
                 <template v-else>
-                  <span v-if="d.guess.brand">{{ d.guess.brand }} — </span>
-                  <span class="text-ink-3">{{ d.guess.kind === 'private_mac' ? t('identify.private_mac') : (d.guess.brand ? t('identify.unknown_what') : t('identify.no_clues')) }}</span>
+                  <span v-if="brandOf(d)">{{ brandOf(d) }} — </span>
+                  <span class="text-ink-3">{{ d.guess.kind === 'private_mac' ? t('identify.private_mac') : (brandOf(d) ? t('identify.unknown_what') : t('identify.no_clues')) }}</span>
                 </template>
               </p>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[12.5px] text-ink-3">
                 <PresenceDot :presence="d.presence" label />
-                <span class="mono">{{ d.ip }}</span>
                 <span :title="fmtDate(d.first_seen)">{{ t('identify.first_seen', { when: fmtRelative(d.first_seen) }) }}</span>
                 <button type="button" class="link" :aria-expanded="!!openClues[d.id]" :aria-controls="`clues-${d.id}`" @click="openClues[d.id] = !openClues[d.id]">
                   {{ openClues[d.id] ? t('identify.hide_clues') : t('identify.show_clues', { n: d.clues.length + 1 }) }}
                 </button>
               </div>
               <ul v-if="openClues[d.id]" :id="`clues-${d.id}`" class="flex flex-wrap gap-1.5 mt-3" :aria-label="t('detail.clues')">
+                <li v-if="d.ip" class="clue"><span class="text-ink-3">IP</span><span class="mono text-ink-2">{{ d.ip }}</span></li>
                 <li class="clue"><span class="text-ink-3">MAC</span><span class="mono text-ink-2">{{ d.mac }}</span></li>
                 <li v-for="(c, i) in d.clues" :key="i" class="clue" :title="clueLabel(c)">
                   <span class="text-ink-3 whitespace-nowrap shrink-0">{{ clueLabel(c) }}</span><span v-if="c.value" class="text-ink-2 truncate min-w-0 max-w-[28ch]">{{ clueValue(c) }}</span>
@@ -61,10 +63,16 @@
               </ul>
             </div>
           </div>
-          <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:pl-7 lg:pl-0">
-            <input v-model="names[d.id]" class="input !h-8 min-w-0 basis-full sm:basis-auto sm:flex-1 lg:flex-none lg:!w-[180px]" :placeholder="t('pending.rename')" :aria-label="`${t('pending.rename')} — ${deviceName(d)}`" maxlength="64" @keydown.enter="decide(d, 'approved')" />
-            <button class="btn btn-sm flex-1 sm:flex-none shrink-0" @click="decide(d, 'approved')">{{ t('devices.approve') }}</button>
-            <button class="btn btn-sm btn-danger flex-1 sm:flex-none shrink-0" @click="decide(d, 'suspicious')">{{ t('trust.suspicious') }}</button>
+          <div class="grid gap-2 sm:pl-7 lg:pl-0 lg:justify-items-end">
+            <div class="flex gap-2">
+              <button class="btn btn-sm flex-1 sm:flex-none" @click="decide(d, 'approved')">{{ t('devices.approve') }}</button>
+              <button class="btn btn-sm btn-danger flex-1 sm:flex-none" @click="decide(d, 'suspicious')">{{ t('devices.suspicious') }}</button>
+            </div>
+            <button v-if="!naming[d.id]" type="button" class="link text-[13px] justify-self-start lg:justify-self-end" @click="openName(d)">{{ t('identify.name_it') }}</button>
+            <form v-else class="flex flex-wrap sm:flex-nowrap gap-2 w-full lg:w-[380px]" @submit.prevent="decide(d, 'approved')">
+              <input :id="`name-${d.id}`" v-model="names[d.id]" class="input !h-8 min-w-0 basis-full sm:basis-auto sm:flex-1" :placeholder="t('pending.rename')" :aria-label="`${t('pending.rename')} — ${deviceName(d)}`" maxlength="64" />
+              <button class="btn btn-sm btn-primary shrink-0">{{ t('identify.name_save') }}</button>
+            </form>
           </div>
           <DuplicateNotice v-for="c in dups[d.id] || []" :key="c.id" class="lg:col-span-2" :device="d" :candidate="c" @merged="onMerged" @error="(m) => (msg = m)" />
         </li>
@@ -88,10 +96,12 @@ import StateBlock from '../components/StateBlock.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
 import DeviceFinder from '../components/DeviceFinder.vue'
 import DuplicateNotice from '../components/DuplicateNotice.vue'
+import ReviewOne from '../components/ReviewOne.vue'
+import { shortBrand } from '../lib/brands'
 import PresenceDot from '../components/PresenceDot.vue'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
-import { autoReason, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
+import { autoReason, catWord, deviceName, errorText, fmtDate, fmtRelative, serviceLabel } from '../lib/format'
 import { usePoll } from '../lib/poll'
 import { refreshOverview } from '../lib/store'
 
@@ -106,6 +116,12 @@ const busy = ref(false)
 const finderOpen = ref(false)
 const highlight = ref(null)
 const openClues = reactive({})
+const naming = reactive({})
+const oneByOne = ref(false)
+function startOne() { finderOpen.value = false; oneByOne.value = true }
+async function openName(d) { naming[d.id] = true; await nextTick(); document.getElementById(`name-${d.id}`)?.focus() }
+// The maker's everyday name, unless the device's name already says it.
+function brandOf(d) { const b = shortBrand(d.guess.brand || d.vendor); return b && !deviceName(d).includes(b) ? b : null }
 
 async function load() {
   try {
@@ -138,6 +154,7 @@ const guessDevice = (d) => (d.category === 'unknown' && d.guess.category ? { ...
 
 function why(g) {
   if (g.kind === 'user') return t('identify.by_user')
+  if (g.kind === 'vendor') return ''                         // the brand already says it
   return g.kind ? autoReason(`${g.kind}:${g.value}`) : ''
 }
 function clueLabel(c) {
@@ -153,15 +170,22 @@ function clueValue(c) {
 
 function onMerged() { msg.value = ''; load(); refreshOverview() }
 
+/** From the one-by-one review: same call, then tell it whether it worked. */
+async function fromOne(d, trust, name, done) {
+  if (name) names[d.id] = name
+  ;(await decide(d, trust)) ? done.resolve() : done.reject()
+}
+
 async function decide(d, trust) {
   const body = { trust }
-  if (names[d.id]?.trim()) body.name = names[d.id].trim()
+  if (trust === 'approved' && names[d.id]?.trim()) body.name = names[d.id].trim()
   try {
     await api(`/devices/${d.id}`, { method: 'PATCH', body })
     items.value = items.value.filter((x) => x.id !== d.id)
     delete checked[d.id]
     refreshOverview()
-  } catch (e) { msg.value = errorText(e) }
+    return true
+  } catch (e) { msg.value = errorText(e); return false }
 }
 
 /** Approve several at once; names typed in their boxes are saved too. */
@@ -185,7 +209,7 @@ async function pick(d) {
   await nextTick()
   const row = document.getElementById(`dev-${d.id}`)
   row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  row?.querySelector('input.input')?.focus({ preventScroll: true })
+  openName(d)
   setTimeout(() => { if (highlight.value === d.id) highlight.value = null }, 4000)
 }
 </script>

@@ -272,7 +272,8 @@ def refresh_names(user: dict = Depends(current_user), conn: sqlite3.Connection =
 def event_rows(conn: sqlite3.Connection, where: str = "", params: tuple = (), limit: int = 50) -> list[dict]:
     rows = conn.execute(
         "SELECT e.id, e.ts, e.type, e.severity, e.device_id, e.actor, e.data,"
-        " d.name AS device_name, d.hostname AS device_hostname, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor"
+        " d.name AS device_name, d.hostname AS device_hostname, d.mac AS device_mac, d.ip AS device_ip, d.vendor AS device_vendor,"
+        " d.category AS device_category"
         f" FROM events e LEFT JOIN devices d ON d.id=e.device_id {where}"
         " ORDER BY e.id DESC LIMIT ?",
         (*params, limit),

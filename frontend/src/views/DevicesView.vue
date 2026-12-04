@@ -63,16 +63,12 @@
                 <div class="flex items-center gap-3 min-w-0">
                   <DeviceIcon :device="d" :size="30" />
                   <div class="min-w-0">
-                    <router-link :to="`/devices/${d.id}`" class="font-medium truncate block hover:text-accent" @click.stop>{{ deviceName(d) }}</router-link>
+                    <span class="flex items-center gap-2 min-w-0"><PresenceDot :presence="d.presence" /><router-link :to="`/devices/${d.id}`" class="font-medium truncate block hover:text-accent" @click.stop>{{ deviceName(d) }}</router-link></span>
                     <div class="text-[12px] text-ink-3 truncate">{{ deviceSubtitle(d) }}</div>
                   </div>
                 </div>
               </td>
-              <td><span class="inline-flex items-center gap-2"><PresenceDot :presence="d.presence" /><span class="mono">{{ d.ip }}</span></span></td>
-              <td>
-                <span class="mono text-ink-3">{{ d.mac }}</span>
-                <span v-if="d.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')">{{ t('devices.random_mac') }}</span>
-              </td>
+              <td class="hidden lg:table-cell"><span class="mono text-ink-2">{{ d.ip }}</span></td>
               <td class="text-ink-2 truncate max-w-[180px] hidden xl:table-cell">{{ d.owner || '—' }}</td>
               <td><TrustBadge :trust="d.trust" /></td>
               <td class="text-ink-2 whitespace-nowrap !pr-5" :title="fmtDate(d.last_seen)">{{ fmtRelative(d.last_seen) }}</td>
@@ -87,7 +83,7 @@
             <DeviceIcon :device="d" :size="36" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2"><PresenceDot :presence="d.presence" /><span class="font-medium text-[14px] truncate">{{ deviceName(d) }}</span></div>
-              <div class="text-[12px] text-ink-3 truncate mt-0.5"><span class="mono">{{ d.ip }}</span><template v-if="d.hostname && d.hostname !== deviceName(d)"> · {{ d.hostname }}</template><template v-else> · <span class="mono">{{ d.mac }}</span></template></div>
+              <div class="text-[12px] text-ink-3 truncate mt-0.5">{{ deviceSubtitle(d) }}</div>
               <div class="mt-1"><TrustBadge :trust="d.trust" /></div>
             </div>
             <ChevronRight :size="16" class="text-ink-3 shrink-0" aria-hidden="true" />
@@ -128,7 +124,7 @@ loadMeta().then((m) => (categories.value = m.categories)).catch(() => {})
 const catCount = computed(() => Object.fromEntries((store.overview?.categories || []).map((c) => [c.category, c.count])))
 
 const columns = [
-  { key: 'name', label: 'devices.name' }, { key: 'ip', label: 'devices.ip' }, { key: 'mac', label: 'devices.mac' },
+  { key: 'name', label: 'devices.name' }, { key: 'ip', label: 'devices.ip', cls: 'hidden lg:table-cell' },
   { key: 'owner', label: 'devices.owner', cls: 'hidden xl:table-cell' }, { key: 'trust', label: 'devices.trust' }, { key: 'last_seen', label: 'devices.last_seen' },
 ]
 const filtered = computed(() => !!(f.q || f.trust || f.presence || f.category || f.random))
