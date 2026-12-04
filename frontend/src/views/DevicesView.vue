@@ -1,7 +1,8 @@
 <template>
   <PageHeader :title="t('devices.title')" :subtitle="t('devices.subtitle')">
-    <a class="btn" href="/api/devices/export?format=csv" download><Download :size="15" aria-hidden="true" />CSV</a>
-    <a class="btn" href="/api/devices/export?format=json" download><Download :size="15" aria-hidden="true" />JSON</a>
+    <span class="t-meta mr-1">{{ t('devices.export') }}</span>
+    <a class="btn btn-sm" href="/api/devices/export?format=csv" download :title="t('devices.export_csv')">CSV</a>
+    <a class="btn btn-sm" href="/api/devices/export?format=json" download :title="t('devices.export_json')">JSON</a>
   </PageHeader>
 
   <!-- Filters: one row above the table -->
@@ -20,19 +21,19 @@
     </select>
     <select v-model="f.category" class="input !w-auto flex-1 sm:flex-none" :aria-label="t('devices.filter_category')">
       <option value="">{{ t('devices.filter_category') }}: {{ t('common.all') }}</option>
-      <option v-for="c in categories" :key="c" :value="c">{{ t('cat.' + c) }}</option>
+      <option v-for="c in categories" :key="c" :value="c">{{ t('cat.' + c) }}{{ catCount[c] ? ` (${catCount[c]})` : '' }}</option>
     </select>
     <label class="inline-flex items-center gap-2 h-9 px-1 text-[13px] text-ink-2 cursor-pointer select-none">
       <input type="checkbox" v-model="f.random" class="h-4 w-4 accent-[var(--accent)]" />{{ t('devices.only_random') }}
     </label>
-    <button v-if="filtered" class="btn btn-ghost btn-sm" @click="clear"><X :size="14" aria-hidden="true" />{{ t('devices.clear') }}</button>
+    <button v-if="filtered" class="btn btn-ghost btn-sm" @click="clear">{{ t('devices.clear') }}</button>
   </div>
 
-  <div v-if="selected.size" class="rounded-[10px] bg-surface-3 px-3 py-2 mb-3 flex flex-wrap items-center gap-2" role="region" :aria-label="t('common.selected', { n: selected.size })">
+  <div v-if="selected.size" class="rounded-[10px] border border-line bg-surface px-4 py-2.5 mb-3 flex flex-wrap items-center gap-2" role="region" :aria-label="t('common.selected', { n: selected.size })">
     <span class="text-[13px] font-medium mr-2 num">{{ t('common.selected', { n: selected.size }) }}</span>
-    <button class="btn btn-sm" @click="bulk('approved')"><ShieldCheck :size="14" class="text-ok" aria-hidden="true" />{{ t('devices.approve') }}</button>
-    <button class="btn btn-sm" @click="bulk('suspicious')"><ShieldAlert :size="14" class="text-bad" aria-hidden="true" />{{ t('devices.suspicious') }}</button>
-    <button class="btn btn-sm" @click="bulk('pending')"><ShieldQuestion :size="14" class="text-warn" aria-hidden="true" />{{ t('devices.reset_trust') }}</button>
+    <button class="btn btn-sm" @click="bulk('approved')">{{ t('devices.approve') }}</button>
+    <button class="btn btn-sm btn-danger" @click="bulk('suspicious')">{{ t('devices.suspicious') }}</button>
+    <button class="btn btn-sm" @click="bulk('pending')">{{ t('devices.reset_trust') }}</button>
     <button class="btn btn-ghost btn-sm ml-auto" @click="selected.clear()">{{ t('common.cancel') }}</button>
   </div>
 
@@ -69,12 +70,12 @@
               </td>
               <td><span class="inline-flex items-center gap-2"><PresenceDot :presence="d.presence" /><span class="mono">{{ d.ip }}</span></span></td>
               <td>
-                <span class="mono text-ink-2">{{ d.mac }}</span>
-                <span v-if="d.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')"><Shuffle :size="12" aria-hidden="true" />{{ t('devices.random_mac') }}</span>
+                <span class="mono text-ink-3">{{ d.mac }}</span>
+                <span v-if="d.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')">{{ t('devices.random_mac') }}</span>
               </td>
               <td class="text-ink-2 truncate max-w-[180px] hidden xl:table-cell">{{ d.owner || '—' }}</td>
               <td><TrustBadge :trust="d.trust" /></td>
-              <td class="text-ink-2 whitespace-nowrap pr-5" :title="fmtDate(d.last_seen)">{{ fmtRelative(d.last_seen) }}</td>
+              <td class="text-ink-2 whitespace-nowrap !pr-5" :title="fmtDate(d.last_seen)">{{ fmtRelative(d.last_seen) }}</td>
             </tr>
           </tbody>
         </table>
@@ -101,7 +102,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Download, Search, X, ShieldCheck, ShieldAlert, ShieldQuestion, ChevronUp, ChevronDown, ChevronsUpDown, ChevronRight, Shuffle } from 'lucide-vue-next'
+import { Search, ChevronUp, ChevronDown, ChevronsUpDown, ChevronRight } from 'lucide-vue-next'
 import PageHeader from '../components/PageHeader.vue'
 import StateBlock from '../components/StateBlock.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
@@ -111,7 +112,7 @@ import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { deviceName, deviceSubtitle, errorText, fmtDate, fmtRelative } from '../lib/format'
 import { usePoll } from '../lib/poll'
-import { loadMeta, refreshOverview } from '../lib/store'
+import { loadMeta, refreshOverview, store } from '../lib/store'
 
 const route = useRoute()
 const router = useRouter()
@@ -124,6 +125,7 @@ const error = ref(null)
 const selected = reactive(new Set())
 const categories = ref([])
 loadMeta().then((m) => (categories.value = m.categories)).catch(() => {})
+const catCount = computed(() => Object.fromEntries((store.overview?.categories || []).map((c) => [c.category, c.count])))
 
 const columns = [
   { key: 'name', label: 'devices.name' }, { key: 'ip', label: 'devices.ip' }, { key: 'mac', label: 'devices.mac' },

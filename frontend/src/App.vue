@@ -17,18 +17,18 @@
         <nav class="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-0.5" :aria-label="t('nav.menu')">
           <router-link v-for="item in nav" :key="item.to" :to="item.to" @click="menuOpen = false" v-slot="{ href, navigate, isActive }" custom>
             <a :href="href" @click="navigate" :aria-current="isActive ? 'page' : undefined"
-              class="group flex items-center gap-3 h-9 px-2.5 rounded-lg text-[13.5px] transition-colors"
+              class="group flex items-center gap-3 h-9 px-2.5 rounded-lg text-[14px] transition-colors"
               :class="isActive ? 'bg-surface-3 text-ink font-medium' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'">
               <component :is="item.icon" :size="16" :stroke-width="isActive ? 2.2 : 1.8" :class="isActive ? 'text-accent' : 'text-ink-3 group-hover:text-ink-2'" aria-hidden="true" />
               <span class="flex-1">{{ t(item.label) }}</span>
-              <span v-if="item.badge" class="mono text-[12px] font-medium text-warn" :aria-label="`${item.badge} ${t('trust.pending')}`">{{ item.badge }}</span>
+              <span v-if="item.badge" class="num text-[12px] font-semibold text-warn" :aria-label="`${item.badge} ${t('trust.pending')}`">{{ item.badge }}</span>
             </a>
           </router-link>
         </nav>
 
-        <div class="px-5 py-4 border-t border-line flex flex-col gap-3 shrink-0">
-          <ScannerPill />
-          <div class="flex items-center gap-1 -mx-2">
+        <div class="px-3 py-3 border-t border-line flex flex-col gap-2 shrink-0">
+          <router-link to="/settings" class="block rounded-lg px-2 py-2 hover:bg-surface-2" :title="t('scanner.configure')" @click="menuOpen = false"><ScannerPill /></router-link>
+          <div class="flex items-center gap-1 px-0.5">
             <button class="btn btn-ghost btn-sm btn-icon" :title="t('nav.theme')" :aria-label="t('nav.theme')" @click="toggleTheme">
               <component :is="theme === 'dark' ? Sun : Moon" :size="15" aria-hidden="true" />
             </button>
@@ -53,10 +53,8 @@
           <span class="text-[14px] font-semibold tracking-[-0.01em]">{{ t('app.brand') }} <span class="text-ink-3 font-normal">{{ t('app.name') }}</span></span>
         </router-link>
       </header>
-      <div v-if="store.overview?.scanner?.simulation" class="px-4 sm:px-8 py-2 text-[12.5px] text-warn bg-warn-soft flex items-center gap-2" role="note">
-        <FlaskConical :size="14" class="shrink-0" aria-hidden="true" /> {{ t('app.simulation') }}
-      </div>
-      <main id="main" class="flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-8 pt-7 pb-12">
+      <div v-if="store.overview?.scanner?.simulation" class="px-4 sm:px-8 py-2 text-[12.5px] text-warn bg-warn-soft" role="note">{{ t('app.simulation') }}</div>
+      <main id="main" class="flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-8 pt-8 pb-16">
         <router-view />
       </main>
     </div>
@@ -66,7 +64,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { LayoutDashboard, MonitorSmartphone, ListChecks, Activity, Settings, LogOut, Moon, Sun, Languages, Menu, FlaskConical } from 'lucide-vue-next'
+import { LayoutDashboard, MonitorSmartphone, ListChecks, Activity, Settings, LogOut, Moon, Sun, Languages, Menu } from 'lucide-vue-next'
 import BrandMark from './components/BrandMark.vue'
 import ScannerPill from './components/ScannerPill.vue'
 import { api, session } from './lib/api'

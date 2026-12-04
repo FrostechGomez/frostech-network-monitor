@@ -9,13 +9,13 @@
       <p class="text-[12.5px] mt-0.5">{{ t('dup.why', { host: candidate.hostname }) }}</p>
       <p class="text-[12px] mt-1 text-ink-3 mono break-all">{{ candidate.mac }} · {{ fmtRelative(candidate.last_seen) }}</p>
     </div>
-    <button class="btn btn-sm shrink-0 self-center" :disabled="busy" @click="merge"><GitMerge :size="14" aria-hidden="true" />{{ t('dup.merge') }}</button>
+    <button class="btn btn-sm shrink-0 self-center" :disabled="busy" @click="merge">{{ t('dup.merge') }}</button>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
-import { Copy, GitMerge } from 'lucide-vue-next'
+import { Copy } from 'lucide-vue-next'
 import { api } from '../lib/api'
 import { t } from '../lib/i18n'
 import { deviceLabel as label, deviceName, errorText, fmtRelative } from '../lib/format'

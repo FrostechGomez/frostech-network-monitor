@@ -622,7 +622,7 @@ def meta(user: dict = Depends(current_user)):
 # --------------------------------------------------------------------------- events
 @router.get("/events")
 def list_events(
-    type: str | None = Query(None, max_length=40, pattern=r"^[a-z_,]+$"),
+    type: str | None = Query(None, max_length=400, pattern=r"^[a-z_,]+$"),
     severity: Literal["info", "notice", "warning", "error"] | None = None,
     device_id: int | None = None,
     before_id: int | None = None,
@@ -632,7 +632,7 @@ def list_events(
 ):
     where, params = [], []
     if type:
-        types = [t for t in type.split(",") if t][:10]
+        types = [t for t in type.split(",") if t][:24]
         where.append(f"e.type IN ({','.join('?' * len(types))})"); params += types
     else:
         where.append("e.type != 'baseline_device'")

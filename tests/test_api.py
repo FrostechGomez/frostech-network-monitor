@@ -180,3 +180,19 @@ def test_backups_status_in_api(cfg, tmp_path):
         b = c.get("/api/backups").json()
         assert b["scheduled"] is True and b["count"] == 1 and b["copy_state"] == "none"
         assert c.get("/api/settings").json()["backups"]["count"] == 1
+
+
+def test_events_filter_by_many_types(client, cfg):
+    """Actividad asks for a whole group of types at once (devices vs. system)."""
+    from fnm.db import add_event
+    do_setup(client, cfg)
+    conn = connect(cfg.db_path)
+    for ty in ("device_new", "device_offline", "ip_changed", "login", "service_started"):
+        add_event(conn, ty)
+    conn.commit()
+    device_types = ["device_new", "device_offline", "device_returned", "ip_changed", "trust_changed", "device_updated",
+                    "device_deleted", "device_merged", "device_classified", "hostname_changed", "duplicate_reply"]
+    r = client.get("/api/events", params={"type": ",".join(device_types)})
+    assert r.status_code == 200
+    assert {e["type"] for e in r.json()["items"]} == {"device_new", "device_offline", "ip_changed"}
+    assert client.get("/api/events", params={"type": "x" * 401}).status_code == 422

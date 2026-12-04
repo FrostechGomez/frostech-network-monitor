@@ -3,16 +3,40 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
-  Frostech Network Monitor — visual direction
-  A quiet instrument panel for a home LAN. Cool "glacier" neutrals with a slight
-  blue-green bias, one accent (petrol / glacier teal) used only for links, the
-  active place, focus and the single-series chart line. Primary actions are ink,
-  not accent. Status colours (ok / warn / bad) are reserved for state and always
-  travel with an icon or a word. Data (IP, MAC, counts) is set in the system mono:
-  addresses are the subject's own vernacular, so they carry the identity.
-  Layout: content sits on the page ground; panels (1px border, no shadow) group
-  only what belongs together. No gradients, no glows, no background textures.
+  Frostech Network Monitor — design system
+  ----------------------------------------
+  A quiet instrument panel for a home LAN. Every screen answers one question,
+  and every block on it earns its place by helping answer it.
+
+  Type   Inter (bundled, served by the Pi; no internet needed), one fixed scale:
+           page title 24 · figure 30 · section 16 · card title 14 · body 14 · meta 13 · label 12.
+         The system mono is only for addresses (IP, MAC, CIDR) and versions.
+  Space  4 · 8 · 12 · 16 · 24 · 32 · 48. Sections 32 apart, 16–20 inside a card.
+  Color  Cool "glacier" neutrals. One accent (petrol) for links, the current
+         place, focus and single-series charts. Primary buttons are ink.
+         ok / warn / bad / muted mean state only and always travel with a word.
+  Icons  Lucide outline, used sparingly: the main menu, a device's type, and one
+         per important notice. Never in plain buttons, titles or list rows.
+  Shapes 1 px borders, 10 px radius, no shadows except floating bars.
 */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   color-scheme: light;
   --bg: #f3f5f5;
@@ -23,7 +47,7 @@
   --border-strong: #c7d0d2;
   --text: #0c1618;
   --text-2: #3d4b4f;
-  --text-3: #647276;
+  --text-3: #5f6d71;
   --accent: #0a6c82;
   --accent-strong: #075568;
   --accent-soft: rgba(10, 108, 130, 0.08);
@@ -50,7 +74,7 @@
   --border-strong: #2f3c41;
   --text: #e5edef;
   --text-2: #a8b5b9;
-  --text-3: #7d8b90;
+  --text-3: #84939a;
   --accent: #5ec3d6;
   --accent-strong: #8bd6e4;
   --accent-soft: rgba(94, 195, 214, 0.1);
@@ -87,15 +111,25 @@
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
+
+/* ---- Type scale (use these, not ad-hoc sizes) ---- */
+@utility t-page { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
+@utility t-figure { font-size: 30px; line-height: 1.1; font-weight: 600; color: var(--text); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+@utility t-section { font-size: 16px; line-height: 1.35; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+@utility t-card { font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--text); }
+@utility t-meta { font-size: 13px; line-height: 1.45; color: var(--text-3); }
+@utility t-label { font-size: 12px; line-height: 1.35; font-weight: 500; color: var(--text-3); }
+@utility pill { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 
 html, body { background: var(--bg); color: var(--text); }
 body {
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -105,16 +139,31 @@ h1, h2, h3 { text-wrap: balance; }
 a { text-underline-offset: 3px; }
 
 @layer components {
-  /* Panels: one border, no shadow. Used only to group related content. */
+  /* ---- Section: a titled block on the page ground. Title, one line of why, content. ---- */
+  .section { @apply flex flex-col gap-3 min-w-0; }
+  .section-h { @apply flex flex-wrap items-end justify-between gap-x-4 gap-y-2; }
+  .section-d { @apply t-meta mt-0.5 max-w-[68ch]; }
+
+  /* ---- Card: groups data that is read together. One border, no shadow. ---- */
   .panel { @apply bg-surface border border-line rounded-[10px]; }
   .panel-h { @apply flex items-center justify-between gap-3 px-5 pt-4 pb-3; }
-  .panel-t { @apply text-[14px] font-semibold text-ink; letter-spacing: -0.005em; }
-  .panel-sub { @apply text-[12.5px] text-ink-3; }
+  .panel-t { @apply t-card; }
+  .panel-sub { @apply t-meta; }
 
-  .label-sm { @apply text-[12px] text-ink-3; }
-  .mono { font-family: var(--font-mono); font-size: 0.92em; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .label-sm { @apply t-label; }
+  .mono { font-family: var(--font-mono); font-size: 0.9em; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
   .num { font-variant-numeric: tabular-nums; }
   .link { @apply text-accent hover:underline; }
+
+  /* ---- Rows: one pattern for every list of things ---- */
+  .rows { @apply bg-surface border border-line rounded-[10px] overflow-hidden; }
+  .rows > li, .rows > .row { @apply border-t border-line first:border-t-0; }
+  .row-in { @apply flex items-center gap-3 px-4 sm:px-5 py-3 min-w-0; }
+  a.row-in, .row-link { @apply hover:bg-surface-2 transition-colors; }
+  .row-t { @apply block text-[14px] text-ink truncate; }
+  .row-d { @apply block text-[12.5px] text-ink-3 truncate mt-0.5; }
+  .row-w { @apply shrink-0 text-[12.5px] text-ink-3 whitespace-nowrap tabular-nums; }
+  .group-h { @apply px-4 sm:px-5 pt-3 pb-1 t-label; }
 
   .btn {
     @apply inline-flex items-center justify-center gap-2 h-9 px-3.5 rounded-lg text-[13px] font-medium
@@ -125,37 +174,42 @@ a { text-underline-offset: 3px; }
   .btn-primary:hover:not(:disabled) { background: var(--ink-btn-hover); }
   .btn-ghost { @apply border-transparent bg-transparent hover:bg-surface-3; }
   .btn-danger { @apply text-bad border-line-strong hover:bg-bad-soft; }
-  .btn-sm { @apply h-8 px-2.5 text-[12.5px]; }
+  .btn-sm { @apply h-8 px-3 text-[12.5px]; }
   .btn-icon { @apply h-8 w-8 px-0; }
 
   .input {
-    @apply h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13px] text-ink
+    @apply h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-[13.5px] text-ink
       placeholder:text-ink-3 transition-colors;
   }
   .input:hover { border-color: var(--text-3); }
   .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--focus-soft); }
   textarea.input { @apply h-auto py-2 leading-relaxed; }
   select.input { @apply pr-8; }
-  .label { @apply block text-[12.5px] font-medium text-ink-2 mb-1.5; }
-  .hint { @apply text-[12px] text-ink-3 mt-1.5 leading-snug; }
+  .label { @apply block text-[13px] font-medium text-ink-2 mb-1.5; }
+  .hint { @apply text-[12.5px] text-ink-3 mt-1.5 leading-snug; }
 
   /* Segmented control (tabs, ranges, trust) */
   .seg { @apply inline-flex items-center rounded-lg border border-line bg-surface-2 p-[3px] gap-[2px]; }
   .seg-btn { @apply h-7 px-2.5 rounded-md text-[12.5px] font-medium text-ink-3 hover:text-ink whitespace-nowrap inline-flex items-center gap-1.5; }
   .seg-btn[aria-selected="true"], .seg-btn[aria-checked="true"] { @apply bg-surface text-ink; box-shadow: 0 0 0 1px var(--border-strong); }
 
-  /* Quiet tag: text with an optional icon, no fill. */
+  /* Quiet tag: text, no fill. */
   .tag { @apply inline-flex items-center gap-1 text-[12px] text-ink-3 whitespace-nowrap; }
+  /* Pill: small filled label for a state that must be scanned at a glance. */
+  .pill-ok { @apply bg-ok-soft text-ok; }
+  .pill-warn { @apply bg-warn-soft text-warn; }
+  .pill-bad { @apply bg-bad-soft text-bad; }
+  .pill-mute { @apply bg-surface-3 text-ink-3; }
 
-  .table-x { @apply w-full text-[13px]; border-collapse: separate; border-spacing: 0; }
+  .table-x { @apply w-full text-[13.5px]; border-collapse: separate; border-spacing: 0; }
   .table-x th { @apply text-left text-[12px] font-medium text-ink-3 px-3 h-10 border-b border-line bg-surface sticky top-0 z-[1] whitespace-nowrap; }
-  .table-x td { @apply px-3 py-2.5 border-b border-line align-middle; }
+  .table-x td { @apply px-3 py-3 border-b border-line align-middle; }
   .table-x tbody tr:last-child td { border-bottom: 0; }
   .table-x tbody tr.row-link { @apply cursor-pointer; }
   .table-x tbody tr.row-link:hover td { background: var(--surface-2); }
 
   /* «Identificar»: how sure FNM is, and one clue per chip. */
-  .conf { @apply inline-flex items-center h-5 px-1.5 mr-1.5 rounded text-[11.5px] font-medium align-[1px]; }
+  .conf { @apply pill mr-1.5 align-[1px]; }
   .conf-high { @apply bg-ok-soft text-ok; }
   .conf-medium { background: var(--accent-soft); color: var(--accent); }
   .conf-low { @apply bg-warn-soft text-warn; }
@@ -166,6 +220,7 @@ a { text-underline-offset: 3px; }
   .notice-warn { @apply bg-warn-soft text-warn; }
   .notice-bad { @apply bg-bad-soft text-bad; }
   .notice-ok { @apply bg-ok-soft text-ok; }
+  .notice-info { @apply bg-surface-3 text-ink-2; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,6 +239,11 @@ a { text-underline-offset: 3px; }
   /* Icon picker option */
   .icon-opt { @apply h-9 w-9 inline-flex items-center justify-center rounded-lg border border-transparent text-ink-2 hover:bg-surface-3 hover:text-ink transition-colors; }
   .icon-opt[aria-checked="true"] { @apply border-accent text-accent bg-accent-soft; }
+  /* Disclosure (<details>) for secondary, technical information */
+  .disclosure > summary { @apply list-none cursor-pointer select-none inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline; }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary::before { content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; margin-right: 2px; }
+  .disclosure[open] > summary::before { transform: rotate(45deg); }
 }
 .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* Inputs show focus with their own border + ring; avoid a doubled outline. */

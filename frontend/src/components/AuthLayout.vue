@@ -8,14 +8,14 @@
           <span class="block text-[12px] text-ink-3">Network Monitor</span>
         </span>
       </span>
-      <button class="btn btn-ghost btn-sm !gap-1.5" :aria-label="t('nav.language')" @click="setLocale(i18n.locale === 'es' ? 'en' : 'es')">
-        <Languages :size="15" aria-hidden="true" /> {{ i18n.locale === 'es' ? 'EN' : 'ES' }}
+      <button class="btn btn-ghost btn-sm" :lang="i18n.locale === 'es' ? 'en' : 'es'" @click="setLocale(i18n.locale === 'es' ? 'en' : 'es')">
+        {{ i18n.locale === 'es' ? 'English' : 'Español' }}
       </button>
     </header>
     <main class="flex-1 grid place-items-center py-10">
       <div class="w-full max-w-[380px]">
-        <h1 class="text-[24px] leading-tight font-semibold tracking-[-0.02em]">{{ title }}</h1>
-        <p class="text-[13.5px] text-ink-2 mt-1.5 mb-6">{{ subtitle }}</p>
+        <h1 class="t-page">{{ title }}</h1>
+        <p class="text-[14px] text-ink-3 mt-1 mb-6">{{ subtitle }}</p>
         <div class="panel p-5 sm:p-6">
           <slot />
         </div>
@@ -25,7 +25,6 @@
   </div>
 </template>
 <script setup>
-import { Languages } from 'lucide-vue-next'
 import BrandMark from './BrandMark.vue'
 import { i18n, setLocale, t } from '../lib/i18n'
 defineProps({ title: String, subtitle: String })

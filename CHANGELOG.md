@@ -3,6 +3,16 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
+### Changed
+- **Interfaz rediseñada para que se lea mejor.** Cada pantalla responde a una pregunta y lo demás se ha movido a donde tiene sentido:
+  - **Resumen:** una franja con las cuatro cifras que importan, «Desde tu última visita», «Últimos movimientos» (solo llegadas, salidas y cambios de IP) y los primeros pendientes de identificar. La lista de categorías pasa al filtro de Dispositivos, la tarjeta del motor de escaneo queda al pie del menú y la gráfica de llegadas y salidas pasa a Actividad.
+  - **Ficha de aparato:** primero «Qué sabemos», después «Editar» y los historiales; las pistas técnicas, juntas en una columna. El selector de iconos se abre con un botón.
+  - **Identificar:** una fila por aparato; las pistas técnicas se ven con «Ver pistas».
+  - **Actividad:** eventos agrupados por día y filtro «Aparatos / Sistema / Todo» (por defecto, aparatos).
+  - **Ajustes:** el menú se agrupa en Avisos, Conexiones y Sistema, y cada sección explica para qué sirve. Se abre en Notificaciones.
+  - Letra Inter incluida en la app (no necesita internet), una escala fija de tamaños y muchos menos iconos.
+- `GET /api/events` acepta hasta 24 tipos en `type`.
+
 
 ## [1.0.3] - 2026-12-03
 ### Added

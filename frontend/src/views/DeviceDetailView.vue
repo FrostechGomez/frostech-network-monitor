@@ -1,48 +1,88 @@
 <template>
-  <router-link to="/devices" class="inline-flex items-center gap-1.5 text-[13px] text-ink-3 hover:text-ink mb-5"><ArrowLeft :size="14" aria-hidden="true" />{{ t('detail.back') }}</router-link>
-
+  <!-- Ficha: what this device is (first), what you can change, when it was here, and the technical clues last. -->
   <StateBlock v-if="error?.status === 404" kind="empty" :message="t('detail.not_found')" />
   <StateBlock v-else-if="error && !dev" kind="error" :message="errorText(error)"><button class="btn" @click="load">{{ t('common.retry') }}</button></StateBlock>
   <StateBlock v-else-if="!dev" kind="loading" :message="t('common.loading')" />
 
   <template v-else>
-    <header class="flex flex-col md:flex-row md:items-start gap-x-5 gap-y-4 mb-7">
+    <router-link to="/devices" class="inline-flex items-center gap-1.5 text-[13px] text-ink-3 hover:text-ink mb-4"><ArrowLeft :size="14" aria-hidden="true" />{{ t('nav.devices') }}</router-link>
+    <header class="flex flex-col md:flex-row md:items-start gap-x-5 gap-y-4 mb-8">
       <DeviceIcon :device="dev" :size="48" />
       <div class="min-w-0 flex-1">
-        <h1 class="text-[24px] leading-tight font-semibold tracking-[-0.02em] break-words">{{ deviceName(dev) }}</h1>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[13px] text-ink-2">
+        <h1 class="t-page break-words">{{ deviceName(dev) }}</h1>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[13.5px] text-ink-2">
           <PresenceDot :presence="dev.presence" label />
           <span class="mono">{{ dev.ip }}</span>
-          <span class="mono text-ink-3">{{ dev.mac }}</span>
-          <span v-if="dev.is_random_mac" class="tag" :title="t('devices.random_mac_hint')"><Shuffle :size="12" aria-hidden="true" />{{ t('devices.random_mac') }}</span>
-          <span v-if="dev.model" class="text-ink-3">{{ dev.model }}</span>
+          <span class="text-ink-3">{{ t('cat.' + dev.category) }}<template v-if="dev.model"> · {{ dev.model }}</template></span>
         </div>
       </div>
       <div class="flex flex-col gap-1.5 md:items-end">
-        <div class="seg self-start md:self-auto max-w-full overflow-x-auto" role="radiogroup" :aria-label="t('devices.trust')">
+        <span class="t-label" id="trust-label">{{ t('detail.trust_q') }}</span>
+        <div class="seg self-start md:self-auto max-w-full overflow-x-auto" role="radiogroup" aria-labelledby="trust-label">
           <button v-for="tr in ['pending', 'approved', 'suspicious']" :key="tr" role="radio" :aria-checked="dev.trust === tr"
             class="seg-btn !h-8 !px-3" :class="dev.trust === tr ? trustActive[tr] : ''" @click="setTrust(tr)">
-            <component :is="trustIcon[tr]" :size="14" aria-hidden="true" />{{ t('trust.' + tr) }}
+            <StatusGlyph v-if="dev.trust === tr" :tone="trustTone[tr]" />{{ t('trust.' + tr) }}
           </button>
         </div>
-        <p class="text-[12px] text-ink-3 flex items-start gap-1.5 max-w-[46ch] md:text-right"><Info :size="13" class="shrink-0 mt-[2px]" aria-hidden="true" />{{ t('detail.trust_note') }}</p>
+        <p class="text-[12px] text-ink-3 max-w-[44ch] md:text-right">{{ t('detail.trust_note') }}</p>
       </div>
     </header>
 
+    <div class="flex flex-col gap-3 mb-6 empty:hidden">
+      <p v-if="mergeMsg" class="notice" :class="mergeMsg.ok ? 'notice-ok' : 'notice-bad'" role="status">{{ mergeMsg.text }}</p>
+      <DuplicateNotice v-for="c in dev.duplicates" :key="c.id" :device="dev" :candidate="c" @merged="onMerged" @error="(m) => (mergeMsg = { ok: false, text: m })" />
+    </div>
+
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
       <div class="flex flex-col gap-6 min-w-0">
-        <p v-if="mergeMsg" class="notice" :class="mergeMsg.ok ? 'notice-ok' : 'notice-bad'" role="status">{{ mergeMsg.text }}</p>
-        <DuplicateNotice v-for="c in dev.duplicates" :key="c.id" :device="dev" :candidate="c" @merged="onMerged" @error="(m) => (mergeMsg = { ok: false, text: m })" />
-        <!-- Edit form -->
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('detail.edit') }}</h2><span v-if="savedAt" class="text-[12.5px] text-ok inline-flex items-center gap-1" role="status"><Check :size="14" aria-hidden="true" />{{ t('common.saved') }}</span></div>
+        <!-- 1. What FNM knows: each fact once. -->
+        <section class="panel" aria-labelledby="h-info">
+          <div class="panel-h"><h2 id="h-info" class="panel-t">{{ t('detail.info') }}</h2></div>
+          <dl class="px-5 pb-5 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 text-[14px]">
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.vendor') }}</dt><dd class="mt-0.5 break-words">{{ dev.vendor || '—' }}<span v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="block text-[12.5px] text-ink-3">{{ t('ident.manufacturer') }}: {{ dev.manufacturer }}</span></dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('ident.model') }}</dt><dd class="mt-0.5 break-words">{{ dev.model || '—' }}</dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.category') }}</dt><dd class="mt-0.5">{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="text-ink-3" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"> · {{ t('ident.auto') }}</span></dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.hostname') }}</dt><dd class="mt-0.5 break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.ip') }}</dt><dd class="mt-0.5 mono">{{ dev.ip || '—' }}</dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.mac') }}</dt><dd class="mt-0.5"><span class="mono">{{ dev.mac }}</span><span v-if="dev.is_random_mac" class="tag ml-2" :title="t('devices.random_mac_hint')">{{ t('devices.random_mac') }}</span></dd></div>
+            <div v-if="dev.os" class="min-w-0"><dt class="t-label">{{ t('ident.os') }}</dt><dd class="mt-0.5" :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
+            <div v-if="dev.web_port" class="min-w-0"><dt class="t-label">{{ t('ident.web') }}</dt><dd class="mt-0.5 min-w-0"><a :href="webUrl" target="_blank" rel="noopener noreferrer" class="link break-words">{{ dev.web_title || webUrl }}</a><span v-if="dev.web_server" class="block text-[12.5px] text-ink-3 break-all">{{ dev.web_server }}</span></dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.first_seen') }}</dt><dd class="mt-0.5">{{ fmtDate(dev.first_seen) }}</dd></div>
+            <div class="min-w-0"><dt class="t-label">{{ t('devices.last_seen') }}</dt><dd class="mt-0.5" :title="fmtDate(dev.last_seen)">{{ fmtRelative(dev.last_seen) }}</dd></div>
+            <div v-if="dev.owner" class="min-w-0"><dt class="t-label">{{ t('devices.owner') }}</dt><dd class="mt-0.5 break-words">{{ dev.owner }}</dd></div>
+            <div v-if="dev.notes" class="min-w-0 sm:col-span-2"><dt class="t-label">{{ t('devices.notes') }}</dt><dd class="mt-0.5 whitespace-pre-line break-words text-ink-2">{{ dev.notes }}</dd></div>
+          </dl>
+          <p v-if="dev.is_random_mac" class="mx-5 mb-5 notice notice-info !text-[12.5px]">{{ t('devices.random_mac_hint') }}</p>
+        </section>
+
+        <!-- 2. What you can change. -->
+        <section class="panel" aria-labelledby="h-edit">
+          <div class="panel-h">
+            <div><h2 id="h-edit" class="panel-t">{{ t('detail.edit') }}</h2><p class="panel-sub">{{ t('detail.edit_sub') }}</p></div>
+            <span v-if="savedAt" class="text-[12.5px] text-ok" role="status">{{ t('common.saved') }}</span>
+          </div>
           <form class="px-5 pb-5 grid sm:grid-cols-2 gap-x-4 gap-y-5" @submit.prevent="save">
             <div><label class="label" for="n">{{ t('devices.name') }}</label><input id="n" v-model="form.name" maxlength="64" class="input" :placeholder="dev.hostname || dev.vendor || ''" /></div>
             <div><label class="label" for="o">{{ t('devices.owner') }}</label><input id="o" v-model="form.owner" maxlength="64" class="input" /></div>
             <div>
               <label class="label" for="c">{{ t('devices.category') }}</label>
               <select id="c" v-model="form.category" class="input" :aria-describedby="isAuto ? 'c-auto' : undefined"><option v-for="c in categories" :key="c" :value="c">{{ t('cat.' + c) }}</option></select>
-              <p v-if="isAuto" id="c-auto" class="hint flex items-start gap-1.5"><Sparkles :size="13" class="shrink-0 mt-[2px] text-accent" aria-hidden="true" />{{ t('ident.auto_hint', { reason: autoReason(dev.category_reason) }) }}</p>
+              <p v-if="isAuto" id="c-auto" class="hint">{{ t('ident.auto_hint', { reason: autoReason(dev.category_reason) }) }}</p>
+            </div>
+            <div>
+              <span class="label" id="icon-label">{{ t('devices.icon') }}</span>
+              <div class="flex items-center gap-2">
+                <DeviceIcon :device="{ ...dev, icon: form.icon, category: form.category }" :size="36" />
+                <button type="button" class="btn btn-sm" :aria-expanded="iconsOpen" aria-controls="icon-picker" @click="iconsOpen = !iconsOpen">{{ iconsOpen ? t('detail.icon_close') : t('detail.icon_change') }}</button>
+                <span class="t-meta">{{ form.icon === 'auto' ? t('detail.icon_auto') : t('cat.' + form.icon) }}</span>
+              </div>
+            </div>
+            <div v-if="iconsOpen" id="icon-picker" class="sm:col-span-2 -mt-2 rounded-lg border border-line bg-surface-2 p-2">
+              <div class="flex flex-wrap gap-1" role="radiogroup" aria-labelledby="icon-label">
+                <button type="button" role="radio" :aria-checked="form.icon === 'auto'" class="icon-opt !w-auto px-2.5 text-[12.5px] font-medium" @click="form.icon = 'auto'">Auto</button>
+                <button v-for="(ic, key) in CATEGORY_ICONS" :key="key" type="button" role="radio" :aria-checked="form.icon === key" :title="t('cat.' + key)" :aria-label="t('cat.' + key)"
+                  class="icon-opt" @click="form.icon = key"><component :is="ic" :size="16" :stroke-width="1.75" aria-hidden="true" /></button>
+              </div>
             </div>
             <div>
               <label class="label" for="nt">{{ t('detail.notify') }}</label>
@@ -56,24 +96,17 @@
                 <option value="default">{{ t('detail.ha_default') }}</option><option value="yes">{{ t('detail.ha_yes') }}</option><option value="no">{{ t('detail.ha_no') }}</option>
               </select>
             </div>
-            <div class="sm:col-span-2">
-              <span class="label" id="icon-label">{{ t('devices.icon') }}</span>
-              <div class="flex flex-wrap gap-1" role="radiogroup" aria-labelledby="icon-label">
-                <button type="button" role="radio" :aria-checked="form.icon === 'auto'" class="icon-opt !w-auto px-2.5 text-[12.5px] font-medium" @click="form.icon = 'auto'">Auto</button>
-                <button v-for="(ic, key) in CATEGORY_ICONS" :key="key" type="button" role="radio" :aria-checked="form.icon === key" :title="t('cat.' + key)" :aria-label="t('cat.' + key)"
-                  class="icon-opt" @click="form.icon = key"><component :is="ic" :size="16" :stroke-width="1.75" aria-hidden="true" /></button>
-              </div>
-            </div>
             <div class="sm:col-span-2"><label class="label" for="nn">{{ t('devices.notes') }}</label><textarea id="nn" v-model="form.notes" rows="3" maxlength="2000" class="input"></textarea></div>
             <p v-if="saveError" class="sm:col-span-2 notice notice-bad" role="alert">{{ saveError }}</p>
             <div class="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
               <button class="btn btn-primary" :disabled="busy || !dirty">{{ t('common.save') }}</button>
-              <button type="button" class="btn btn-ghost ml-auto" :aria-expanded="mergeOpen" @click="openMerge"><GitMerge :size="14" aria-hidden="true" />{{ t('dup.merge_into') }}</button>
-              <button type="button" class="btn btn-ghost !text-bad" @click="remove"><Trash2 :size="14" aria-hidden="true" />{{ t('common.delete') }}</button>
+              <span class="flex-1"></span>
+              <button type="button" class="btn btn-ghost" :aria-expanded="mergeOpen" @click="openMerge">{{ t('dup.merge_into') }}</button>
+              <button type="button" class="btn btn-ghost !text-bad" @click="remove">{{ t('common.delete') }}</button>
             </div>
           </form>
           <form v-if="mergeOpen" class="px-5 py-4 border-t border-line flex flex-col gap-3" @submit.prevent="mergeInto">
-            <p class="text-[12.5px] text-ink-2 max-w-[62ch]">{{ t('dup.manual_hint') }}</p>
+            <p class="text-[13px] text-ink-2 max-w-[62ch]">{{ t('dup.manual_hint') }}</p>
             <div class="flex flex-col sm:flex-row gap-2 sm:items-end">
               <div class="flex-1 min-w-0">
                 <label class="label" for="mt">{{ t('dup.merge_pick') }}</label>
@@ -89,98 +122,83 @@
           </form>
         </section>
 
+        <!-- 3. When it was here. -->
         <ConnectionHistory :device-id="dev.id" :last-seen="dev.last_seen" />
 
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('detail.timeline') }}</h2></div>
+        <section class="panel" aria-labelledby="h-timeline">
+          <div class="panel-h"><h2 id="h-timeline" class="panel-t">{{ t('detail.timeline') }}</h2></div>
           <ul v-if="dev.events.length" class="max-h-[460px] overflow-y-auto divide-y divide-[var(--border)] border-t border-line"><EventItem v-for="e in dev.events" :key="e.id" :event="e" /></ul>
           <StateBlock v-else kind="empty" :message="t('common.empty')" />
         </section>
       </div>
 
-      <div class="flex flex-col gap-6 min-w-0">
-        <!-- Identity -->
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('detail.info') }}</h2></div>
-          <dl class="px-5 pb-3 text-[13px]">
-            <div class="dl-row"><dt>{{ t('devices.mac') }}</dt><dd class="mono">{{ dev.mac }}</dd></div>
-            <div v-if="dev.is_random_mac" class="notice notice-warn !text-[12.5px] my-2"><Shuffle :size="14" class="shrink-0 mt-0.5" aria-hidden="true" />{{ t('devices.random_mac_hint') }}</div>
-            <div class="dl-row"><dt>{{ t('devices.hostname') }}</dt><dd class="break-all">{{ dev.hostname || '—' }}<span v-if="dev.hostname_source" class="text-ink-3"> · {{ t('names.' + dev.hostname_source) }}</span></dd></div>
-            <div class="dl-row"><dt>{{ t('devices.vendor') }}</dt><dd>{{ dev.vendor || '—' }}</dd></div>
-            <div v-if="dev.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd :title="t('ident.os_hint')">{{ dev.os }}</dd></div>
-            <div v-if="dev.web_port" class="dl-row"><dt>{{ t('ident.web') }}</dt><dd class="min-w-0 text-right"><a :href="webUrl" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline break-words">{{ dev.web_title || webUrl }}</a><div v-if="dev.web_server" class="text-[12px] text-ink-3 break-all">{{ dev.web_server }}</div></dd></div>
-            <div v-if="dev.model" class="dl-row"><dt>{{ t('ident.model') }}</dt><dd class="break-words">{{ dev.model }}</dd></div>
-            <div v-if="dev.manufacturer && dev.manufacturer !== dev.vendor" class="dl-row"><dt>{{ t('ident.manufacturer') }}</dt><dd class="break-words">{{ dev.manufacturer }}</dd></div>
-            <div class="dl-row"><dt>{{ t('devices.category') }}</dt><dd>{{ t('cat.' + dev.category) }}<span v-if="isAuto" class="tag ml-1.5" :title="t('ident.auto_title') + ' · ' + autoReason(dev.category_reason)"><Sparkles :size="11" aria-hidden="true" />{{ t('ident.auto') }}</span></dd></div>
-            <div class="dl-row"><dt>{{ t('devices.ip') }}</dt><dd class="mono">{{ dev.ip }}</dd></div>
-            <div class="dl-row"><dt>{{ t('devices.first_seen') }}</dt><dd>{{ fmtDate(dev.first_seen) }}</dd></div>
-            <div class="dl-row"><dt>{{ t('devices.last_seen') }}</dt><dd><span :title="fmtDate(dev.last_seen)">{{ fmtRelative(dev.last_seen) }}</span></dd></div>
-            <div class="dl-row"><dt>ID</dt><dd class="mono">#{{ dev.id }}</dd></div>
-            <div v-if="dev.macs?.length" class="py-2.5 border-t border-line">
-              <dt class="text-ink-3 mb-1">{{ t('ident.other_macs') }}</dt>
-              <dd v-for="m in dev.macs" :key="m.mac" class="flex items-baseline justify-between gap-3"><span class="mono">{{ m.mac }}</span><span class="text-[12px] text-ink-3" :title="fmtDate(m.last_seen)">{{ fmtRelative(m.last_seen) }}</span></dd>
-            </div>
-          </dl>
-        </section>
+      <!-- 4. Technical clues: what the device itself announced. One card, quiet sub-headings. -->
+      <section class="panel min-w-0" aria-labelledby="h-clues">
+        <div class="panel-h"><div><h2 id="h-clues" class="panel-t">{{ t('detail.clues') }}</h2><p class="panel-sub">{{ t('detail.clues_sub') }}</p></div></div>
+        <div class="px-5 pb-5 flex flex-col gap-5 text-[13px]">
+          <div>
+            <h3 class="t-label mb-1.5">{{ t('ident.services') }}</h3>
+            <ul v-if="dev.services?.length">
+              <li v-for="sv in dev.services" :key="sv.source + sv.type" class="py-2 border-t border-line first:border-t-0 first:pt-0">
+                <div class="flex items-baseline justify-between gap-3"><span class="font-medium break-words">{{ serviceLabel(sv) }}</span><span class="tag shrink-0">{{ t('ident.src_' + sv.source) }}</span></div>
+                <div class="text-[12px] text-ink-3 mt-0.5 break-all"><span v-if="sv.name">{{ sv.name }} · </span><span class="mono">{{ sv.type }}</span></div>
+              </li>
+            </ul>
+            <p v-else class="text-ink-3">{{ t('ident.services_none') }}</p>
+          </div>
 
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('ident.services') }}</h2></div>
-          <ul v-if="dev.services?.length" class="px-5 pb-4 text-[13px]">
-            <li v-for="sv in dev.services" :key="sv.source + sv.type" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
-              <div class="flex items-baseline justify-between gap-3">
-                <span class="font-medium break-words">{{ serviceLabel(sv) }}</span>
-                <span class="tag shrink-0">{{ t('ident.src_' + sv.source) }}</span>
-              </div>
-              <div class="text-[12px] text-ink-3 mt-0.5 break-all"><span v-if="sv.name">{{ sv.name }} · </span><span class="mono">{{ sv.type }}</span></div>
-            </li>
-          </ul>
-          <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('ident.services_none') }}</p>
-        </section>
+          <div>
+            <h3 class="t-label mb-1.5">{{ t('detail.names') }}</h3>
+            <ul v-if="dev.hostnames?.length">
+              <li v-for="h in dev.hostnames" :key="h.source" class="py-2 border-t border-line first:border-t-0 first:pt-0">
+                <div class="flex items-baseline justify-between gap-3"><span class="break-all" :class="h.name === dev.hostname ? 'font-medium' : ''">{{ h.name }}</span><span class="tag shrink-0">{{ t('names.' + h.source) }}</span></div>
+                <div class="text-[12px] text-ink-3 mt-0.5" :title="fmtDate(h.last_seen)">{{ t('detail.names_seen', { when: fmtRelative(h.last_seen) }) }}</div>
+              </li>
+            </ul>
+            <p v-else class="text-ink-3">{{ t('detail.names_none') }}</p>
+          </div>
 
-        <section v-if="dev.router" class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('ident.router') }}</h2></div>
-          <dl class="px-5 pb-2 text-[13px]">
-            <div v-if="dev.router.label" class="dl-row"><dt>{{ t('ident.router_label') }}</dt><dd class="break-all">{{ dev.router.label }}</dd></div>
-            <div v-if="dev.router.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.router.hostname }}</dd></div>
-            <div v-if="dev.router.interface" class="dl-row"><dt>{{ t('identify.clue_connection') }}</dt><dd>{{ t('identify.conn_' + dev.router.interface) }}<span v-if="dev.router.ssid"> · {{ dev.router.ssid }}</span></dd></div>
-            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.router.last_seen)">{{ fmtRelative(dev.router.last_seen) }}</dd></div>
-          </dl>
-        </section>
-        <section v-if="dev.dhcp" class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('ident.dhcp') }}</h2></div>
-          <dl class="px-5 pb-3 text-[13px]">
-            <div v-if="dev.dhcp.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.dhcp.hostname }}</dd></div>
-            <div v-if="dev.dhcp.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd>{{ dev.dhcp.os }}</dd></div>
-            <div v-if="dev.dhcp.vendor_class" class="dl-row"><dt>{{ t('ident.dhcp_client') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.vendor_class }}</dd></div>
-            <div v-if="dev.dhcp.fingerprint" class="dl-row"><dt>{{ t('ident.dhcp_fp') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.fingerprint }}</dd></div>
-            <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.dhcp.last_seen)">{{ fmtRelative(dev.dhcp.last_seen) }}</dd></div>
-          </dl>
-        </section>
+          <div v-if="dev.router">
+            <h3 class="t-label mb-1.5">{{ t('ident.router') }}</h3>
+            <dl>
+              <div v-if="dev.router.label" class="dl-row"><dt>{{ t('ident.router_label') }}</dt><dd class="break-all">{{ dev.router.label }}</dd></div>
+              <div v-if="dev.router.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.router.hostname }}</dd></div>
+              <div v-if="dev.router.interface" class="dl-row"><dt>{{ t('identify.clue_connection') }}</dt><dd>{{ t('identify.conn_' + dev.router.interface) }}<span v-if="dev.router.ssid"> · {{ dev.router.ssid }}</span></dd></div>
+              <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.router.last_seen)">{{ fmtRelative(dev.router.last_seen) }}</dd></div>
+            </dl>
+          </div>
 
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('detail.names') }}</h2></div>
-          <ul v-if="dev.hostnames?.length" class="px-5 pb-4 text-[13px]">
-            <li v-for="h in dev.hostnames" :key="h.source" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
-              <div class="flex items-baseline justify-between gap-3">
-                <span class="break-all" :class="h.name === dev.hostname ? 'font-medium' : ''">{{ h.name }}</span>
-                <span class="tag shrink-0">{{ t('names.' + h.source) }}</span>
-              </div>
-              <div class="text-[12px] text-ink-3 mt-0.5" :title="fmtDate(h.last_seen)">{{ t('detail.names_seen', { when: fmtRelative(h.last_seen) }) }}</div>
-            </li>
-          </ul>
-          <p v-else class="px-5 pb-4 text-[12.5px] text-ink-3">{{ t('detail.names_none') }}</p>
-        </section>
+          <div v-if="dev.dhcp">
+            <h3 class="t-label mb-1.5">{{ t('ident.dhcp') }}</h3>
+            <dl>
+              <div v-if="dev.dhcp.hostname" class="dl-row"><dt>{{ t('ident.dhcp_name') }}</dt><dd class="break-all">{{ dev.dhcp.hostname }}</dd></div>
+              <div v-if="dev.dhcp.os" class="dl-row"><dt>{{ t('ident.os') }}</dt><dd>{{ dev.dhcp.os }}</dd></div>
+              <div v-if="dev.dhcp.vendor_class" class="dl-row"><dt>{{ t('ident.dhcp_client') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.vendor_class }}</dd></div>
+              <div v-if="dev.dhcp.fingerprint" class="dl-row"><dt>{{ t('ident.dhcp_fp') }}</dt><dd class="mono text-[12px] break-all">{{ dev.dhcp.fingerprint }}</dd></div>
+              <div class="dl-row"><dt>{{ t('ident.dhcp_heard') }}</dt><dd :title="fmtDate(dev.dhcp.last_seen)">{{ fmtRelative(dev.dhcp.last_seen) }}</dd></div>
+            </dl>
+          </div>
 
-        <section class="panel">
-          <div class="panel-h"><h2 class="panel-t">{{ t('detail.ip_history') }}</h2></div>
-          <ol class="px-5 pb-4 text-[13px]">
-            <li v-for="h in dev.ip_history" :key="h.ip" class="py-2.5 border-t border-line first:border-t-0 first:pt-0">
-              <div class="mono">{{ h.ip }}</div>
-              <div class="text-[12px] text-ink-3 mt-0.5">{{ fmtDate(h.first_seen) }} → {{ fmtRelative(h.last_seen) }}</div>
-            </li>
-          </ol>
-        </section>
-      </div>
+          <div>
+            <h3 class="t-label mb-1.5">{{ t('detail.ip_history') }}</h3>
+            <ol>
+              <li v-for="h in dev.ip_history" :key="h.ip" class="py-2 border-t border-line first:border-t-0 first:pt-0">
+                <div class="mono">{{ h.ip }}</div>
+                <div class="text-[12px] text-ink-3 mt-0.5">{{ fmtDate(h.first_seen) }} → {{ fmtRelative(h.last_seen) }}</div>
+              </li>
+            </ol>
+          </div>
+
+          <div v-if="dev.macs?.length">
+            <h3 class="t-label mb-1.5">{{ t('ident.other_macs') }}</h3>
+            <ul>
+              <li v-for="m in dev.macs" :key="m.mac" class="py-2 border-t border-line first:border-t-0 first:pt-0 flex items-baseline justify-between gap-3"><span class="mono">{{ m.mac }}</span><span class="text-[12px] text-ink-3" :title="fmtDate(m.last_seen)">{{ fmtRelative(m.last_seen) }}</span></li>
+            </ul>
+          </div>
+
+          <p class="text-[12px] text-ink-3 border-t border-line pt-3">ID <span class="mono">#{{ dev.id }}</span></p>
+        </div>
+      </section>
     </div>
   </template>
 </template>
@@ -188,7 +206,8 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Trash2, Info, Shuffle, ShieldCheck, ShieldAlert, ShieldQuestion, Check, Sparkles, GitMerge } from 'lucide-vue-next'
+import { ArrowLeft } from 'lucide-vue-next'
+import StatusGlyph from '../components/StatusGlyph.vue'
 import StateBlock from '../components/StateBlock.vue'
 import DuplicateNotice from '../components/DuplicateNotice.vue'
 import DeviceIcon from '../components/DeviceIcon.vue'
@@ -220,7 +239,8 @@ loadMeta().then((m) => (categories.value = m.categories)).catch(() => {})
 const FIELDS = ['name', 'owner', 'category', 'icon', 'notes', 'notify', 'ha_publish']
 const HA = { null: 'default', 1: 'yes', 0: 'no' }
 const form = reactive({})
-const trustIcon = { pending: ShieldQuestion, approved: ShieldCheck, suspicious: ShieldAlert }
+const trustTone = { pending: 'warn', approved: 'ok', suspicious: 'bad' }
+const iconsOpen = ref(false)
 const trustActive = { pending: '!text-warn', approved: '!text-ok', suspicious: '!text-bad' }
 
 // ha_publish is null/1/0 in the API's device and default/yes/no in the form.
